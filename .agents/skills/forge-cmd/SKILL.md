@@ -1,0 +1,68 @@
+---
+name: forge-cmd
+description: >-
+  Reference for cmd/forge HTTP server, page handlers, JSON POST API,
+  authentication, sessions, templates, and startup flags. Use when working on
+  cmd/forge, routing, web UI, API endpoints, login, or server deployment.
+---
+
+# Forge Command and HTTP Layer
+
+`cmd/forge` is the main server binary. It wires `forge.Server` and
+`service/sqlite` to `net/http` handlers, templates, and static assets.
+
+## Files
+
+- `cmd/forge/main.go`: flag parsing, config loading, database init and seeding,
+  route registration, and HTTP/HTTPS startup.
+- `cmd/forge/page_handler.go`: HTML page handlers, thumbnail serving, Excel
+  download and backup, and user data routes.
+- `cmd/forge/api_handler.go`: POST-only JSON API handlers under `/api/`.
+- `cmd/forge/handler_func.go`: template helper functions for BML templates.
+- `cmd/forge/login_handler.go`: Google OIDC login, callback, and logout.
+- `cmd/forge/session.go`: `securecookie` helpers and `AppSessionManager`.
+- `cmd/forge/tmpl/`: BML templates, CSS, and client-side JS.
+- `cmd/forge/asset/`: static icons and images served under `/asset/`.
+- `cmd/forge/config/`: `forge.toml` and `entry.toml`.
+- `etc/forge.service`: systemd service unit template.
+
+## Startup and Flags
+
+`main.go` accepts these flags:
+
+- `-addr`: bind address (`0.0.0.0:80:443` by default). In HTTPS mode, two ports
+  enable HTTP-to-HTTPS redirect from the first port to the second.
+- `-host` / `FORGE_HOST`: public hostname used in OIDC redirect URI.
+- `-domain` / `FORGE_DOMAIN`: OIDC hosted domain (defaults to host).
+- `-insecure`: run plain HTTP without TLS cert/key files.
+- `-cert`, `-key`: TLS files (`cert.pem`, `key.pem`) used when not insecure.
+- `-cookie-hash`, `-cookie-block`: key files for `securecookie`, auto-generated
+  with mode `0600` if missing.
+- `-db`: SQLite database path (`forge.db` by default).
+
+`main.go` always runs `sqlite.Init`. When `-db` is newly created, it also seeds
+entry types and defaults from `config/entry.toml` using the `system` user
+context.
+
+## Page and API Conventions
+
+- `pageHandler.Handler` decodes the browser `session` cookie. Unauthenticated
+  requests render `login.bml` instead of redirecting. Authenticated requests
+  attach a UUID `ctx_id` and `user` to `context.Context`.
+- `apiHandler.Handler` requires HTTP `POST`. It accepts either a `session` form
+  value (for external apps) or the browser `session` cookie, attaches `ctx_id`,
+  `time`, and `user` to `context.Context`, and returns `forge.APIResponse` JSON
+  (`Msg`, `Err`).
+- `httpStatusFromError` maps `nil` to 200, `forge.NotFoundError` to 404,
+  `forge.UnauthorizedError` to 401, and other errors to 400.
+- Templates are loaded from `tmpl/*` via `github.com/kybin/bml`.
+
+## Authentication and Sessions
+
+- Browser login uses Google OIDC (`/login`, `/login/callback/google`) with
+  `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. New users are auto-created on first
+  login.
+- Sessions are stored in the `session` cookie encoded with `securecookie`.
+- External apps wait on `/api/app-login` with a `key` while the user logs in
+  through a browser with `app_session_key`. `AppSessionManager` delivers the
+  encoded session over a channel with a 5-minute timeout.

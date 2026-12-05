@@ -1,0 +1,77 @@
+---
+name: forge-service
+description: >-
+  Reference for service/sqlite database schema, property validation and
+  evaluation, environ and access inheritance, search queries, and audit logs.
+  Use when working on service/sqlite or forge.Service logic.
+---
+
+# Forge SQLite Service Layer
+
+`service/sqlite` implements `forge.Service` using `github.com/mattn/go-sqlite3`.
+Each exported method wraps an unexported transaction helper (`func(tx *sql.Tx,
+ctx context.Context, ...)`).
+
+## Database Setup
+
+- `sqlite.Open` enables `PRAGMA journal_mode = wal`, `PRAGMA strict = ON`, and
+  `PRAGMA foreign_keys = ON`.
+- `sqlite.Init` creates all tables and indexes if they do not exist and seeds:
+  - `root` entry type and `/` root entry (ID 1).
+  - Built-in `everyone` and `admin` groups in `accessors`.
+
+## Tables and Modules
+
+- `entries` (`entry.go`): tree nodes with `parent_id`, unique `path`, `type_id`,
+  `created_at`, and `archived`.
+- `entry_types` (`type.go`): base types without dots and override types with
+  dots (such as `category.shot`).
+- `default_sub_entries`, `default_properties`, `default_environs`,
+  `default_accesses` (`default.go`): type-level defaults created automatically
+  for new entries.
+- `globals` (`global.go`): type-level shared values without per-entry overrides.
+- `properties` (`property.go`): per-entry values referencing
+  `default_properties`.
+- `environs` (`environ.go`): per-entry typed key-value pairs that inherit down
+  the entry tree.
+- `thumbnails` (`thumbnail.go`): PNG bytes per entry.
+- `logs` (`log.go`): audit logs with `ctx_id`, `entry_id`, `user`, `action`,
+  `ctg`, `name`, `typ`, `val`, and `time`.
+- `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,
+  `member.go`): shared table for users (`is_group=false`) and groups
+  (`is_group=true`), plus memberships.
+- `access_controls` (`access.go`): per-entry `r` or `rw` rules for accessors.
+- `user_settings` (`setting.go`): per-user UI preferences including
+  `show_archived`.
+- `user_data` (`user_data.go`): arbitrary per-user section/key/value data.
+
+## Property Validation and Evaluation
+
+- `validate.go` validates and normalizes values before writing. Reference types
+  (`user`, `entry_path`, `entry_name`, `.predefined_sub_entries`) are stored as
+  numeric IDs.
+- `eval.go` resolves raw database values into display (`Eval`) and editable
+  (`Value`) forms on read, setting `ValueError` if invalid.
+- Supported types: `text`, `int`, `date`, `timecode`, `user`, `entry_path`,
+  `entry_name`, `entry_link`, `tag`, `search`, and `chat`.
+- Special properties: `.sub_entry_types` and `.predefined_sub_entries`.
+
+## Inheritance and Access Control
+
+- Environs: `EntryEnvirons` walks from the target path up to `/` and keeps the
+  closest definition for each key. `GetEnvirons` returns only local environs.
+- Access control (`access.go`):
+  - Disabled users are rejected.
+  - `system` and members of `admin` always get `rw`.
+  - Every enabled user can read `/`.
+  - Closer entries override ancestor entries.
+  - On the same entry, a user rule overrides group rules; across multiple
+    groups, the most permissive mode wins.
+  - Missing read access returns `forge.NotFoundError` to hide the entry;
+    read-only access returns `forge.UnauthorizedError` on write.
+
+## Search
+
+`search.go` parses keyword tokens under a search root and supports operators
+`=`, `!=`, `:`, `!:`, `<=`, `>=`, `<`, and `>`. Queries filter archived entries
+according to the caller's `show_archived` setting.
