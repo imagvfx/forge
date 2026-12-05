@@ -17,14 +17,29 @@ import (
 )
 
 type loginHandler struct {
-	server *forge.Server
-	oidc   *forge.OIDC
-	apps   *AppSessionManager
+	server  *forge.Server
+	oidc    *forge.OIDC
+	apps    *AppSessionManager
+	devUser string
 }
 
 func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	err := func() error {
-
+		if h.devUser != "" {
+			session := map[string]string{
+				"user": h.devUser,
+			}
+			err := setSession(w, session)
+			if err != nil {
+				return err
+			}
+			entryURL := r.URL.String()
+			if r.URL.Path == "/login" {
+				entryURL = "/"
+			}
+			http.Redirect(w, r, entryURL, http.StatusSeeOther)
+			return nil
+		}
 		session, err := getSession(r)
 		if err != nil {
 			clearSession(w)

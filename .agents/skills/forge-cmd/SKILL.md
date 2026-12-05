@@ -35,6 +35,9 @@ description: >-
 - `-host` / `FORGE_HOST`: public hostname used in OIDC redirect URI.
 - `-domain` / `FORGE_DOMAIN`: OIDC hosted domain (defaults to host).
 - `-insecure`: run plain HTTP without TLS cert/key files.
+- `-dev`: bypass login and sign in as `-dev-user`.
+- `-dev-user` / `FORGE_DEV_USER`: user email for `-dev` mode (auto-created if
+  missing without changing permissions).
 - `-cert`, `-key`: TLS files (`cert.pem`, `key.pem`) used when not insecure.
 - `-cookie-hash`, `-cookie-block`: key files for `securecookie`, auto-generated
   with mode `0600` if missing.

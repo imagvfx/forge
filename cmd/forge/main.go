@@ -37,6 +37,8 @@ func main() {
 		domain      string
 		host        string
 		insecure    bool
+		dev         bool
+		devUser     string
 		cert        string
 		key         string
 		cookieHash  string
@@ -47,6 +49,8 @@ func main() {
 	flag.StringVar(&host, "host", "", "host name of the site let users access this program. (env: FORGE_HOST)")
 	flag.StringVar(&domain, "domain", "", "domain name of the site, same as the host name if empty. (env: FORGE_DOMAIN)")
 	flag.BoolVar(&insecure, "insecure", false, "use http instead of https for testing")
+	flag.BoolVar(&dev, "dev", false, "bypass login and sign in as -dev-user")
+	flag.StringVar(&devUser, "dev-user", "", "user email for -dev mode (env: FORGE_DEV_USER)")
 	flag.StringVar(&cert, "cert", "cert.pem", "https cert file")
 	flag.StringVar(&key, "key", "key.pem", "https key file")
 	flag.StringVar(&cookieHash, "cookie-hash", "cookie.hash", "hash for encrypting browser cookie. will be generated if not exists")
@@ -85,7 +89,12 @@ func main() {
 	} else {
 		log.Fatalf("invalid bind address: %v", addr)
 	}
-
+	if devUser == "" && dev {
+		devUser = os.Getenv("FORGE_DEV_USER")
+		if devUser == "" {
+			log.Fatal("-dev requires -dev-user or FORGE_DEV_USER")
+		}
+	}
 	_, err := os.Stat(cookieHash)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -173,6 +182,24 @@ func main() {
 			}
 		}
 	}
+	if devUser != "" {
+		ctx := forge.ContextWithUserName(context.Background(), "system")
+		_, err := server.GetUser(ctx, devUser)
+		if err != nil {
+			var notFound *forge.NotFoundError
+			if !errors.As(err, &notFound) {
+				log.Fatal(err)
+			}
+			err = server.AddUser(ctx, &forge.User{
+				Name:   devUser,
+				Called: strings.Split(devUser, "@")[0],
+			})
+			if err != nil {
+				log.Fatal(err)
+			}
+		}
+		log.Printf("dev mode: %s", devUser)
+	}
 	appSessionMan := NewAppSessionManager()
 	// appSessionMan.DebugStatus()
 	login := &loginHandler{
@@ -183,7 +210,8 @@ func main() {
 			RedirectURI:  "https://" + host + "/login/callback/google",
 			HostDomain:   domain,
 		},
-		apps: appSessionMan,
+		apps:    appSessionMan,
+		devUser: devUser,
 	}
 	page := &pageHandler{
 		server: server,
