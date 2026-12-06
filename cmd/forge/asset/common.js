@@ -37,7 +37,13 @@ function postForge(api, data, handler) {
 		handler(null, "network error occurred. please check whether the server is down.");
 	}
 	r.onload = function() {
-		let j = JSON.parse(r.responseText);
+		let j;
+		try {
+			j = JSON.parse(r.responseText);
+		} catch {
+			handler(null, r.responseText || "invalid server response");
+			return;
+		}
 		if (j.Err != "") {
 			handler(null, j.Err);
 			return;
