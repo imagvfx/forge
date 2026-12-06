@@ -864,3 +864,168 @@ func TestEntries(t *testing.T) {
 		}
 	}
 }
+
+// TestLazyDefaultProperty verifies that default properties are not eagerly inserted per entry.
+// It checks read fallback, search, materialization on update, and default deletion.
+func TestLazyDefaultProperty(t *testing.T) {
+	db, server, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntryType(adminContext(), "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Create entries before adding default properties.
+	err = server.AddEntry(adminContext(), "/a", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/b", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Adding defaults should not insert rows into properties.
+	err = server.AddDefault(adminContext(), "shot", "property", "note", "text", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddDefault(adminContext(), "shot", "property", "status", "text", "todo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddDefault(adminContext(), "shot", "property", "owner", "user", "admin@imagvfx.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	err = db.QueryRow("SELECT COUNT(*) FROM properties").Scan(&count)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("want 0 property rows, got %d", count)
+	}
+	// Reads should fall back to default values, including user references.
+	p, err := server.GetProperty(adminContext(), "/a", "status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Eval != "todo" {
+		t.Fatalf("want status %q, got %q", "todo", p.Eval)
+	}
+	p, err = server.GetProperty(adminContext(), "/a", "owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Value != "admin@imagvfx.com" {
+		t.Fatalf("want owner %q, got %q", "admin@imagvfx.com", p.Value)
+	}
+	// Search should match default values and created_at fallback.
+	searchCases := []struct {
+		query string
+		want  []string
+	}{
+		{"status=todo", []string{"/a", "/b"}},
+		{"note=", []string{"/a", "/b"}},
+		{"status!=done", []string{"/a", "/b"}},
+		{"owner=admin@imagvfx.com", []string{"/a", "/b"}},
+		{"type=shot updated=0", []string{"/a", "/b"}},
+	}
+	for _, c := range searchCases {
+		ents, err := server.SearchEntries(adminContext(), "/", c.query)
+		if err != nil {
+			t.Fatalf("%q: %v", c.query, err)
+		}
+		got := make([]string, 0, len(ents))
+		for _, e := range ents {
+			got = append(got, e.Path)
+		}
+		sort.Strings(got)
+		if !reflect.DeepEqual(got, c.want) {
+			t.Fatalf("%q: want %v, got %v", c.query, c.want, got)
+		}
+	}
+	// Updating to the same default value should remain a no-op.
+	err = server.UpdateProperty(adminContext(), "/a", "status", "todo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.QueryRow("SELECT COUNT(*) FROM properties").Scan(&count)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("want 0 property rows after no-op update, got %d", count)
+	}
+	// Updating to a new value should materialize a single row.
+	err = server.UpdateProperty(adminContext(), "/a", "status", "done")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.QueryRow("SELECT COUNT(*) FROM properties").Scan(&count)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("want 1 property row after update, got %d", count)
+	}
+	afterCases := []struct {
+		query string
+		want  []string
+	}{
+		{"status=done", []string{"/a"}},
+		{"status=todo", []string{"/b"}},
+		{"status!=done", []string{"/b"}},
+	}
+	for _, c := range afterCases {
+		ents, err := server.SearchEntries(adminContext(), "/", c.query)
+		if err != nil {
+			t.Fatalf("%q: %v", c.query, err)
+		}
+		got := make([]string, 0, len(ents))
+		for _, e := range ents {
+			got = append(got, e.Path)
+		}
+		sort.Strings(got)
+		if !reflect.DeepEqual(got, c.want) {
+			t.Fatalf("%q: want %v, got %v", c.query, c.want, got)
+		}
+	}
+	// Deleting a default should clean up materialized rows.
+	err = server.DeleteDefault(adminContext(), "shot", "property", "status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.QueryRow("SELECT COUNT(*) FROM properties").Scan(&count)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("want 0 property rows after delete default, got %d", count)
+	}
+	// Newly created entries should not materialize default properties.
+	err = server.AddEntry(adminContext(), "/c", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.QueryRow("SELECT COUNT(*) FROM properties").Scan(&count)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("want 0 property rows after adding entry, got %d", count)
+	}
+	p, err = server.GetProperty(adminContext(), "/c", "owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Value != "admin@imagvfx.com" {
+		t.Fatalf("want owner %q on new entry, got %q", "admin@imagvfx.com", p.Value)
+	}
+}

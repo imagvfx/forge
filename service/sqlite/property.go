@@ -66,7 +66,7 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 		vals = append(vals, *find.Name)
 	}
 	if find.EntryID != nil {
-		keys = append(keys, "properties.entry_id=?")
+		keys = append(keys, "entries.id=?")
 		vals = append(vals, *find.EntryID)
 	}
 	if find.EntryPath != nil {
@@ -74,8 +74,11 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 		vals = append(vals, *find.EntryPath)
 	}
 	if find.DefaultID != nil {
-		keys = append(keys, "properties.default_id=?")
+		keys = append(keys, "default_properties.id=?")
 		vals = append(vals, *find.DefaultID)
+	}
+	if find.Materialized {
+		keys = append(keys, "properties.id IS NOT NULL")
 	}
 	where := ""
 	if len(keys) != 0 {
@@ -83,15 +86,16 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 	}
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
-			properties.id,
+			COALESCE(properties.id, 0),
 			default_properties.name,
 			default_properties.type,
-			properties.val,
+			COALESCE(properties.val, default_properties.value),
 			properties.updated_at,
+			entries.created_at,
 			entries.path
-		FROM properties
-		LEFT JOIN entries ON properties.entry_id = entries.id
-		LEFT JOIN default_properties ON properties.default_id = default_properties.id
+		FROM entries
+		JOIN default_properties ON entries.type_id = default_properties.entry_type_id
+		LEFT JOIN properties ON properties.entry_id = entries.id AND properties.default_id = default_properties.id
 		`+where,
 		vals...,
 	)
@@ -102,16 +106,33 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 	props := make([]*forge.Property, 0)
 	for rows.Next() {
 		p := &forge.Property{}
+		var updated sql.NullTime
+		var created Time
 		err := rows.Scan(
 			&p.ID,
 			&p.Name,
 			&p.Type,
 			&p.RawValue,
-			&p.UpdatedAt,
+			&updated,
+			&created,
 			&p.EntryPath,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("find properties: %w", err)
+		}
+		// Select updated_at and created_at separately so go-sqlite3 keeps TIMESTAMP parsing.
+		p.UpdatedAt = updated.Time
+		if !updated.Valid {
+			p.UpdatedAt = time.Time(created)
+		}
+		if p.ID == 0 && p.RawValue != "" && needsDefaultValidation(p) {
+			p.Value = p.RawValue
+			err = validateProperty(tx, ctx, false, p, nil)
+			if err != nil {
+				p.ValueError = err
+				props = append(props, p)
+				continue
+			}
 		}
 		evalProperty(tx, ctx, p)
 		props = append(props, p)
@@ -119,43 +140,19 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 	return props, nil
 }
 
-func propertiesByDefaultID(tx *sql.Tx, ctx context.Context, defaultID int) ([]*forge.Property, error) {
-	rows, err := tx.QueryContext(ctx, `
-		SELECT
-			properties.id,
-			default_properties.name,
-			default_properties.type,
-			properties.val,
-			properties.updated_at,
-			entries.path
-		FROM properties
-		LEFT JOIN entries ON properties.entry_id = entries.id
-		LEFT JOIN default_properties ON properties.default_id = default_properties.id
-		WHERE properites.default_id=?`,
-		defaultID,
-	)
-	if err != nil {
-		return nil, err
+// needsDefaultValidation reports whether a default property value needs
+// conversion from user format to raw DB format before evaluation.
+// Types like text are excluded because their raw format matches and validateText
+// queries user settings, which can recurse back into findProperties.
+func needsDefaultValidation(p *forge.Property) bool {
+	if p.Name == ".predefined_sub_entries" {
+		return true
 	}
-	defer rows.Close()
-	props := make([]*forge.Property, 0)
-	for rows.Next() {
-		p := &forge.Property{}
-		err := rows.Scan(
-			&p.ID,
-			&p.Name,
-			&p.Type,
-			&p.RawValue,
-			&p.UpdatedAt,
-			&p.EntryPath,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("properties from default id: %w", err)
-		}
-		evalProperty(tx, ctx, p)
-		props = append(props, p)
+	switch p.Type {
+	case "user", "entry_path", "entry_name", "entry_link", "tag":
+		return true
 	}
-	return props, nil
+	return false
 }
 
 func GetProperty(db *sql.DB, ctx context.Context, path, name string) (*forge.Property, error) {
@@ -185,68 +182,6 @@ func getProperty(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Pro
 	}
 	p := props[0]
 	return p, nil
-}
-
-func addProperty(tx *sql.Tx, ctx context.Context, p *forge.Property) error {
-	err := userWrite(tx, ctx, p.EntryPath)
-	if err != nil {
-		return err
-	}
-	ent, err := getEntry(tx, ctx, p.EntryPath)
-	if err != nil {
-		return err
-	}
-	d, err := getDefaultProperty(tx, ctx, ent.Type, p.Name)
-	if err != nil {
-		return err
-	}
-	err = validateProperty(tx, ctx, false, p, nil)
-	if err != nil {
-		return err
-	}
-	entryID, err := getEntryID(tx, ctx, p.EntryPath)
-	if err != nil {
-		return err
-	}
-	result, err := tx.ExecContext(ctx, `
-		INSERT INTO properties (
-			entry_id,
-			default_id,
-			val,
-			updated_at
-		)
-		VALUES (?, ?, ?, ?)
-	`,
-		entryID,
-		d.ID,
-		p.RawValue,
-		time.Now().UTC(),
-	)
-	if err != nil {
-		return err
-	}
-	id, err := result.LastInsertId()
-	if err != nil {
-		return err
-	}
-	p.ID = int(id)
-	user := forge.UserNameFromContext(ctx)
-	if user == "" {
-		return forge.Unauthorized("context user unspecified")
-	}
-	err = addLog(tx, ctx, &forge.Log{
-		EntryPath: p.EntryPath,
-		User:      user,
-		Action:    "create",
-		Category:  "property",
-		Name:      p.Name,
-		Type:      p.Type,
-		Value:     p.Value,
-	})
-	if err != nil {
-		return err
-	}
-	return nil
 }
 
 // UpdateProperties is an efficient way of update properties of an entry, by group them in a transaction.
@@ -386,25 +321,53 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 	if len(keys) == 0 {
 		return nil
 	}
-	keys = append(keys, "updated_at=?")
-	vals = append(vals, time.Now().UTC())
-	vals = append(vals, old.ID) // for where clause
-	result, err := tx.ExecContext(ctx, `
-		UPDATE properties
-		SET `+strings.Join(keys, ", ")+`
-		WHERE id=?
-	`,
-		vals...,
-	)
-	if err != nil {
-		return err
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n != 1 {
-		return fmt.Errorf("want 1 property affected, got %v", n)
+	if old.ID == 0 {
+		ent, err := getEntry(tx, ctx, upd.EntryPath)
+		if err != nil {
+			return err
+		}
+		d, err := getDefaultProperty(tx, ctx, ent.Type, upd.Name)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `
+			INSERT INTO properties (
+				entry_id,
+				default_id,
+				val,
+				updated_at
+			)
+			VALUES (?, ?, ?, ?)
+		`,
+			ent.ID,
+			d.ID,
+			p.RawValue,
+			time.Now().UTC(),
+		)
+		if err != nil {
+			return err
+		}
+	} else {
+		keys = append(keys, "updated_at=?")
+		vals = append(vals, time.Now().UTC())
+		vals = append(vals, old.ID) // for where clause
+		result, err := tx.ExecContext(ctx, `
+			UPDATE properties
+			SET `+strings.Join(keys, ", ")+`
+			WHERE id=?
+		`,
+			vals...,
+		)
+		if err != nil {
+			return err
+		}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return fmt.Errorf("want 1 property affected, got %v", n)
+		}
 	}
 	user := forge.UserNameFromContext(ctx)
 	if user == "" {

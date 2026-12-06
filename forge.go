@@ -203,6 +203,8 @@ type PropertyFinder struct {
 	EntryPath *string
 	Name      *string
 	DefaultID *int
+	// Materialized limits results to properties stored as rows.
+	Materialized bool
 }
 
 type PropertyUpdater struct {

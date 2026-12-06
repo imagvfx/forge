@@ -40,6 +40,10 @@ func createEntriesTable(tx *sql.Tx) error {
 		return err
 	}
 	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_entries_archived ON entries (archived)`)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_entries_type_id ON entries (type_id)`)
 	return err
 }
 
@@ -450,28 +454,16 @@ func addEntryR(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 	} else {
 		entTypes = append(entTypes, e.Type)
 	}
-	seenProp := make(map[string]bool)
 	seenEnv := make(map[string]bool)
 	seenAcc := make(map[string]bool)
 	for _, entType := range entTypes {
-		defProps, err := findDefaultProperties(tx, ctx, forge.DefaultFinder{EntryType: &entType})
-		if err != nil {
-			return err
-		}
-		for _, d := range defProps {
-			if !seenProp[d.Name] {
-				dp := &forge.Property{
-					EntryPath: e.Path,
-					Name:      d.Name,
-					Type:      d.Type,
-					Value:     d.Value,
-				}
-				err := addProperty(tx, ctx, dp)
-				if err != nil {
-					return err
-				}
-				seenProp[d.Name] = true
-			} else {
+		// Base-type defaults are resolved on read; only override types need materialized values.
+		if strings.Contains(entType, ".") {
+			defProps, err := findDefaultProperties(tx, ctx, forge.DefaultFinder{EntryType: &entType})
+			if err != nil {
+				return err
+			}
+			for _, d := range defProps {
 				upd := forge.PropertyUpdater{
 					EntryPath: e.Path,
 					Name:      d.Name,

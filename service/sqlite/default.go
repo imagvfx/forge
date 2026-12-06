@@ -448,28 +448,6 @@ func addDefaultProperty(tx *sql.Tx, ctx context.Context, d *forge.Default) error
 		return err
 	}
 	d.ID = int(id)
-	entries, err := findEntries(tx, ctx, forge.EntryFinder{Types: []string{d.EntryType}, Archived: true})
-	if err != nil {
-		return err
-	}
-	for _, ent := range entries {
-		_, err = getProperty(tx, ctx, ent.Path, d.Name)
-		if err != nil {
-			var e *forge.NotFoundError
-			if !errors.As(err, &e) {
-				return err
-			}
-			err = addProperty(tx, ctx, &forge.Property{
-				EntryPath: ent.Path,
-				Name:      d.Name,
-				Type:      d.Type,
-				Value:     d.Value,
-			})
-			if err != nil {
-				return err
-			}
-		}
-	}
 	return nil
 }
 
@@ -976,7 +954,7 @@ func deleteDefaultProperty(tx *sql.Tx, ctx context.Context, entryType, name stri
 	if err != nil {
 		return nil
 	}
-	props, err := findProperties(tx, ctx, forge.PropertyFinder{DefaultID: &d.ID})
+	props, err := findProperties(tx, ctx, forge.PropertyFinder{DefaultID: &d.ID, Materialized: true})
 	if err != nil {
 		return err
 	}

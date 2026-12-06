@@ -167,18 +167,20 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			rawval := expandSpecialValue(tx, ctx, rawval)
 			val := "*" + rawval + "*"
 			// Generic search. Not tied to a property.
+			// Materialized 'user' properties store accessor IDs, while defaults store accessor names.
 			queries = append(queries, `
 				(entries.path GLOB ? OR
 					(default_properties.name NOT GLOB '.*' AND
 						(
-							(default_properties.type!='user' AND properties.val GLOB ?) OR
-							(default_properties.type='user' AND properties.id IN
-								(SELECT properties.id FROM properties
-									LEFT JOIN accessors ON properties.val=accessors.id
-									LEFT JOIN default_properties ON properties.default_id=default_properties.id
-									WHERE default_properties.type='user' AND (accessors.called GLOB ? OR accessors.name GLOB ?)
-								)
-							)
+							(default_properties.type!='user' AND
+								COALESCE(properties.val, default_properties.value) GLOB ?) OR
+							(default_properties.type='user' AND EXISTS (
+								SELECT 1 FROM accessors
+								WHERE (
+									(properties.id IS NOT NULL AND properties.val=accessors.id) OR
+									(properties.id IS NULL AND default_properties.value=accessors.name)
+								) AND (accessors.called GLOB ? OR accessors.name GLOB ?)
+							))
 						)
 					)
 				)
@@ -297,7 +299,7 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 							wh.Cmp = "<"
 							ts = ts.Add(24 * time.Hour)
 						}
-						q := "properties.updated_at " + wh.Cmp + " ?"
+						q := "COALESCE(properties.updated_at, entries.created_at) " + wh.Cmp + " ?"
 						return q, []any{ts}
 					} else {
 						ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
@@ -309,7 +311,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 							// value of updated_at is an exact time, but search cannot be worked that way.
 							// define start and end of the day.
 							te := ts.Add(24 * time.Hour)
-							q := "properties.updated_at >= ? AND properties.updated_at < ?"
+							q := "COALESCE(properties.updated_at, entries.created_at) >= ?"
+							q += " AND COALESCE(properties.updated_at, entries.created_at) < ?"
 							return q, []any{ts, te}
 						}
 						te, err := time.Parse("2006/01/02", de)
@@ -317,7 +320,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 							return "FALSE", nil
 						}
 						te = te.Add(24 * time.Hour)
-						q := "properties.updated_at >= ? AND properties.updated_at < ?"
+						q := "COALESCE(properties.updated_at, entries.created_at) >= ?"
+						q += " AND COALESCE(properties.updated_at, entries.created_at) < ?"
 						return q, []any{ts, te}
 					}
 				}()
@@ -362,7 +366,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 						// date range not suitable for these comparation types
 						dateCmp = "FALSE"
 					} else {
-						dateCmp = "properties.val != '' AND properties.val " + wh.Cmp + " ?"
+						dateCmp = "COALESCE(properties.val, default_properties.value) != ''"
+						dateCmp += " AND COALESCE(properties.val, default_properties.value) " + wh.Cmp + " ?"
 						dateVals = append(dateVals, ds)
 					}
 				} else {
@@ -371,37 +376,40 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 						if !wh.Exact {
 							ds = "*" + ds + "*"
 						}
-						dateCmp = "properties.val " + eq + " ?"
+						dateCmp = "COALESCE(properties.val, default_properties.value) " + eq + " ?"
 						dateVals = append(dateVals, ds)
 					} else {
-						dateCmp = "properties.val >= ? AND properties.val <= ?"
+						dateCmp = "COALESCE(properties.val, default_properties.value) >= ?"
+						dateCmp += " AND COALESCE(properties.val, default_properties.value) <= ?"
 						dateVals = append(dateVals, ds, de)
 					}
 				}
-				// user
+				// user: materialized properties store accessor IDs, while defaults store accessor names.
 				userWhere := ""
 				whereVals := make([]any, 0)
 				if v != "" {
-					userWhere = fmt.Sprintf("(accessors.called %s ? OR accessors.name %s ?)", eq, eq)
+					userWhere = fmt.Sprintf(`EXISTS (
+						SELECT 1 FROM accessors
+						WHERE (
+							(properties.id IS NOT NULL AND properties.val=accessors.id) OR
+							(properties.id IS NULL AND default_properties.value=accessors.name)
+						) AND (accessors.called %s ? OR accessors.name %s ?)
+					)`, eq, eq)
 					whereVals = append(whereVals, vl, vl)
 				} else {
-					userWhere = "(accessors.id IS NULL)"
+					userWhere = "(COALESCE(properties.val, default_properties.value) = '')"
 					if !wh.Exact {
 						userWhere = "TRUE"
 					}
 				}
 				vq := fmt.Sprintf(`
 					(
-						(default_properties.type NOT IN ('tag', 'entry_link', 'user', 'date') AND properties.val %s ?) OR
-						(default_properties.type IN ('tag', 'entry_link') AND properties.val GLOB %s) OR
+						(default_properties.type NOT IN ('tag', 'entry_link', 'user', 'date') AND
+							COALESCE(properties.val, default_properties.value) %s ?) OR
+						(default_properties.type IN ('tag', 'entry_link') AND
+							COALESCE(properties.val, default_properties.value) GLOB %s) OR
 						(default_properties.type='date' AND %s) OR
-						(default_properties.type='user' AND properties.id IN
-							(SELECT properties.id FROM properties
-								LEFT JOIN accessors ON properties.val=accessors.id
-								LEFT JOIN default_properties ON properties.default_id=default_properties.id
-								WHERE default_properties.type='user' AND %s
-							)
-						)
+						(default_properties.type='user' AND %s)
 					)
 				`, eq, itemGlob, dateCmp, userWhere)
 				queryVals = append(queryVals, vl)
@@ -441,8 +449,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 		}
 		query := fmt.Sprintf(`
 			SELECT entries.id FROM entries
-			LEFT JOIN properties ON entries.id=properties.entry_id
-			LEFT JOIN default_properties ON properties.default_id=default_properties.id
+			LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
+			LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
 			LEFT JOIN entry_types ON entries.type_id = entry_types.id
 			WHERE %v
 		`, where)
@@ -461,8 +469,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				}
 				pq := fmt.Sprintf(`
 					SELECT entries.id FROM entries
-					LEFT JOIN properties on entries.id=properties.entry_id
-					LEFT JOIN default_properties ON properties.default_id=default_properties.id
+					LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
+					LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
 					LEFT JOIN entry_types ON entries.type_id = entry_types.id
 					WHERE %v
 				`, q)
@@ -493,8 +501,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			}
 			where += fmt.Sprintf(`entries.id IN (
 						SELECT entries.id FROM entries
-						LEFT JOIN properties on entries.id=properties.entry_id
-						LEFT JOIN default_properties ON properties.default_id=default_properties.id
+						LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
+						LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
 						LEFT JOIN entry_types ON entries.type_id = entry_types.id
 						WHERE %v
 				)`, q)
@@ -613,9 +621,11 @@ func searchEntriesByPropertyValues(tx *sql.Tx, ctx context.Context, path, prop s
 		FROM entries
 		LEFT JOIN entry_types ON entries.type_id = entry_types.id
 		LEFT JOIN thumbnails ON entries.id = thumbnails.entry_id
-		LEFT JOIN properties ON entries.id = properties.entry_id
-		LEFT JOIN default_properties ON properties.default_id = default_properties.id
-		WHERE entries.path GLOB '%s/*' AND default_properties.name='%s' AND properties.val IN (%s)
+		LEFT JOIN default_properties ON entries.type_id = default_properties.entry_type_id
+		LEFT JOIN properties ON entries.id = properties.entry_id AND properties.default_id = default_properties.id
+		WHERE entries.path GLOB '%s/*'
+			AND default_properties.name='%s'
+			AND COALESCE(properties.val, default_properties.value) IN (%s)
 	`, path, prop, qs)
 	queryVals := make([]any, 0, len(vals))
 	for _, v := range vals {
