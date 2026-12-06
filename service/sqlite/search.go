@@ -39,6 +39,12 @@ type where struct {
 	Exclude bool
 }
 
+// sqlCond holds a SQL condition and its bound parameters.
+type sqlCond struct {
+	sql  string
+	vals []any
+}
+
 func (w where) Equal() string {
 	if w.Exact {
 		return "="
@@ -148,10 +154,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 
 	// handle '(sub)', '(*)' queries separately to join them with INTERSECT.
 	// eventually merge it to innerQueries.
-	subQueries := make(map[string][]string)
-	subVals := make(map[string][]any)
-	allSubQueries := make(map[string][]string)
-	allSubVals := make(map[string][]any)
+	subQueries := make(map[string][]sqlCond)
+	allSubQueries := make(map[string][]sqlCond)
 	allSubInclusive := make(map[string]bool)
 
 	innerQueries := make([]string, 0)
@@ -390,13 +394,11 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				}
 				itemGlob := ""
 				if wh.Exact {
-					if v == "" {
-						itemGlob = "''"
-					} else {
-						itemGlob = "'*' || char(10) || '" + v + "' || char(10) || '*'"
+					if v != "" {
+						itemGlob = "*\n" + v + "\n*"
 					}
 				} else {
-					itemGlob = "'*" + v + "*'"
+					itemGlob = "*" + v + "*"
 				}
 				// date
 				dateCmp := ""
@@ -448,12 +450,12 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 						(default_properties.type NOT IN ('tag', 'entry_link', 'user', 'date') AND
 							COALESCE(properties.val, default_properties.value) %s ?) OR
 						(default_properties.type IN ('tag', 'entry_link') AND
-							COALESCE(properties.val, default_properties.value) GLOB %s) OR
+							COALESCE(properties.val, default_properties.value) GLOB ?) OR
 						(default_properties.type='date' AND %s) OR
 						(default_properties.type='user' AND %s)
 					)
-				`, eq, itemGlob, dateCmp, userWhere)
-				queryVals = append(queryVals, vl)
+				`, eq, dateCmp, userWhere)
+				queryVals = append(queryVals, vl, itemGlob)
 				queryVals = append(queryVals, dateVals...)
 				queryVals = append(queryVals, whereVals...)
 				q += vq
@@ -461,32 +463,26 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			q += "))"
 			queries = append(queries, q)
 		}
+		if len(queries) == 0 {
+			continue
+		}
+		where := strings.Join(queries, " AND ")
 		if sub != "" {
+			cond := sqlCond{sql: where, vals: queryVals}
 			if sub == "(*)" || strings.Contains(sub, "*") {
 				if sub == "(*)" {
 					sub = "*"
 				}
-				if allSubQueries[sub] == nil {
-					allSubQueries[sub] = make([]string, 0)
-					allSubVals[sub] = make([]any, 0)
-				}
-				allSubQueries[sub] = append(allSubQueries[sub], queries...)
-				allSubVals[sub] = append(allSubVals[sub], queryVals...)
+				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = true
 			} else if sub == "(sub)" {
 				sub = "**" // trick to distinquish it from * query
-				allSubQueries[sub] = append(allSubQueries[sub], queries...)
-				allSubVals[sub] = append(allSubVals[sub], queryVals...)
+				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = false
 			} else {
-				subQueries[sub] = append(subQueries[sub], queries...)
-				subVals[sub] = append(subVals[sub], queryVals...)
+				subQueries[sub] = append(subQueries[sub], cond)
 			}
 			continue
-		}
-		where := "TRUE"
-		if len(queries) != 0 {
-			where = strings.Join(queries, " AND ")
 		}
 		query := fmt.Sprintf(`
 			SELECT entries.id FROM entries
@@ -500,21 +496,19 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	}
 	if len(subQueries) != 0 {
 		// for example, search "(sub).prop=val"
-		subs := make([]string, 0, len(subQueries))
 		queries := make([]string, 0, len(subQueries))
-		for sub, qs := range subQueries {
-			subs = append(subs, sub)
-			for _, q := range qs {
-				if sub != "" {
-					q += fmt.Sprintf(" AND entries.path GLOB '*/%v'", sub)
-				}
+		vals := make([]any, 0)
+		for sub, conds := range subQueries {
+			for _, c := range conds {
 				pq := fmt.Sprintf(`
 					SELECT entries.id FROM entries
 					LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
 					LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
 					LEFT JOIN entry_types ON entries.type_id = entry_types.id
-					WHERE %v
-				`, q)
+					WHERE entries.path GLOB ? AND %v
+				`, c.sql)
+				vals = append(vals, "*/"+sub)
+				vals = append(vals, c.vals...)
 				nParent := strings.Count(sub, "/") + 1
 				for range nParent {
 					pq = fmt.Sprintf("SELECT DISTINCT entries.parent_id FROM entries WHERE entries.id IN (%v)", pq)
@@ -526,16 +520,13 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			SELECT DISTINCT entries.id FROM entries WHERE entries.id IN (%v)
 		`, strings.Join(queries, " INTERSECT "))
 		innerQueries = append(innerQueries, query)
-		for _, sub := range subs {
-			innerVals = append(innerVals, subVals[sub]...)
-		}
+		innerVals = append(innerVals, vals...)
 	}
-	for sub := range allSubQueries {
-		allQ := allSubQueries[sub]
-		allV := allSubVals[sub]
+	for sub, conds := range allSubQueries {
 		// for example, search "(*).prop=val"
 		where := ""
-		for i, q := range allQ {
+		vals := []any{"*/" + sub}
+		for i, c := range conds {
 			if i != 0 {
 				where += `
 					AND `
@@ -546,13 +537,14 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 						LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
 						LEFT JOIN entry_types ON entries.type_id = entry_types.id
 						WHERE %v
-				)`, q)
+				)`, c.sql)
+			vals = append(vals, c.vals...)
 		}
 		query := fmt.Sprintf(`
 			WITH RECURSIVE parent_of as (
 				SELECT id, parent_id from (
 					SELECT entries.id, entries.parent_id FROM entries
-					WHERE entries.path GLOB %v AND %v
+					WHERE entries.path GLOB ? AND %v
 				)
 				UNION ALL
 				SELECT
@@ -561,14 +553,14 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				FROM parent_of
 				WHERE ancestor IS NOT NULL
 			)
-			SELECT DISTINCT parent_of.parent_id FROM parent_of`, "'*/"+sub+"'", where)
+			SELECT DISTINCT parent_of.parent_id FROM parent_of`, where)
 		if allSubInclusive[sub] {
 			query += `
 			UNION
 			SELECT DISTINCT parent_of.id FROM parent_of`
 		}
 		innerQueries = append([]string{query}, innerQueries...)
-		innerVals = append(allV, innerVals...)
+		innerVals = append(vals, innerVals...)
 	}
 	// build main query
 	queryTmpl := `
@@ -664,11 +656,12 @@ func searchEntriesByPropertyValues(tx *sql.Tx, ctx context.Context, path, prop s
 		LEFT JOIN thumbnails ON entries.id = thumbnails.entry_id
 		LEFT JOIN default_properties ON entries.type_id = default_properties.entry_type_id
 		LEFT JOIN properties ON entries.id = properties.entry_id AND properties.default_id = default_properties.id
-		WHERE entries.path GLOB '%s/*'
-			AND default_properties.name='%s'
+		WHERE entries.path GLOB ?
+			AND default_properties.name=?
 			AND COALESCE(properties.val, default_properties.value) IN (%s)
-	`, path, prop, qs)
-	queryVals := make([]any, 0, len(vals))
+	`, qs)
+	queryVals := make([]any, 0, len(vals)+2)
+	queryVals = append(queryVals, path+"/*", prop)
 	for _, v := range vals {
 		queryVals = append(queryVals, v)
 	}
