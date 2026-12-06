@@ -2325,8 +2325,6 @@ function refreshInfoValue(path, ctg, name, p) {
 	}
 	let valueElem = infoElem.querySelector(".infoValue");
 	valueElem.innerHTML = "";
-	let value = p.Value;
-	infoElem.dataset.value = value;
 	let evaled = p.Eval;
 	if (p.Type == "tag") {
 		let show = "";
