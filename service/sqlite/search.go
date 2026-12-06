@@ -444,7 +444,7 @@ func buildUpdatedCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
 		queries = append(queries, q)
 		queryVals = append(queryVals, vs...)
 	}
-	return sqlCond{sql: strings.Join(queries, " AND "), vals: queryVals}
+	return sqlCond{sql: "(" + strings.Join(queries, " OR ") + ")", vals: queryVals}
 }
 
 // buildEnvironCond builds a SQL condition for a local "$ENV" environ search.
