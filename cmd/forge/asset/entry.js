@@ -1580,10 +1580,10 @@ window.onload = function() {
 					}
 					let range = [];
 					let subEnts = document.getElementsByClassName("subEntry");
-					for (let i in subEnts) {
-						let e = subEntries[i];
+					for (let i = 0; i < subEnts.length; i++) {
+						let e = subEnts[i];
 						if (e == ent || e == lastClicked) {
-							range.push(Number(i)); // wierd, but i is string
+							range.push(i);
 						}
 					}
 					if (range.length == 1) {
@@ -1610,35 +1610,34 @@ window.onload = function() {
 				printSelectionStatus();
 			}
 		}
-		let popup = document.querySelector("#updatePropertyPopup");
-		let pickedPropertyInput = document.querySelector(".propertyPickerValue");
-		pickedPropertyInput.onmousedown = function(event) {
-			let rect = pickedPropertyInput.getBoundingClientRect();
-			pickedPropertyInput.dataset.width = rect.width + "px";
-			pickedPropertyInput.dataset.height = rect.height + "px";
+	}
+	let pickedPropertyInput = document.querySelector(".propertyPickerValue");
+	pickedPropertyInput.onmousedown = function(event) {
+		let rect = pickedPropertyInput.getBoundingClientRect();
+		pickedPropertyInput.dataset.width = rect.width + "px";
+		pickedPropertyInput.dataset.height = rect.height + "px";
+	}
+	pickedPropertyInput.onmouseup = function(event) {
+		let rect = pickedPropertyInput.getBoundingClientRect();
+		let width = rect.width + "px";
+		let height = rect.height + "px";
+		if (pickedPropertyInput.dataset.width == width && pickedPropertyInput.dataset.height == height) {
+			return;
 		}
-		pickedPropertyInput.onmouseup = function(event) {
-			let rect = pickedPropertyInput.getBoundingClientRect();
-			let width = rect.width + "px";
-			let height = rect.height + "px";
-			if (pickedPropertyInput.dataset.width == width && pickedPropertyInput.dataset.height == height) {
+		pickedPropertyInput.dataset.oldWidth = width;
+		pickedPropertyInput.dataset.oldHeight = height;
+		let w = width.slice(0, -2);
+		let h = height.slice(0, -2);
+		let size = w + "x" + h;
+		let data = new FormData();
+		data.append("update_picked_property_input_size", size);
+		data.append("size", size);
+		postForge("/api/update-user-setting", data, function(_, err) {
+			if (err) {
+				printErrorStatus(err);
 				return;
 			}
-			pickedPropertyInput.dataset.oldWidth = width;
-			pickedPropertyInput.dataset.oldHeight = height;
-			let w = width.slice(0, -2);
-			let h = height.slice(0, -2);
-			let size = w + "x" + h;
-			let data = new FormData();
-			data.append("update_picked_property_input_size", size);
-			data.append("size", size);
-			postForge("/api/update-user-setting", data, function(_, err) {
-				if (err) {
-					printErrorStatus(err);
-					return;
-				}
-			});
-		}
+		});
 	}
 	let statusLabelers = document.getElementsByClassName("statusLabeler");
 	for (let labeler of statusLabelers) {
