@@ -2277,7 +2277,7 @@ function toggleRenameInput() {
 function renameEntry(form) {
 	let api = form.action;
 	let data = new FormData(form)
-	postForge(api, data, function(err) {
+	postForge(api, data, function(_, err) {
 		if (err) {
 			printErrorStatus(err);
 			return;
