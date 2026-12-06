@@ -75,11 +75,12 @@ window.onload = function() {
 		if (event.target.id == "infoHistoryLink") {
 			let t = event.target;
 			let info = t.closest(".info");
-			let url = new URL("https://" + window.location.hostname + "/logs");
+			let url = new URL("/logs", window.location.origin);
 			url.searchParams.set("path", info.dataset.entryPath);
 			url.searchParams.set("category", info.dataset.category);
 			url.searchParams.set("name", info.dataset.name);
 			window.location.href = url.toString();
+			return;
 		}
 		if (event.target.classList.contains("keyshotLink")) {
 			let t = event.target;
