@@ -2308,6 +2308,11 @@ function updateFromPropertyPicker() {
 	});
 }
 
+// escapeHTML escapes HTML special characters in a string.
+function escapeHTML(s) {
+	return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;");
+}
+
 function refreshInfoValue(path, ctg, name, p) {
 	// If you are going to modify this function,
 	// You should also modify 'infoValueElement' handler function in page_handler.go.
@@ -2318,6 +2323,7 @@ function refreshInfoValue(path, ctg, name, p) {
 	}
 	let valueElem = infoElem.querySelector(".infoValue");
 	valueElem.innerHTML = "";
+	valueElem.classList.remove("invalid");
 	let evaled = p.Eval;
 	if (p.Type == "tag") {
 		let show = "";
@@ -2399,7 +2405,7 @@ function refreshInfoValue(path, ctg, name, p) {
 				}
 				output += "<details class='detailContent' " + open + ">"
 				output += "<summary>"
-				output += "<span class='convToCalled' data-user='" + who + "'>"+CalledByName[who]+"</span> "
+				output += "<span class='convToCalled' data-user='" + escapeHTML(who) + "'>" + escapeHTML(CalledByName[who] ?? who) + "</span> "
 				try {
 					const d = new Date(when);
 					if (isNaN(d.getTime())) {
@@ -2419,7 +2425,7 @@ function refreshInfoValue(path, ctg, name, p) {
 					if (!line.startsWith("|".repeat(d+1) + " ")) {
 						throw new Error("invalid chat data")
 					}
-					output += "<div>" + line.slice(d+2) + "</div>"
+					output += "<div>" + escapeHTML(line.slice(d+2)) + "</div>"
 				}
 				output += "</div>"
 				if (replies != "") {
@@ -2432,11 +2438,8 @@ function refreshInfoValue(path, ctg, name, p) {
 		try {
 			valueElem.innerHTML = conv(evaled, 0);
 		} catch (e) {
-			// TODO: 'invalid' class added here will be removed by the following code.
-			// Because it assumes that validation from update process has already been made.
-			// Is it right assumption? And what should I do?
 			valueElem.classList.add("invalid");
-			valueElem.innerHTML = e.message + ": " + evaled;
+			valueElem.textContent = e.message + ": " + evaled;
 		}
 	} else {
 		for (let line of evaled.split("\n")) {
@@ -2466,8 +2469,6 @@ function refreshInfoValue(path, ctg, name, p) {
 			valueElem.appendChild(div);
 		}
 	}
-	// remove possible 'invalid' class
-	valueElem.classList.remove("invalid");
 
 	// Look UpdatedAt to check it was actually updated.
 	// It might not, if new value is same as the old one.

@@ -194,7 +194,7 @@ var pageHandlerFuncs = template.FuncMap{
 					}
 					output += "<details class='detailContent' " + open + ">"
 					output += "<summary>"
-					output += "<span class='convToCalled' data-user='" + who + "'></span> "
+					output += "<span class='convToCalled' data-user='" + template.HTMLEscapeString(who) + "'></span> "
 					w, err := time.Parse(time.RFC3339, when)
 					if err != nil {
 						return "", fmt.Errorf("invalid chat data")
@@ -206,7 +206,7 @@ var pageHandlerFuncs = template.FuncMap{
 						if !strings.HasPrefix(line, strings.Repeat("|", d+1)+" ") {
 							return "", fmt.Errorf("invalid chat data")
 						}
-						output += "<div>" + line[d+2:] + "</div>"
+						output += "<div>" + template.HTMLEscapeString(line[d+2:]) + "</div>"
 					}
 					output += "</div>"
 					if replies != "" {
@@ -222,7 +222,7 @@ var pageHandlerFuncs = template.FuncMap{
 			}
 			t, err := conv(val, 0)
 			if err != nil {
-				return template.HTML("<div class='invalid infoValue'>" + err.Error() + ": " + val + "</div>")
+				return template.HTML("<div class='invalid infoValue'>" + template.HTMLEscapeString(err.Error()+": "+val) + "</div>")
 			}
 			return template.HTML("<div class='infoValue'>" + t + "</div>")
 		}
