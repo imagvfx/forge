@@ -253,25 +253,25 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			if len(vals) != 0 {
 				not := ""
 				if wh.Exclude {
-					not = "NOT"
+					not = "NOT "
 				}
 				q := "("
 				for i, v := range vals {
 					if i != 0 {
 						q += " OR "
 					}
-					q += "entries.path || '/' || ? " + not + " IN (SELECT entries.path FROM entries)"
+					q += not + "EXISTS (SELECT 1 FROM entries AS c WHERE c.path = entries.path || '/' || ?)"
 					queryVals = append(queryVals, v)
 				}
 				q += ")"
 				queries = append(queries, q)
 			} else {
 				// "has=" means find entries which don't have any child.
-				not := "NOT"
+				not := "NOT "
 				if wh.Exclude {
 					not = ""
 				}
-				q := "(entries.id " + not + " IN (SELECT entries.parent_id FROM entries WHERE entries.parent_id IS NOT NULL))"
+				q := "(" + not + "EXISTS (SELECT 1 FROM entries AS c WHERE c.parent_id = entries.id))"
 				queries = append(queries, q)
 			}
 		} else if key == "updated" {
@@ -516,10 +516,7 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				queries = append(queries, pq)
 			}
 		}
-		query := fmt.Sprintf(`
-			SELECT DISTINCT entries.id FROM entries WHERE entries.id IN (%v)
-		`, strings.Join(queries, " INTERSECT "))
-		innerQueries = append(innerQueries, query)
+		innerQueries = append(innerQueries, strings.Join(queries, " INTERSECT "))
 		innerVals = append(innerVals, vals...)
 	}
 	for sub, conds := range allSubQueries {
@@ -541,17 +538,14 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			vals = append(vals, c.vals...)
 		}
 		query := fmt.Sprintf(`
-			WITH RECURSIVE parent_of as (
-				SELECT id, parent_id from (
-					SELECT entries.id, entries.parent_id FROM entries
-					WHERE entries.path GLOB ? AND %v
-				)
+			WITH RECURSIVE parent_of AS (
+				SELECT entries.id, entries.parent_id FROM entries
+				WHERE entries.path GLOB ? AND %v
 				UNION ALL
-				SELECT
-					parent_of.id,
-					(SELECT parent_id from entries WHERE entries.id=parent_of.parent_id) ancestor
+				SELECT parent_of.id, e.parent_id
 				FROM parent_of
-				WHERE ancestor IS NOT NULL
+				JOIN entries AS e ON e.id = parent_of.parent_id
+				WHERE e.parent_id IS NOT NULL
 			)
 			SELECT DISTINCT parent_of.parent_id FROM parent_of`, where)
 		if allSubInclusive[sub] {
