@@ -86,6 +86,7 @@ func (w where) Values() []string {
 	return vals
 }
 
+// searchEntries searches entries matching the given search criteria.
 func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) ([]*forge.Entry, error) {
 	user := forge.UserNameFromContext(ctx)
 	if user == "" {
@@ -99,450 +100,52 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 		// Prevent search root become two slashes by adding slash again.
 		search.SearchRoot = ""
 	}
-	wheres := make([]where, 0, len(search.Keywords))
-	for _, kwd := range search.Keywords {
-		kwd = strings.TrimSpace(kwd)
-		if kwd == "" {
-			continue
-		}
-		wh := where{}
-		cmp := ""
-		idx := len(kwd)
-		// order of cmps are important. don't let prior values shadow later.
-		// ex) if compare a keyword with "<" earlier, "<=" cannot be compared.
-		cmps := []string{"=", "!=", ":", "!:", "<=", ">=", "<", ">"}
-		for _, c := range cmps {
-			i := strings.Index(kwd, c)
-			if i != -1 && i < idx {
-				idx = i
-				cmp = c
-			}
-		}
-		if idx == len(kwd) {
-			wh.Val = kwd
-			wheres = append(wheres, wh)
-			continue
-		}
-		key, val, _ := strings.Cut(kwd, cmp)
-		sub := ""
-		if strings.Contains(key, ".") {
-			sub, key, _ = strings.Cut(key, ".")
-		}
-		if key == "" {
-			// Invalid search. Having ':' or '=' without the keyword.
-			continue
-		}
-		for _, ch := range cmp {
-			if ch == '=' {
-				wh.Exact = true
-			}
-			if ch == '!' {
-				wh.Exclude = true
-			}
-		}
-		wh.Sub = sub
-		wh.Key = key
-		wh.Cmp = cmp
-		wh.Val = val // exclude colon or equal
-		// special keywords those aren't actual properties.
-		// multiple queries on special keywords aren't supported yet and will pick up the last one.
-		wheres = append(wheres, wh)
-	}
+	wheres := parseSearchKeywords(search.Keywords)
 	if len(wheres) == 0 {
 		return nil, nil
 	}
-
 	// handle '(sub)', '(*)' queries separately to join them with INTERSECT.
-	// eventually merge it to innerQueries.
 	subQueries := make(map[string][]sqlCond)
 	allSubQueries := make(map[string][]sqlCond)
 	allSubInclusive := make(map[string]bool)
-
 	whereConds := make([]string, 0)
 	whereVals := make([]any, 0)
 	for _, wh := range wheres {
-		sub := wh.Sub
-		key := wh.Key
-		rawval := wh.Val
-		eq := wh.Equal()
-		queries := make([]string, 0)
-		queryVals := make([]any, 0)
-		if wh.Key == "" {
-			rawval := expandSpecialValue(tx, ctx, rawval)
-			val := "*" + rawval + "*"
-			// Generic search. Not tied to a property.
-			// Materialized 'user' properties store accessor IDs, while defaults store accessor names.
-			queries = append(queries, `
-				(entries.path GLOB ? OR EXISTS (
-					SELECT 1 FROM default_properties
-					LEFT JOIN properties ON properties.entry_id=entries.id AND properties.default_id=default_properties.id
-					WHERE default_properties.entry_type_id=entries.type_id
-						AND default_properties.name NOT GLOB '.*'
-						AND (
-							(default_properties.type!='user' AND
-								COALESCE(properties.val, default_properties.value) GLOB ?) OR
-							(default_properties.type='user' AND EXISTS (
-								SELECT 1 FROM accessors
-								WHERE (
-									(properties.id IS NOT NULL AND properties.val=accessors.id) OR
-									(properties.id IS NULL AND default_properties.value=accessors.name)
-								) AND (accessors.called GLOB ? OR accessors.name GLOB ?)
-							))
-						)
-				))
-			`)
-			pathl := rawval + "*"
-			if !strings.HasPrefix(rawval, "/") {
-				// relative path
-				pathl = search.SearchRoot + "*" + rawval + "*"
-			}
-			queryVals = append(queryVals, pathl, val, val, val)
-		} else if key == "path" {
-			// special keyword "path"
-			vals := wh.Values()
-			if len(vals) != 0 {
-				q := "("
-				for i, v := range vals {
-					if i != 0 {
-						q += " OR "
-					}
-					q += "entries.path " + wh.Not() + wh.Equal() + " ?"
-					queryVals = append(queryVals, v)
-				}
-				q += ")"
-				queries = append(queries, q)
-			}
-		} else if key == "name" {
-			// workaround to glob limitation.
-			// exact values with glob query
-			// eg. path (NOT) GLOB '*/fx'
-			// user should provide the exact name.
-			wh.Exact = true
-			vals := wh.Values()
-			wh.Exact = false
-			if len(vals) != 0 {
-				q := "("
-				for i, v := range vals {
-					if i != 0 {
-						q += " OR "
-					}
-					q += "entries.path " + wh.Not() + wh.Equal() + " ?"
-					queryVals = append(queryVals, "*/"+v)
-				}
-				q += ")"
-				queries = append(queries, q)
-			}
-		} else if key == "type" {
-			// special keyword "type"
-			// could't think of in-exact type search
-			wh.Exact = true
-			vals := wh.Values()
-			if len(vals) != 0 {
-				q := "("
-				for i, v := range vals {
-					if i != 0 {
-						q += " OR "
-					}
-					q += "entry_types.name " + wh.Not() + wh.Equal() + " ?"
-					queryVals = append(queryVals, v)
-				}
-				q += ")"
-				queries = append(queries, q)
-			}
-		} else if key == "has" {
-			wh.Exact = true
-			vals := wh.Values()
-			if len(vals) != 0 {
-				not := ""
-				if wh.Exclude {
-					not = "NOT "
-				}
-				q := "("
-				for i, v := range vals {
-					if i != 0 {
-						q += " OR "
-					}
-					q += not + "EXISTS (SELECT 1 FROM entries AS c WHERE c.path = entries.path || '/' || ?)"
-					queryVals = append(queryVals, v)
-				}
-				q += ")"
-				queries = append(queries, q)
-			} else {
-				// "has=" means find entries which don't have any child.
-				not := "NOT "
-				if wh.Exclude {
-					not = ""
-				}
-				q := "(" + not + "EXISTS (SELECT 1 FROM entries AS c WHERE c.parent_id = entries.id))"
-				queries = append(queries, q)
-			}
-		} else if key == "updated" {
-			wh.Exact = true // there will be too many results if we allow in-exact search.
-			for _, v := range wh.Values() {
-				q, vs := func() (string, []any) {
-					if wh.Exclude {
-						// there will be too many results.
-						return "FALSE", nil
-					}
-					if wh.Cmp == "<" || wh.Cmp == "<=" || wh.Cmp == ">" || wh.Cmp == ">=" {
-						ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
-						if de != "" {
-							// date range not suitable for these comparison types
-							return "FALSE", nil
-						}
-						ts, err := time.Parse("2006/01/02", ds)
-						if err != nil {
-							return "FALSE", nil
-						}
-						if wh.Cmp == ">" {
-							// for example, updated>-1 should be treated as updated>=0.
-							// without this, updated>-1 will search everything updated the previous day.
-							wh.Cmp = ">="
-							ts = ts.Add(24 * time.Hour)
-						}
-						if wh.Cmp == "<=" {
-							// updated<=0 should be able to search updates made today.
-							wh.Cmp = "<"
-							ts = ts.Add(24 * time.Hour)
-						}
-						q := "(entries.created_at " + wh.Cmp + " ? OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at " + wh.Cmp + " ?))"
-						return q, []any{ts, ts}
-					} else {
-						ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
-						ts, err := time.Parse("2006/01/02", ds)
-						if err != nil {
-							return "FALSE", nil
-						}
-						if de == "" {
-							// value of updated_at is an exact time, but search cannot be worked that way.
-							// define start and end of the day.
-							te := ts.Add(24 * time.Hour)
-							q := "((entries.created_at >= ? AND entries.created_at < ?)"
-							q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
-							return q, []any{ts, te, ts, te}
-						}
-						te, err := time.Parse("2006/01/02", de)
-						if err != nil {
-							return "FALSE", nil
-						}
-						te = te.Add(24 * time.Hour)
-						q := "((entries.created_at >= ? AND entries.created_at < ?)"
-						q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
-						return q, []any{ts, te, ts, te}
-					}
-				}()
-				queries = append(queries, q)
-				queryVals = append(queryVals, vs...)
-			}
-		} else if strings.HasPrefix(key, "$") {
-			envName := strings.TrimPrefix(key, "$")
-			if envName == "" {
-				continue
-			}
-			not := ""
-			if wh.Exclude {
-				not = "NOT"
-			}
-			q := "EXISTS (SELECT 1 FROM environs WHERE environs.entry_id = entries.id AND environs.name = ? AND " + not + " ("
-			queryVals = append(queryVals, envName)
-			vs := strings.Split(rawval, ",")
-			for i, v := range vs {
-				if i != 0 {
-					q += " OR "
-				}
-				vl := v
-				if !wh.Exact {
-					vl = "*" + v + "*"
-				}
-				entryNameCmp := ""
-				entryNameVals := make([]any, 0)
-				if v == "" {
-					entryNameCmp = "environs.val = ''"
-					if !wh.Exact {
-						entryNameCmp = "TRUE"
-					}
-				} else {
-					entryNameCmp = "((environs.val = '0' AND entries.path GLOB ?)"
-					entryNameCmp += " OR EXISTS (SELECT 1 FROM entries AS e WHERE e.id = environs.val AND e.path GLOB ?))"
-					entryNameVals = append(entryNameVals, "*/"+vl, "*/"+vl)
-				}
-				q += fmt.Sprintf(
-					"((environs.typ != 'entry_name' AND environs.val %s ?) OR (environs.typ = 'entry_name' AND %s))",
-					eq, entryNameCmp,
-				)
-				queryVals = append(queryVals, vl)
-				queryVals = append(queryVals, entryNameVals...)
-			}
-			q += "))"
-			queries = append(queries, q)
-		} else {
-			q := "EXISTS (SELECT 1 FROM default_properties"
-			q += " LEFT JOIN properties ON properties.entry_id=entries.id AND properties.default_id=default_properties.id"
-			q += " WHERE default_properties.entry_type_id=entries.type_id AND default_properties.name=? AND "
-			queryVals = append(queryVals, key)
-			not := ""
-			if wh.Exclude {
-				not = "NOT "
-			}
-			q += not + "("
-			vs := strings.Split(rawval, ",")
-			for i, v := range vs {
-				// multiple values separated by comma
-				if i != 0 {
-					q += " OR "
-				}
-				v = expandSpecialValue(tx, ctx, v)
-				vl := v
-				if !wh.Exact {
-					vl = "*" + v + "*"
-				}
-				itemGlob := ""
-				if wh.Exact {
-					if v != "" {
-						itemGlob = "*\n" + v + "\n*"
-					}
-				} else {
-					itemGlob = "*" + v + "*"
-				}
-				// date
-				dateCmp := ""
-				dateVals := make([]any, 0)
-				if wh.Cmp == "<" || wh.Cmp == "<=" || wh.Cmp == ">" || wh.Cmp == ">=" {
-					ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
-					if de != "" {
-						// date range not suitable for these comparation types
-						dateCmp = "FALSE"
-					} else {
-						dateCmp = "COALESCE(properties.val, default_properties.value) != ''"
-						dateCmp += " AND COALESCE(properties.val, default_properties.value) " + wh.Cmp + " ?"
-						dateVals = append(dateVals, ds)
-					}
-				} else {
-					ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
-					if de == "" {
-						if !wh.Exact {
-							ds = "*" + ds + "*"
-						}
-						dateCmp = "COALESCE(properties.val, default_properties.value) " + eq + " ?"
-						dateVals = append(dateVals, ds)
-					} else {
-						dateCmp = "COALESCE(properties.val, default_properties.value) >= ?"
-						dateCmp += " AND COALESCE(properties.val, default_properties.value) <= ?"
-						dateVals = append(dateVals, ds, de)
-					}
-				}
-				// user: materialized properties store accessor IDs, while defaults store accessor names.
-				userWhere := ""
-				whereVals := make([]any, 0)
-				if v != "" {
-					userWhere = fmt.Sprintf(`EXISTS (
-						SELECT 1 FROM accessors
-						WHERE (
-							(properties.id IS NOT NULL AND properties.val=accessors.id) OR
-							(properties.id IS NULL AND default_properties.value=accessors.name)
-						) AND (accessors.called %s ? OR accessors.name %s ?)
-					)`, eq, eq)
-					whereVals = append(whereVals, vl, vl)
-				} else {
-					userWhere = "(COALESCE(properties.val, default_properties.value) = '')"
-					if !wh.Exact {
-						userWhere = "TRUE"
-					}
-				}
-				vq := fmt.Sprintf(`
-					(
-						(default_properties.type NOT IN ('tag', 'entry_link', 'user', 'date') AND
-							COALESCE(properties.val, default_properties.value) %s ?) OR
-						(default_properties.type IN ('tag', 'entry_link') AND
-							COALESCE(properties.val, default_properties.value) GLOB ?) OR
-						(default_properties.type='date' AND %s) OR
-						(default_properties.type='user' AND %s)
-					)
-				`, eq, dateCmp, userWhere)
-				queryVals = append(queryVals, vl, itemGlob)
-				queryVals = append(queryVals, dateVals...)
-				queryVals = append(queryVals, whereVals...)
-				q += vq
-			}
-			q += "))"
-			queries = append(queries, q)
-		}
-		if len(queries) == 0 {
-			continue
-		}
-		where := strings.Join(queries, " AND ")
-		if sub != "" {
-			cond := sqlCond{sql: where, vals: queryVals}
+		cond := buildWhereCond(tx, ctx, search.SearchRoot, wh)
+		if wh.Sub != "" {
+			sub := wh.Sub
 			if sub == "(*)" || strings.Contains(sub, "*") {
+				// e.g. "(*).prop=val", "a*.prop=val" (self or any descendant)
 				if sub == "(*)" {
 					sub = "*"
 				}
 				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = true
 			} else if sub == "(sub)" {
+				// e.g. "(sub).prop=val" (any descendant, excluding self)
 				sub = "**" // trick to distinquish it from * query
 				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = false
 			} else {
+				// e.g. "fx.prop=val", "a/b.prop=val" (fixed relative child path)
 				subQueries[sub] = append(subQueries[sub], cond)
 			}
 			continue
 		}
-		whereConds = append(whereConds, where)
-		whereVals = append(whereVals, queryVals...)
+		whereConds = append(whereConds, cond.sql)
+		whereVals = append(whereVals, cond.vals...)
 	}
 	if len(subQueries) != 0 {
-		// for example, search "sub.prop=val"
-		queries := make([]string, 0, len(subQueries))
-		vals := make([]any, 0)
-		for sub, conds := range subQueries {
-			subWhere := make([]string, 0, len(conds))
-			vals = append(vals, "*/"+sub)
-			for _, c := range conds {
-				subWhere = append(subWhere, c.sql)
-				vals = append(vals, c.vals...)
-			}
-			pq := fmt.Sprintf(`
-				SELECT entries.id FROM entries
-				LEFT JOIN entry_types ON entries.type_id = entry_types.id
-				WHERE entries.path GLOB ? AND %v
-			`, strings.Join(subWhere, " AND "))
-			nParent := strings.Count(sub, "/") + 1
-			for range nParent {
-				pq = fmt.Sprintf("SELECT DISTINCT entries.parent_id FROM entries WHERE entries.id IN (%v)", pq)
-			}
-			queries = append(queries, pq)
-		}
-		whereConds = append(whereConds, fmt.Sprintf("entries.id IN (%s)", strings.Join(queries, " INTERSECT ")))
-		whereVals = append(whereVals, vals...)
+		// Fixed-depth child search, e.g. "fx.prop=val", "a/b.prop=val".
+		cond := buildSubQueryCond(subQueries)
+		whereConds = append(whereConds, cond.sql)
+		whereVals = append(whereVals, cond.vals...)
 	}
 	for sub, conds := range allSubQueries {
-		// for example, search "(*).prop=val"
-		subWhere := make([]string, 0, len(conds))
-		vals := []any{"*/" + sub}
-		for _, c := range conds {
-			subWhere = append(subWhere, c.sql)
-			vals = append(vals, c.vals...)
-		}
-		query := fmt.Sprintf(`
-			WITH RECURSIVE parent_of AS (
-				SELECT entries.id, entries.parent_id FROM entries
-				LEFT JOIN entry_types ON entries.type_id = entry_types.id
-				WHERE entries.path GLOB ? AND %v
-				UNION ALL
-				SELECT parent_of.id, e.parent_id
-				FROM parent_of
-				JOIN entries AS e ON e.id = parent_of.parent_id
-				WHERE e.parent_id IS NOT NULL
-			)
-			SELECT DISTINCT parent_of.parent_id FROM parent_of`, strings.Join(subWhere, " AND "))
-		if allSubInclusive[sub] {
-			query += `
-			UNION
-			SELECT DISTINCT parent_of.id FROM parent_of`
-		}
-		whereConds = append([]string{fmt.Sprintf("entries.id IN (%s)", query)}, whereConds...)
-		whereVals = append(vals, whereVals...)
+		// Wildcard or arbitrary-depth descendant search, e.g. "(*).prop=val", "(sub).prop=val".
+		cond := buildAllSubQueryCond(sub, conds, allSubInclusive[sub])
+		whereConds = append([]string{cond.sql}, whereConds...)
+		whereVals = append(cond.vals, whereVals...)
 	}
 	// build main query
 	queryTmpl := `
@@ -589,6 +192,455 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	}
 	defer rows.Close()
 	return entryRowsToEntries(tx, ctx, rows)
+}
+
+// parseSearchKeywords parses raw search keyword tokens into structured where clauses.
+func parseSearchKeywords(keywords []string) []where {
+	wheres := make([]where, 0, len(keywords))
+	// order of cmps are important. don't let prior values shadow later.
+	// ex) if compare a keyword with "<" earlier, "<=" cannot be compared.
+	cmps := []string{"=", "!=", ":", "!:", "<=", ">=", "<", ">"}
+	for _, kwd := range keywords {
+		kwd = strings.TrimSpace(kwd)
+		if kwd == "" {
+			continue
+		}
+		wh := where{}
+		cmp := ""
+		idx := len(kwd)
+		for _, c := range cmps {
+			i := strings.Index(kwd, c)
+			if i != -1 && i < idx {
+				idx = i
+				cmp = c
+			}
+		}
+		if idx == len(kwd) {
+			wh.Val = kwd
+			wheres = append(wheres, wh)
+			continue
+		}
+		key, val, _ := strings.Cut(kwd, cmp)
+		sub := ""
+		if strings.Contains(key, ".") {
+			sub, key, _ = strings.Cut(key, ".")
+		}
+		if key == "" || key == "$" {
+			// Invalid search. Having ':' or '=' without a keyword or environ name.
+			continue
+		}
+		if val == "" {
+			if key == "path" || key == "name" || key == "type" || key == "updated" {
+				continue
+			}
+		}
+		for _, ch := range cmp {
+			if ch == '=' {
+				wh.Exact = true
+			}
+			if ch == '!' {
+				wh.Exclude = true
+			}
+		}
+		wh.Sub = sub
+		wh.Key = key
+		wh.Cmp = cmp
+		wh.Val = val // exclude colon or equal
+		// special keywords those aren't actual properties.
+		// multiple queries on special keywords aren't supported yet and will pick up the last one.
+		wheres = append(wheres, wh)
+	}
+	return wheres
+}
+
+// buildWhereCond builds a SQL condition for a single parsed where clause.
+func buildWhereCond(tx *sql.Tx, ctx context.Context, searchRoot string, wh where) sqlCond {
+	if wh.Key == "" {
+		// Bare keyword search across path and properties, e.g. "foo".
+		return buildGenericCond(tx, ctx, searchRoot, wh)
+	}
+	if wh.Key == "path" {
+		vals := wh.Values()
+		queryVals := make([]any, 0, len(vals))
+		q := "("
+		for i, v := range vals {
+			if i != 0 {
+				q += " OR "
+			}
+			q += "entries.path " + wh.Not() + wh.Equal() + " ?"
+			queryVals = append(queryVals, v)
+		}
+		q += ")"
+		return sqlCond{sql: q, vals: queryVals}
+	}
+	if wh.Key == "name" {
+		// workaround to glob limitation.
+		// exact values with glob query
+		// eg. path (NOT) GLOB '*/fx'
+		// user should provide the exact name.
+		wh.Exact = true
+		vals := wh.Values()
+		wh.Exact = false
+		queryVals := make([]any, 0, len(vals))
+		q := "("
+		for i, v := range vals {
+			if i != 0 {
+				q += " OR "
+			}
+			q += "entries.path " + wh.Not() + wh.Equal() + " ?"
+			queryVals = append(queryVals, "*/"+v)
+		}
+		q += ")"
+		return sqlCond{sql: q, vals: queryVals}
+	}
+	if wh.Key == "type" {
+		// could't think of in-exact type search
+		wh.Exact = true
+		vals := wh.Values()
+		queryVals := make([]any, 0, len(vals))
+		q := "("
+		for i, v := range vals {
+			if i != 0 {
+				q += " OR "
+			}
+			q += "entry_types.name " + wh.Not() + wh.Equal() + " ?"
+			queryVals = append(queryVals, v)
+		}
+		q += ")"
+		return sqlCond{sql: q, vals: queryVals}
+	}
+	if wh.Key == "has" {
+		wh.Exact = true
+		vals := wh.Values()
+		if len(vals) == 0 {
+			// "has=" means find entries which don't have any child.
+			not := "NOT "
+			if wh.Exclude {
+				not = ""
+			}
+			q := "(" + not + "EXISTS (SELECT 1 FROM entries AS c WHERE c.parent_id = entries.id))"
+			return sqlCond{sql: q}
+		}
+		not := ""
+		if wh.Exclude {
+			not = "NOT "
+		}
+		queryVals := make([]any, 0, len(vals))
+		q := "("
+		for i, v := range vals {
+			if i != 0 {
+				q += " OR "
+			}
+			q += not + "EXISTS (SELECT 1 FROM entries AS c WHERE c.path = entries.path || '/' || ?)"
+			queryVals = append(queryVals, v)
+		}
+		q += ")"
+		return sqlCond{sql: q, vals: queryVals}
+	}
+	if wh.Key == "updated" {
+		// Last updated date search, e.g. "updated=0", "updated>-7".
+		return buildUpdatedCond(tx, ctx, wh)
+	}
+	if strings.HasPrefix(wh.Key, "$") {
+		// Local environ search, e.g. "$ENV=val".
+		return buildEnvironCond(wh)
+	}
+	// Named property search, e.g. "status=done", "assignee:@user".
+	return buildPropertyCond(tx, ctx, wh)
+}
+
+// buildGenericCond builds a SQL condition for an untyped keyword search across path and properties.
+func buildGenericCond(tx *sql.Tx, ctx context.Context, searchRoot string, wh where) sqlCond {
+	rawval := expandSpecialValue(tx, ctx, wh.Val)
+	val := "*" + rawval + "*"
+	// Generic search. Not tied to a property.
+	// Materialized 'user' properties store accessor IDs, while defaults store accessor names.
+	q := `
+		(entries.path GLOB ? OR EXISTS (
+			SELECT 1 FROM default_properties
+			LEFT JOIN properties ON properties.entry_id=entries.id AND properties.default_id=default_properties.id
+			WHERE default_properties.entry_type_id=entries.type_id
+				AND default_properties.name NOT GLOB '.*'
+				AND (
+					(default_properties.type!='user' AND
+						COALESCE(properties.val, default_properties.value) GLOB ?) OR
+					(default_properties.type='user' AND EXISTS (
+						SELECT 1 FROM accessors
+						WHERE (
+							(properties.id IS NOT NULL AND properties.val=accessors.id) OR
+							(properties.id IS NULL AND default_properties.value=accessors.name)
+						) AND (accessors.called GLOB ? OR accessors.name GLOB ?)
+					))
+				)
+		))
+	`
+	pathl := rawval + "*"
+	if !strings.HasPrefix(rawval, "/") {
+		// relative path
+		pathl = searchRoot + "*" + rawval + "*"
+	}
+	return sqlCond{sql: q, vals: []any{pathl, val, val, val}}
+}
+
+// buildUpdatedCond builds a SQL condition for the "updated" special search keyword.
+func buildUpdatedCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
+	wh.Exact = true // there will be too many results if we allow in-exact search.
+	vals := wh.Values()
+	queries := make([]string, 0, len(vals))
+	queryVals := make([]any, 0)
+	for _, v := range vals {
+		q, vs := func() (string, []any) {
+			if wh.Exclude {
+				// there will be too many results.
+				return "FALSE", nil
+			}
+			cmp := wh.Cmp
+			if cmp == "<" || cmp == "<=" || cmp == ">" || cmp == ">=" {
+				ds, de := expandValueForDate(tx, ctx, v, cmp)
+				if de != "" {
+					// date range not suitable for these comparison types
+					return "FALSE", nil
+				}
+				ts, err := time.Parse("2006/01/02", ds)
+				if err != nil {
+					return "FALSE", nil
+				}
+				if cmp == ">" {
+					// for example, updated>-1 should be treated as updated>=0.
+					// without this, updated>-1 will search everything updated the previous day.
+					cmp = ">="
+					ts = ts.Add(24 * time.Hour)
+				}
+				if cmp == "<=" {
+					// updated<=0 should be able to search updates made today.
+					cmp = "<"
+					ts = ts.Add(24 * time.Hour)
+				}
+				q := "(entries.created_at " + cmp + " ? OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at " + cmp + " ?))"
+				return q, []any{ts, ts}
+			}
+			ds, de := expandValueForDate(tx, ctx, v, cmp)
+			ts, err := time.Parse("2006/01/02", ds)
+			if err != nil {
+				return "FALSE", nil
+			}
+			if de == "" {
+				// value of updated_at is an exact time, but search cannot be worked that way.
+				// define start and end of the day.
+				te := ts.Add(24 * time.Hour)
+				q := "((entries.created_at >= ? AND entries.created_at < ?)"
+				q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
+				return q, []any{ts, te, ts, te}
+			}
+			te, err := time.Parse("2006/01/02", de)
+			if err != nil {
+				return "FALSE", nil
+			}
+			te = te.Add(24 * time.Hour)
+			q := "((entries.created_at >= ? AND entries.created_at < ?)"
+			q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
+			return q, []any{ts, te, ts, te}
+		}()
+		queries = append(queries, q)
+		queryVals = append(queryVals, vs...)
+	}
+	return sqlCond{sql: strings.Join(queries, " AND "), vals: queryVals}
+}
+
+// buildEnvironCond builds a SQL condition for a local "$ENV" environ search.
+func buildEnvironCond(wh where) sqlCond {
+	envName := strings.TrimPrefix(wh.Key, "$")
+	eq := wh.Equal()
+	not := ""
+	if wh.Exclude {
+		not = "NOT"
+	}
+	q := "EXISTS (SELECT 1 FROM environs WHERE environs.entry_id = entries.id AND environs.name = ? AND " + not + " ("
+	queryVals := []any{envName}
+	vs := strings.Split(wh.Val, ",")
+	for i, v := range vs {
+		if i != 0 {
+			q += " OR "
+		}
+		vl := v
+		if !wh.Exact {
+			vl = "*" + v + "*"
+		}
+		entryNameCmp := ""
+		entryNameVals := make([]any, 0)
+		if v == "" {
+			entryNameCmp = "environs.val = ''"
+			if !wh.Exact {
+				entryNameCmp = "TRUE"
+			}
+		} else {
+			entryNameCmp = "((environs.val = '0' AND entries.path GLOB ?)"
+			entryNameCmp += " OR EXISTS (SELECT 1 FROM entries AS e WHERE e.id = environs.val AND e.path GLOB ?))"
+			entryNameVals = append(entryNameVals, "*/"+vl, "*/"+vl)
+		}
+		q += fmt.Sprintf(
+			"((environs.typ != 'entry_name' AND environs.val %s ?) OR (environs.typ = 'entry_name' AND %s))",
+			eq, entryNameCmp,
+		)
+		queryVals = append(queryVals, vl)
+		queryVals = append(queryVals, entryNameVals...)
+	}
+	q += "))"
+	return sqlCond{sql: q, vals: queryVals}
+}
+
+// buildPropertyCond builds a SQL condition for a named property search.
+func buildPropertyCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
+	eq := wh.Equal()
+	q := "EXISTS (SELECT 1 FROM default_properties"
+	q += " LEFT JOIN properties ON properties.entry_id=entries.id AND properties.default_id=default_properties.id"
+	q += " WHERE default_properties.entry_type_id=entries.type_id AND default_properties.name=? AND "
+	queryVals := []any{wh.Key}
+	not := ""
+	if wh.Exclude {
+		not = "NOT "
+	}
+	q += not + "("
+	vs := strings.Split(wh.Val, ",")
+	for i, v := range vs {
+		// multiple values separated by comma
+		if i != 0 {
+			q += " OR "
+		}
+		v = expandSpecialValue(tx, ctx, v)
+		vl := v
+		if !wh.Exact {
+			vl = "*" + v + "*"
+		}
+		itemGlob := ""
+		if wh.Exact {
+			if v != "" {
+				itemGlob = "*\n" + v + "\n*"
+			}
+		} else {
+			itemGlob = "*" + v + "*"
+		}
+		// date
+		dateCmp := ""
+		dateVals := make([]any, 0)
+		if wh.Cmp == "<" || wh.Cmp == "<=" || wh.Cmp == ">" || wh.Cmp == ">=" {
+			ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
+			if de != "" {
+				// date range not suitable for these comparation types
+				dateCmp = "FALSE"
+			} else {
+				dateCmp = "COALESCE(properties.val, default_properties.value) != ''"
+				dateCmp += " AND COALESCE(properties.val, default_properties.value) " + wh.Cmp + " ?"
+				dateVals = append(dateVals, ds)
+			}
+		} else {
+			ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
+			if de == "" {
+				if !wh.Exact {
+					ds = "*" + ds + "*"
+				}
+				dateCmp = "COALESCE(properties.val, default_properties.value) " + eq + " ?"
+				dateVals = append(dateVals, ds)
+			} else {
+				dateCmp = "COALESCE(properties.val, default_properties.value) >= ?"
+				dateCmp += " AND COALESCE(properties.val, default_properties.value) <= ?"
+				dateVals = append(dateVals, ds, de)
+			}
+		}
+		// user: materialized properties store accessor IDs, while defaults store accessor names.
+		userWhere := ""
+		userVals := make([]any, 0)
+		if v != "" {
+			userWhere = fmt.Sprintf(`EXISTS (
+				SELECT 1 FROM accessors
+				WHERE (
+					(properties.id IS NOT NULL AND properties.val=accessors.id) OR
+					(properties.id IS NULL AND default_properties.value=accessors.name)
+				) AND (accessors.called %s ? OR accessors.name %s ?)
+			)`, eq, eq)
+			userVals = append(userVals, vl, vl)
+		} else {
+			userWhere = "(COALESCE(properties.val, default_properties.value) = '')"
+			if !wh.Exact {
+				userWhere = "TRUE"
+			}
+		}
+		vq := fmt.Sprintf(`
+			(
+				(default_properties.type NOT IN ('tag', 'entry_link', 'user', 'date') AND
+					COALESCE(properties.val, default_properties.value) %s ?) OR
+				(default_properties.type IN ('tag', 'entry_link') AND
+					COALESCE(properties.val, default_properties.value) GLOB ?) OR
+				(default_properties.type='date' AND %s) OR
+				(default_properties.type='user' AND %s)
+			)
+		`, eq, dateCmp, userWhere)
+		queryVals = append(queryVals, vl, itemGlob)
+		queryVals = append(queryVals, dateVals...)
+		queryVals = append(queryVals, userVals...)
+		q += vq
+	}
+	q += "))"
+	return sqlCond{sql: q, vals: queryVals}
+}
+
+// buildSubQueryCond builds a SQL condition for fixed-depth sub-entry queries such as "sub.prop=val".
+func buildSubQueryCond(subQueries map[string][]sqlCond) sqlCond {
+	queries := make([]string, 0, len(subQueries))
+	vals := make([]any, 0)
+	for sub, conds := range subQueries {
+		subWhere := make([]string, 0, len(conds))
+		vals = append(vals, "*/"+sub)
+		for _, c := range conds {
+			subWhere = append(subWhere, c.sql)
+			vals = append(vals, c.vals...)
+		}
+		pq := fmt.Sprintf(`
+			SELECT entries.id FROM entries
+			LEFT JOIN entry_types ON entries.type_id = entry_types.id
+			WHERE entries.path GLOB ? AND %v
+		`, strings.Join(subWhere, " AND "))
+		nParent := strings.Count(sub, "/") + 1
+		for range nParent {
+			pq = fmt.Sprintf("SELECT DISTINCT entries.parent_id FROM entries WHERE entries.id IN (%v)", pq)
+		}
+		queries = append(queries, pq)
+	}
+	return sqlCond{
+		sql:  fmt.Sprintf("entries.id IN (%s)", strings.Join(queries, " INTERSECT ")),
+		vals: vals,
+	}
+}
+
+// buildAllSubQueryCond builds a recursive SQL condition for wildcard or arbitrary-depth sub-entry queries.
+func buildAllSubQueryCond(sub string, conds []sqlCond, inclusive bool) sqlCond {
+	subWhere := make([]string, 0, len(conds))
+	vals := []any{"*/" + sub}
+	for _, c := range conds {
+		subWhere = append(subWhere, c.sql)
+		vals = append(vals, c.vals...)
+	}
+	query := fmt.Sprintf(`
+		WITH RECURSIVE parent_of AS (
+			SELECT entries.id, entries.parent_id FROM entries
+			LEFT JOIN entry_types ON entries.type_id = entry_types.id
+			WHERE entries.path GLOB ? AND %v
+			UNION ALL
+			SELECT parent_of.id, e.parent_id
+			FROM parent_of
+			JOIN entries AS e ON e.id = parent_of.parent_id
+			WHERE e.parent_id IS NOT NULL
+		)
+		SELECT DISTINCT parent_of.parent_id FROM parent_of`, strings.Join(subWhere, " AND "))
+	if inclusive {
+		query += `
+		UNION
+		SELECT DISTINCT parent_of.id FROM parent_of`
+	}
+	return sqlCond{
+		sql:  fmt.Sprintf("entries.id IN (%s)", query),
+		vals: vals,
+	}
 }
 
 // SearchEntriesByPropertyValues search entries those property value is one of suggested values.
