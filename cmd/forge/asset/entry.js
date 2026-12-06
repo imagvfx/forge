@@ -1,7 +1,13 @@
 "use strict";
 
 window.onload = function() {
+	let mousedownInPropertyPopup = false;
+	document.onmousedown = function(event) {
+		mousedownInPropertyPopup = event.target.closest("#updatePropertyPopup") != null;
+	}
 	document.onclick = function(event) {
+		let startedInPropertyPopup = mousedownInPropertyPopup;
+		mousedownInPropertyPopup = false;
 		let inEditMode = document.querySelector(".subEntryArea").classList.contains("editMode");
 		if (event.target.closest(".dialogBackground")) {
 			return;
@@ -462,6 +468,8 @@ window.onload = function() {
 				}
 			}
 			fn()
+		} else if (startedInPropertyPopup) {
+			hide = true;
 		} else {
 			if (closePropertyPopup()) {
 				hide = true;
