@@ -971,7 +971,7 @@ window.onload = function() {
 			return;
 		}
 	}
-	document.oninput = function() {
+	document.oninput = function(event) {
 		if (event.target.closest(".propertyPickerValue")) {
 			let popup = event.target.closest("#updatePropertyPopup");
 			let nameInput = popup.querySelector(".propertyPickerName");
@@ -1753,7 +1753,7 @@ window.onload = function() {
 	}
 	let grandSubAdderInputs = document.querySelectorAll(".grandSubAdderInput");
 	for (let input of grandSubAdderInputs) {
-		input.onkeydown = function() {
+		input.onkeydown = function(event) {
 			if (event.key == "Enter") {
 				event.preventDefault();
 				let thisEnt = event.target.closest(".subEntry");
@@ -2342,7 +2342,7 @@ function deleteThumbnail(thumb) {
 
 function updateFromPropertyPicker() {
 	let popupHandle = document.querySelector(".popupHandle");
-	let popup = event.target.closest("#updatePropertyPopup");
+	let popup = document.querySelector("#updatePropertyPopup");
 	let nameInput = popup.querySelector(".propertyPickerName");
 	if (!nameInput.dataset.modified) {
 		// updatePropertyPopup often exposed before propertyPickerValue has updated. (which I should fix)
