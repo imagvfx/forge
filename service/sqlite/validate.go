@@ -14,6 +14,17 @@ import (
 	"github.com/imagvfx/forge"
 )
 
+// validatePropertyName checks whether a property name is valid.
+func validatePropertyName(name string) error {
+	if name == "" {
+		return fmt.Errorf("property name not specified")
+	}
+	if strings.HasPrefix(name, "$") {
+		return fmt.Errorf("property name cannot start with '$': %v", name)
+	}
+	return nil
+}
+
 // validateProperty validates a property with related infos.
 // It saves the result to p.RawValue when it has processed well.
 // It modifies p.Value to make it better form to log.

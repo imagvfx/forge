@@ -118,6 +118,7 @@ var testDefaults = []testDefault{
 	{typ: "part", ctg: "property", k: "chat", t: "chat", v: ""},
 	{typ: "lol", ctg: "property", k: "assignee", t: "user", v: "", want: errors.New("entry type not found: lol")},
 	{typ: "", ctg: "property", k: "assignee", t: "user", v: "", want: errors.New("default entry type not specified")},
+	{typ: "shot", ctg: "property", k: "$bad", t: "text", v: "", want: errors.New("property name cannot start with '$': $bad")},
 }
 
 type testEntry struct {
@@ -1027,5 +1028,77 @@ func TestLazyDefaultProperty(t *testing.T) {
 	}
 	if p.Value != "admin@imagvfx.com" {
 		t.Fatalf("want owner %q on new entry, got %q", "admin@imagvfx.com", p.Value)
+	}
+}
+
+// TestEnvironSearch verifies $ENV search matches only local environs, not inherited ones.
+func TestEnvironSearch(t *testing.T) {
+	db, server, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntryType(adminContext(), "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntryType(adminContext(), "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj", "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj/s01", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj/s02", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Set ENV on parent /proj and override only on /proj/s02.
+	err = server.AddEnviron(adminContext(), "/proj", "ENV", "text", "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEnviron(adminContext(), "/proj/s02", "ENV", "text", "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEnviron(adminContext(), "/proj", "SHOW", "entry_name", ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		query string
+		want  []string
+	}{
+		{"$ENV=a", []string{"/proj"}},
+		{"$ENV=b", []string{"/proj/s02"}},
+		{"$ENV=a,b", []string{"/proj", "/proj/s02"}},
+		{"$ENV:", []string{"/proj", "/proj/s02"}},
+		{"$ENV!=a", []string{"/proj/s02"}},
+		{"$SHOW=proj", []string{"/proj"}},
+		{"s02.$ENV=b", []string{"/proj"}},
+	}
+	for _, c := range cases {
+		ents, err := server.SearchEntries(adminContext(), "/", c.query)
+		if err != nil {
+			t.Fatalf("%q: %v", c.query, err)
+		}
+		got := make([]string, 0, len(ents))
+		for _, e := range ents {
+			got = append(got, e.Path)
+		}
+		sort.Strings(got)
+		if !reflect.DeepEqual(got, c.want) {
+			t.Fatalf("%q: want %v, got %v", c.query, c.want, got)
+		}
 	}
 }

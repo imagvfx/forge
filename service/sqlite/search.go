@@ -328,6 +328,47 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				queries = append(queries, q)
 				queryVals = append(queryVals, vs...)
 			}
+		} else if strings.HasPrefix(key, "$") {
+			envName := strings.TrimPrefix(key, "$")
+			if envName == "" {
+				continue
+			}
+			not := ""
+			if wh.Exclude {
+				not = "NOT"
+			}
+			q := "EXISTS (SELECT 1 FROM environs WHERE environs.entry_id = entries.id AND environs.name = ? AND " + not + " ("
+			queryVals = append(queryVals, envName)
+			vs := strings.Split(rawval, ",")
+			for i, v := range vs {
+				if i != 0 {
+					q += " OR "
+				}
+				vl := v
+				if !wh.Exact {
+					vl = "*" + v + "*"
+				}
+				entryNameCmp := ""
+				entryNameVals := make([]any, 0)
+				if v == "" {
+					entryNameCmp = "environs.val = ''"
+					if !wh.Exact {
+						entryNameCmp = "TRUE"
+					}
+				} else {
+					entryNameCmp = "((environs.val = '0' AND entries.path GLOB ?)"
+					entryNameCmp += " OR EXISTS (SELECT 1 FROM entries AS e WHERE e.id = environs.val AND e.path GLOB ?))"
+					entryNameVals = append(entryNameVals, "*/"+vl, "*/"+vl)
+				}
+				q += fmt.Sprintf(
+					"((environs.typ != 'entry_name' AND environs.val %s ?) OR (environs.typ = 'entry_name' AND %s))",
+					eq, entryNameCmp,
+				)
+				queryVals = append(queryVals, vl)
+				queryVals = append(queryVals, entryNameVals...)
+			}
+			q += "))"
+			queries = append(queries, q)
 		} else {
 			q := fmt.Sprintf("(default_properties.name=? AND ")
 			queryVals = append(queryVals, key)

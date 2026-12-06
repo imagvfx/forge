@@ -419,8 +419,9 @@ func AddDefault(db *sql.DB, ctx context.Context, d *forge.Default) error {
 }
 
 func addDefaultProperty(tx *sql.Tx, ctx context.Context, d *forge.Default) error {
-	if d.Name == "" {
-		return fmt.Errorf("default property name not specified")
+	err := validatePropertyName(d.Name)
+	if err != nil {
+		return err
 	}
 	typeID, err := getEntryTypeID(tx, ctx, d.EntryType)
 	if err != nil {
@@ -674,8 +675,9 @@ func updateDefaultProperty(tx *sql.Tx, ctx context.Context, upd forge.DefaultUpd
 	keys := make([]string, 0)
 	vals := make([]any, 0)
 	if upd.NewName != nil {
-		if *upd.NewName == "" {
-			return fmt.Errorf("new name of default property not specified")
+		err := validatePropertyName(*upd.NewName)
+		if err != nil {
+			return err
 		}
 		keys = append(keys, "name=?")
 		vals = append(vals, *upd.NewName)
