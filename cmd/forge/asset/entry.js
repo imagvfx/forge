@@ -82,18 +82,9 @@ window.onload = function() {
 			window.location.href = url.toString();
 			return;
 		}
-		if (event.target.classList.contains("keyshotLink")) {
-			let t = event.target;
-			let query = "keyshot=" + t.dataset.entryPath;
-			let path = document.querySelector("#searchArea").dataset.searchFrom;
-			let url = new URL(path, window.location.origin);
-			url.searchParams.set("search", query);
-			window.location.href = url.toString();
-			return;
-		}
-		if (event.target.classList.contains("assetLink")) {
-			let t = event.target;
-			let query = "asset=" + t.dataset.entryPath;
+		if (event.target.classList.contains("keyshotLink") || event.target.classList.contains("assetLink")) {
+			let kind = event.target.classList.contains("keyshotLink") ? "keyshot" : "asset";
+			let query = kind + "=" + event.target.dataset.entryPath;
 			let path = document.querySelector("#searchArea").dataset.searchFrom;
 			let url = new URL(path, window.location.origin);
 			url.searchParams.set("search", query);
@@ -1759,42 +1750,8 @@ window.onload = function() {
 		}
 	}
 	scrollToTop.style.opacity = scrollToTopOpacity();
-	let assetLinks = document.querySelectorAll(".assetLink");
-	for (let link of assetLinks) {
-		getEntry(
-			link.dataset.entryPath,
-			function(ent) {
-				let dot = link.querySelector(".assetStatus");
-				dot.dataset.entryType = ent.Type;
-				let status = ent.Property["status"];
-				if (status) {
-					dot.dataset.value = status.Value;
-				}
-			},
-			function(err) {
-				link.classList.add("fail");
-				link.title = err;
-			},
-		);
-	}
-	let keyshotLinks = document.querySelectorAll(".keyshotLink");
-	for (let link of keyshotLinks) {
-		getEntry(
-			link.dataset.entryPath,
-			function(ent) {
-				let dot = link.querySelector(".keyshotStatus");
-				dot.dataset.entryType = ent.Type;
-				let status = ent.Property["status"];
-				if (status) {
-					dot.dataset.value = status.Value;
-				}
-			},
-			function(err) {
-				link.classList.add("fail");
-				link.title = err;
-			},
-		);
-	}
+	loadLinkedEntryStatus(".assetLink", ".assetStatus");
+	loadLinkedEntryStatus(".keyshotLink", ".keyshotStatus");
 	let convToCalleds = document.querySelectorAll(".convToCalled");
 	for (let conv of convToCalleds) {
 		let called = CalledByName[conv.dataset.user]
@@ -1805,6 +1762,26 @@ window.onload = function() {
 		top.onmouseenter = function(event) {
 			top.appendChild(document.getElementById("infoHistoryLink"));
 		}
+	}
+}
+
+function loadLinkedEntryStatus(linkSelector, dotSelector) {
+	for (let link of document.querySelectorAll(linkSelector)) {
+		getEntry(
+			link.dataset.entryPath,
+			function(ent) {
+				let dot = link.querySelector(dotSelector);
+				dot.dataset.entryType = ent.Type;
+				let status = ent.Property["status"];
+				if (status) {
+					dot.dataset.value = status.Value;
+				}
+			},
+			function(err) {
+				link.classList.add("fail");
+				link.title = err;
+			},
+		);
 	}
 }
 
