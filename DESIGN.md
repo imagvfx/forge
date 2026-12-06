@@ -58,8 +58,9 @@ type.
   default, and an entry stores its own value only when modified to a
   non-default value or overridden at creation.
 - Validation and evaluation: writes validate and normalize input into an
-  internal form (such as IDs for references to users or other entries); reads
-  resolve that form back into display and editable values.
+  internal form (such as IDs for references to users or other entries). Reads
+  resolve that form into `Eval` (the value shown to the user) and `Value` (the
+  input or prompt value used when editing).
 - Special rules: assigning a user to `assignee` grants that user read-write
   access on the entry. Entry types can also delegate write permission for
   specific properties to the assignee of a named sub-entry.
