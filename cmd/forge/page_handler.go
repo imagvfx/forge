@@ -458,7 +458,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	tag := make(map[string]map[string]bool)
 	for _, ent := range subEnts {
 		for _, p := range ent.Property {
-			if p.Type == "tag" {
+			if p.Type == "tag" && p.Name == "tag" {
 				if tag[p.Name] == nil {
 					tag[p.Name] = make(map[string]bool)
 				}
