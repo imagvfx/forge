@@ -925,14 +925,12 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		ShowGrandSub             map[string]bool
 		SummaryGrandSub          map[string]bool
 		GrandSubEntGroups        map[string][][]*forge.Entry
-		PropertyTypes            []string
 		DirEntryHiddenProperties []string
 		HiddenProperties         map[string][]string
 		PropertyFilters          map[string][]string
 		PossibleStatus           map[string][]forge.Status
 		Properties               []*forge.Property
 		Environs                 []*forge.Property
-		AccessorTypes            []string
 		AccessList               []*forge.Access
 		ThumbnailPath            map[string]string
 		BaseEntryTypes           []string
@@ -963,14 +961,12 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		ShowGrandSub:             showGrandSub,
 		SummaryGrandSub:          summaryGrandSub,
 		GrandSubEntGroups:        grandSubEntGroups,
-		PropertyTypes:            forge.PropertyTypes(),
 		DirEntryHiddenProperties: dirEntryHiddenProps,
 		HiddenProperties:         hiddenProps,
 		PropertyFilters:          propFilters,
 		PossibleStatus:           possibleStatus,
 		Properties:               props,
 		Environs:                 envs,
-		AccessorTypes:            forge.AccessorTypes(),
 		AccessList:               acs,
 		ThumbnailPath:            thumbnailPath,
 		BaseEntryTypes:           baseTypes,

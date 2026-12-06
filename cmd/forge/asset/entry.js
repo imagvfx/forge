@@ -2664,21 +2664,6 @@ function printSelectionStatus() {
 	printStatus(what + " selected");
 }
 
-function toggleCollapse() {
-	let collapsible = this.parentElement;
-	let content = collapsible.getElementsByClassName("content")[0];
-	if (content.classList.contains("nodisplay")) {
-		content.classList.remove("nodisplay");
-	} else {
-		content.classList.add("nodisplay");
-	}
-}
-
-var coll = document.getElementsByClassName("collapsible");
-for (let i = 0; i < coll.length; i++) {
-	coll[i].getElementsByClassName("title")[0].addEventListener("click", toggleCollapse);
-}
-
 function openDeleteEntryDialog(paths) {
 	if (paths.length == 0) {
 		printErrorStatus("no entry paths to delete");

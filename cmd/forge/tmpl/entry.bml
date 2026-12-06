@@ -593,21 +593,6 @@
 <script> [```
 "use strict";
 
-let PropertyTypes = {{marshalJS $.PropertyTypes}}
-let AccessorTypes = {{marshalJS $.AccessorTypes}}
-
-let EnabledUserNames = [
-{{- range $u := $.Users -}}
-	"{{$u.Name}}",
-{{end}}
-];
-
-let EnabledUserLabels = [
-{{- range $u := $.Users -}}
-	"{{$u.Called}} ({{$u.Name}})",
-{{end}}
-];
-
 let AllUserNames = [
 {{- range $u := $.Users -}}
 	"{{$u.Name}}",
