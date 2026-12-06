@@ -158,8 +158,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	allSubQueries := make(map[string][]sqlCond)
 	allSubInclusive := make(map[string]bool)
 
-	innerQueries := make([]string, 0)
-	innerVals := make([]any, 0)
+	whereConds := make([]string, 0)
+	whereVals := make([]any, 0)
 	for _, wh := range wheres {
 		sub := wh.Sub
 		key := wh.Key
@@ -173,9 +173,12 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			// Generic search. Not tied to a property.
 			// Materialized 'user' properties store accessor IDs, while defaults store accessor names.
 			queries = append(queries, `
-				(entries.path GLOB ? OR
-					(default_properties.name NOT GLOB '.*' AND
-						(
+				(entries.path GLOB ? OR EXISTS (
+					SELECT 1 FROM default_properties
+					LEFT JOIN properties ON properties.entry_id=entries.id AND properties.default_id=default_properties.id
+					WHERE default_properties.entry_type_id=entries.type_id
+						AND default_properties.name NOT GLOB '.*'
+						AND (
 							(default_properties.type!='user' AND
 								COALESCE(properties.val, default_properties.value) GLOB ?) OR
 							(default_properties.type='user' AND EXISTS (
@@ -186,8 +189,7 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 								) AND (accessors.called GLOB ? OR accessors.name GLOB ?)
 							))
 						)
-					)
-				)
+				))
 			`)
 			pathl := rawval + "*"
 			if !strings.HasPrefix(rawval, "/") {
@@ -303,8 +305,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 							wh.Cmp = "<"
 							ts = ts.Add(24 * time.Hour)
 						}
-						q := "COALESCE(properties.updated_at, entries.created_at) " + wh.Cmp + " ?"
-						return q, []any{ts}
+						q := "(entries.created_at " + wh.Cmp + " ? OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at " + wh.Cmp + " ?))"
+						return q, []any{ts, ts}
 					} else {
 						ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
 						ts, err := time.Parse("2006/01/02", ds)
@@ -315,18 +317,18 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 							// value of updated_at is an exact time, but search cannot be worked that way.
 							// define start and end of the day.
 							te := ts.Add(24 * time.Hour)
-							q := "COALESCE(properties.updated_at, entries.created_at) >= ?"
-							q += " AND COALESCE(properties.updated_at, entries.created_at) < ?"
-							return q, []any{ts, te}
+							q := "((entries.created_at >= ? AND entries.created_at < ?)"
+							q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
+							return q, []any{ts, te, ts, te}
 						}
 						te, err := time.Parse("2006/01/02", de)
 						if err != nil {
 							return "FALSE", nil
 						}
 						te = te.Add(24 * time.Hour)
-						q := "COALESCE(properties.updated_at, entries.created_at) >= ?"
-						q += " AND COALESCE(properties.updated_at, entries.created_at) < ?"
-						return q, []any{ts, te}
+						q := "((entries.created_at >= ? AND entries.created_at < ?)"
+						q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
+						return q, []any{ts, te, ts, te}
 					}
 				}()
 				queries = append(queries, q)
@@ -374,13 +376,15 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			q += "))"
 			queries = append(queries, q)
 		} else {
-			q := fmt.Sprintf("(default_properties.name=? AND ")
+			q := "EXISTS (SELECT 1 FROM default_properties"
+			q += " LEFT JOIN properties ON properties.entry_id=entries.id AND properties.default_id=default_properties.id"
+			q += " WHERE default_properties.entry_type_id=entries.type_id AND default_properties.name=? AND "
 			queryVals = append(queryVals, key)
 			not := ""
 			if wh.Exclude {
-				not = "NOT"
+				not = "NOT "
 			}
-			q += " " + not + " ("
+			q += not + "("
 			vs := strings.Split(rawval, ",")
 			for i, v := range vs {
 				// multiple values separated by comma
@@ -484,62 +488,46 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 			}
 			continue
 		}
-		query := fmt.Sprintf(`
-			SELECT entries.id FROM entries
-			LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
-			LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
-			LEFT JOIN entry_types ON entries.type_id = entry_types.id
-			WHERE %v
-		`, where)
-		innerQueries = append(innerQueries, query)
-		innerVals = append(innerVals, queryVals...)
+		whereConds = append(whereConds, where)
+		whereVals = append(whereVals, queryVals...)
 	}
 	if len(subQueries) != 0 {
-		// for example, search "(sub).prop=val"
+		// for example, search "sub.prop=val"
 		queries := make([]string, 0, len(subQueries))
 		vals := make([]any, 0)
 		for sub, conds := range subQueries {
+			subWhere := make([]string, 0, len(conds))
+			vals = append(vals, "*/"+sub)
 			for _, c := range conds {
-				pq := fmt.Sprintf(`
-					SELECT entries.id FROM entries
-					LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
-					LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
-					LEFT JOIN entry_types ON entries.type_id = entry_types.id
-					WHERE entries.path GLOB ? AND %v
-				`, c.sql)
-				vals = append(vals, "*/"+sub)
+				subWhere = append(subWhere, c.sql)
 				vals = append(vals, c.vals...)
-				nParent := strings.Count(sub, "/") + 1
-				for range nParent {
-					pq = fmt.Sprintf("SELECT DISTINCT entries.parent_id FROM entries WHERE entries.id IN (%v)", pq)
-				}
-				queries = append(queries, pq)
 			}
+			pq := fmt.Sprintf(`
+				SELECT entries.id FROM entries
+				LEFT JOIN entry_types ON entries.type_id = entry_types.id
+				WHERE entries.path GLOB ? AND %v
+			`, strings.Join(subWhere, " AND "))
+			nParent := strings.Count(sub, "/") + 1
+			for range nParent {
+				pq = fmt.Sprintf("SELECT DISTINCT entries.parent_id FROM entries WHERE entries.id IN (%v)", pq)
+			}
+			queries = append(queries, pq)
 		}
-		innerQueries = append(innerQueries, strings.Join(queries, " INTERSECT "))
-		innerVals = append(innerVals, vals...)
+		whereConds = append(whereConds, fmt.Sprintf("entries.id IN (%s)", strings.Join(queries, " INTERSECT ")))
+		whereVals = append(whereVals, vals...)
 	}
 	for sub, conds := range allSubQueries {
 		// for example, search "(*).prop=val"
-		where := ""
+		subWhere := make([]string, 0, len(conds))
 		vals := []any{"*/" + sub}
-		for i, c := range conds {
-			if i != 0 {
-				where += `
-					AND `
-			}
-			where += fmt.Sprintf(`entries.id IN (
-						SELECT entries.id FROM entries
-						LEFT JOIN default_properties ON entries.type_id=default_properties.entry_type_id
-						LEFT JOIN properties ON entries.id=properties.entry_id AND properties.default_id=default_properties.id
-						LEFT JOIN entry_types ON entries.type_id = entry_types.id
-						WHERE %v
-				)`, c.sql)
+		for _, c := range conds {
+			subWhere = append(subWhere, c.sql)
 			vals = append(vals, c.vals...)
 		}
 		query := fmt.Sprintf(`
 			WITH RECURSIVE parent_of AS (
 				SELECT entries.id, entries.parent_id FROM entries
+				LEFT JOIN entry_types ON entries.type_id = entry_types.id
 				WHERE entries.path GLOB ? AND %v
 				UNION ALL
 				SELECT parent_of.id, e.parent_id
@@ -547,14 +535,14 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				JOIN entries AS e ON e.id = parent_of.parent_id
 				WHERE e.parent_id IS NOT NULL
 			)
-			SELECT DISTINCT parent_of.parent_id FROM parent_of`, where)
+			SELECT DISTINCT parent_of.parent_id FROM parent_of`, strings.Join(subWhere, " AND "))
 		if allSubInclusive[sub] {
 			query += `
 			UNION
 			SELECT DISTINCT parent_of.id FROM parent_of`
 		}
-		innerQueries = append([]string{query}, innerQueries...)
-		innerVals = append(vals, innerVals...)
+		whereConds = append([]string{fmt.Sprintf("entries.id IN (%s)", query)}, whereConds...)
+		whereVals = append(vals, whereVals...)
 	}
 	// build main query
 	queryTmpl := `
@@ -579,16 +567,9 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	whereRoot := "entries.path GLOB ?"
 	vals = append(vals, search.SearchRoot+`/*`)
 	whereInner := "TRUE"
-	if len(innerQueries) != 0 {
-		whereInner = ""
-		for i, q := range innerQueries {
-			if i != 0 {
-				whereInner += `
-		AND `
-			}
-			whereInner += fmt.Sprintf("entries.id IN (%s)", q)
-		}
-		vals = append(vals, innerVals...)
+	if len(whereConds) != 0 {
+		whereInner = strings.Join(whereConds, "\n\t\tAND ")
+		vals = append(vals, whereVals...)
 	}
 	query := fmt.Sprintf(queryTmpl, whereArchived, whereRoot, whereInner)
 	if false {
