@@ -1126,111 +1126,31 @@ window.onload = function() {
 		pp.onclick = function(event) {
 			window.location.href = pp.dataset.path;
 		}
-		pp.ondragstart = function(event) {
-			event.dataTransfer.effectAllowed = "move";
-			let zone = document.getElementById("pinnedPathDropZone");
-			// TODO: extract common code to drag-drop for zones as functions.
-			zone.ondragover = function(event) {
-				event.preventDefault();
-				event.dataTransfer.dropEffect = "move";
-				let paths = document.getElementsByClassName("pinnedPathLink");
+		bindReorderDrag(
+			pp,
+			"pinnedPathLink",
+			"pinnedPathDropZone",
+			"pinnedPathDeleteButton",
+			function(event, item, paths) {
 				for (let p of paths) {
-					if (p == pp) {
+					if (p == item) {
 						continue;
 					}
 					let rect = p.getBoundingClientRect();
 					if (event.clientY < rect.top + rect.height/2) {
-						p.parentNode.insertBefore(pp, p);
+						p.parentNode.insertBefore(item, p);
 						break;
 					}
 					if (p.nextElementSibling == null) {
-						p.parentNode.appendChild(pp, p);
+						p.parentNode.appendChild(item);
 						break;
 					}
 				}
-			}
-			zone.ondragleave = function(event) {
-				event.preventDefault();
-				event.dataTransfer.dropEffect = "none";
-			}
-			zone.ondrop = function(event) {
-				let at = -1;
-				let paths = document.getElementsByClassName("pinnedPathLink");
-				for (let i = 0; i < paths.length; i++) {
-					let p = paths[i];
-					if (p == pp) {
-						at = i;
-						break;
-					}
-				}
-				if (at == -1) {
-					console.log("unable to find drop target from pinned paths");
-					return;
-				}
+			},
+			function(at) {
 				updatePinnedPath(pp.dataset.path, at);
-			}
-			let del = document.getElementById("pinnedPathDeleteButton");
-			del.classList.remove("nodisplay");
-			del.ondragenter = function(ev) {
-				ev.preventDefault();
-				ev.dataTransfer.dropEffect = "move";
-				del.classList.add("prepareDrop");
-			}
-			del.ondragover = function(ev) {
-				ev.preventDefault();
-				ev.dataTransfer.dropEffect = "move";
-				del.classList.add("prepareDrop");
-			}
-			del.ondragleave = function(ev) {
-				ev.preventDefault();
-				ev.dataTransfer.dropEffect = "none";
-				del.classList.remove("prepareDrop");
-			}
-			del.ondrop = function(ev) {
-				ev.preventDefault();
-				ev.stopPropagation();
-				// updatePinnedPath reloads the page.
-				updatePinnedPath(pp.dataset.path, -1);
-			}
-		}
-		pp.ondragend = function(event) {
-			let zone = document.getElementById("pinnedPathDropZone");
-			removeDragDropEvents(zone);
-			let del = document.getElementById("pinnedPathDeleteButton");
-			removeDragDropEvents(del);
-			del.classList.add("nodisplay");
-			if (event.dataTransfer.dropEffect == "none") {
-				let curIdx = -1;
-				let paths = document.getElementsByClassName("pinnedPathLink");
-				for (let i = 0; i < paths.length; i++) {
-					let p = paths[i];
-					if (p == pp) {
-						curIdx = i;
-						break;
-					}
-				}
-				if (curIdx == -1) {
-					console.log("unable to find drop target from pinnedpaths");
-					return;
-				}
-				let origIdx = parseInt(pp.dataset.idx);
-				if (curIdx == origIdx) {
-					return;
-				}
-				if (curIdx > origIdx) {
-					pp.parentNode.insertBefore(pp, pp.parentNode.children[origIdx]);
-					return;
-				}
-				if (curIdx < origIdx) {
-					if (origIdx+1 == paths.length) {
-						pp.parentNode.appendChild(pp);
-						return;
-					}
-					pp.parentNode.insertBefore(pp, pp.parentNode.children[origIdx+1]);
-					return;
-				}
-			}
-		}
+			},
+		);
 	}
 	let quickSearches = document.getElementsByClassName("quickSearchLink");
 	for (let qs of quickSearches) {
@@ -1256,18 +1176,14 @@ window.onload = function() {
 			goSearch(query);
 			return;
 		}
-		qs.ondragstart = function(event) {
-			// I've had hard time when I drag quickSearchLink while it is 'a' tag.
-			// At first glance qs.ondragstart seemed to work consitently, then the link is clicked instead.
-			// Hope I got peace by making quickSearchLink 'div'.
-			event.dataTransfer.effectAllowed = "move";
-			let zone = document.getElementById("quickSearchDropZone");
-			zone.ondragover = function(event) {
-				event.preventDefault();
-				event.dataTransfer.dropEffect = "move";
-				let searches = document.getElementsByClassName("quickSearchLink");
+		bindReorderDrag(
+			qs,
+			"quickSearchLink",
+			"quickSearchDropZone",
+			"quickSearchDeleteButton",
+			function(event, item, searches) {
 				for (let s of searches) {
-					if (s == qs) {
+					if (s == item) {
 						continue;
 					}
 					let rect = s.getBoundingClientRect();
@@ -1276,101 +1192,23 @@ window.onload = function() {
 					}
 					if (event.clientX < rect.left + rect.width) {
 						if (event.clientX < rect.left + rect.width/2) {
-							s.parentNode.insertBefore(qs, s);
+							s.parentNode.insertBefore(item, s);
 							break;
 						}
 						let next = s.nextElementSibling;
 						if (next == null) {
-							s.parentNode.appendChild(qs, s);
+							s.parentNode.appendChild(item);
 							break;
 						}
-						s.parentNode.insertBefore(qs, next);
+						s.parentNode.insertBefore(item, next);
 						break;
 					}
 				}
-			}
-			zone.ondragleave = function(event) {
-				event.preventDefault();
-				event.dataTransfer.dropEffect = "none";
-			}
-			zone.ondrop = function(event) {
-				let at = -1;
-				let searches = document.getElementsByClassName("quickSearchLink");
-				for (let i = 0; i < searches.length; i++) {
-					let s = searches[i];
-					if (s == qs) {
-						at = i;
-						break;
-					}
-				}
-				if (at == -1) {
-					console.log("unable to find drop target from quicksearches");
-					return;
-				}
+			},
+			function(at) {
 				updateQuickSearch(qs.dataset.key, at, false);
-			}
-			let del = document.getElementById("quickSearchDeleteButton");
-			del.classList.remove("nodisplay");
-			del.ondragenter = function(ev) {
-				ev.preventDefault();
-				ev.dataTransfer.dropEffect = "move";
-				del.classList.add("prepareDrop");
-			}
-			del.ondragover = function(ev) {
-				ev.preventDefault();
-				ev.dataTransfer.dropEffect = "move";
-				del.classList.add("prepareDrop");
-			}
-			del.ondragleave = function(ev) {
-				ev.preventDefault();
-				ev.dataTransfer.dropEffect = "none";
-				del.classList.remove("prepareDrop");
-			}
-			del.ondrop = function(ev) {
-				ev.preventDefault();
-				ev.stopPropagation();
-				// updateQuickSearch reloads the page.
-				updateQuickSearch(qs.dataset.key, -1, false);
-			}
-		}
-		qs.ondragend = function(event) {
-			let zone = document.getElementById("quickSearchDropZone");
-			removeDragDropEvents(zone);
-			let del = document.getElementById("quickSearchDeleteButton");
-			removeDragDropEvents(del);
-			del.classList.add("nodisplay");
-			if (event.dataTransfer.dropEffect == "none") {
-				let curIdx = -1;
-				let searches = document.getElementsByClassName("quickSearchLink");
-				for (let i = 0; i < searches.length; i++) {
-					let s = searches[i];
-					if (s == qs) {
-						curIdx = i;
-						break;
-					}
-				}
-				if (curIdx == -1) {
-					console.log("unable to find drop target from quicksearches");
-					return;
-				}
-				let origIdx = parseInt(qs.dataset.idx);
-				if (curIdx == origIdx) {
-					return;
-				}
-				if (curIdx > origIdx) {
-					qs.parentNode.insertBefore(qs, qs.parentNode.children[origIdx]);
-					return;
-				}
-				if (curIdx < origIdx) {
-					if (origIdx+1 == searches.length) {
-						qs.parentNode.appendChild(qs);
-						return;
-					}
-					qs.parentNode.insertBefore(qs, qs.parentNode.children[origIdx+1]);
-					return;
-				}
-			}
-		}
+			},
+		);
 	}
 	let subEntArea = document.querySelector(".subEntryArea");
 	for (let dot of document.getElementsByClassName("summaryDot")) {
@@ -2156,6 +1994,89 @@ function removeDragDropEvents(el) {
 	el.ondragover = null;
 	el.ondragleave = null;
 	el.ondrop = null;
+}
+
+function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSave) {
+	let findItemIndex = function(items) {
+		for (let i = 0; i < items.length; i++) {
+			if (items[i] == item) {
+				return i;
+			}
+		}
+		return -1;
+	}
+	item.ondragstart = function(event) {
+		event.dataTransfer.effectAllowed = "move";
+		let zone = document.getElementById(zoneId);
+		zone.ondragover = function(event) {
+			event.preventDefault();
+			event.dataTransfer.dropEffect = "move";
+			moveOnDragOver(event, item, document.getElementsByClassName(itemClass));
+		}
+		zone.ondragleave = function(event) {
+			event.preventDefault();
+			event.dataTransfer.dropEffect = "none";
+		}
+		zone.ondrop = function(event) {
+			let at = findItemIndex(document.getElementsByClassName(itemClass));
+			if (at == -1) {
+				console.log("unable to find drop target from " + itemClass);
+				return;
+			}
+			onSave(at);
+		}
+		let del = document.getElementById(delBtnId);
+		del.classList.remove("nodisplay");
+		del.ondragenter = function(ev) {
+			ev.preventDefault();
+			ev.dataTransfer.dropEffect = "move";
+			del.classList.add("prepareDrop");
+		}
+		del.ondragover = function(ev) {
+			ev.preventDefault();
+			ev.dataTransfer.dropEffect = "move";
+			del.classList.add("prepareDrop");
+		}
+		del.ondragleave = function(ev) {
+			ev.preventDefault();
+			ev.dataTransfer.dropEffect = "none";
+			del.classList.remove("prepareDrop");
+		}
+		del.ondrop = function(ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			onSave(-1);
+		}
+	}
+	item.ondragend = function(event) {
+		let zone = document.getElementById(zoneId);
+		removeDragDropEvents(zone);
+		let del = document.getElementById(delBtnId);
+		removeDragDropEvents(del);
+		del.classList.add("nodisplay");
+		if (event.dataTransfer.dropEffect != "none") {
+			return;
+		}
+		let items = document.getElementsByClassName(itemClass);
+		let curIdx = findItemIndex(items);
+		if (curIdx == -1) {
+			console.log("unable to find drop target from " + itemClass);
+			return;
+		}
+		let origIdx = parseInt(item.dataset.idx);
+		if (curIdx == origIdx) {
+			return;
+		}
+		if (curIdx > origIdx) {
+			item.parentNode.insertBefore(item, item.parentNode.children[origIdx]);
+			return;
+		}
+		if (origIdx+1 == items.length) {
+			item.parentNode.appendChild(item);
+			return;
+		}
+		item.parentNode.insertBefore(item, item.parentNode.children[origIdx+1]);
+	}
 }
 
 function updatePinnedPath(path, at) {
