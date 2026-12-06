@@ -247,7 +247,11 @@ var testUpdateProps = []testProperty{
 	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-001", want: errors.New("chat not found: 001")},
 	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+* item", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item"},
 	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0012 * reply", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0013", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item"},
+	{path: "/test/shot/cg/0010/ani", k: "chat", v: "", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
+	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+   ", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
+	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0012   ", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
+	{updater: "reader@imagvfx.com", path: "/test/shot/cg/0010/ani", k: "chat", v: "-0012", want: errors.New("entry modification not allowed: /test/shot/cg/0010/ani")},
+	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0012", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi"},
 	// below properties for search.
 	{path: "/test", k: "sup", v: "admin@imagvfx.com", expect: "admin@imagvfx.com"},
 	{path: "/test/shot/cg/0010", k: "cg", v: "remove", expect: "remove"},

@@ -505,6 +505,9 @@ func validateSearch(tx *sql.Tx, ctx context.Context, p, old *forge.Property) err
 }
 
 func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
+	if old != nil {
+		p.RawValue = old.RawValue
+	}
 	if p.Value == "" {
 		return nil
 	}
@@ -530,9 +533,12 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 		// output:
 		// * id user stamp
 		// | msg
+		msg := strings.TrimSpace(val[1:])
+		if msg == "" {
+			return nil
+		}
 		chatID := ctxID
 		output += "\n* " + chatID + " " + user + " " + stamp
-		msg := strings.TrimSpace(val[1:])
 		for _, line := range strings.Split(msg, "\n") {
 			output += "\n| " + line
 		}
@@ -563,13 +569,13 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 				return fmt.Errorf("no chat id to reply")
 			}
 		}
+		reply = strings.TrimSpace(reply)
 		if op == '>' && reply == "" {
-			return fmt.Errorf("no message to reply")
+			return nil
 		}
 		// f deletes or replies to ch. ch will be replaced by it's output.
 		f := func(ch string, d int) (string, error) {
 			if op == '-' {
-				// TODO: check if replies are exists
 				return "", nil
 			}
 			// '>'
