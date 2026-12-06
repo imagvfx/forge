@@ -596,11 +596,11 @@ func buildSubQueryCond(subQueries map[string][]sqlCond) sqlCond {
 			vals = append(vals, c.vals...)
 		}
 		pq := fmt.Sprintf(`
-			SELECT entries.id FROM entries
+			SELECT DISTINCT entries.parent_id FROM entries
 			LEFT JOIN entry_types ON entries.type_id = entry_types.id
 			WHERE entries.path GLOB ? AND %v
 		`, strings.Join(subWhere, " AND "))
-		nParent := strings.Count(sub, "/") + 1
+		nParent := strings.Count(sub, "/")
 		for range nParent {
 			pq = fmt.Sprintf("SELECT DISTINCT entries.parent_id FROM entries WHERE entries.id IN (%v)", pq)
 		}
