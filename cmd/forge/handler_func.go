@@ -111,7 +111,7 @@ var pageHandlerFuncs = template.FuncMap{
 				// show root as /
 				name = "/"
 			}
-			res += fmt.Sprintf(`<div class="assetLink copyable" data-copy-field="entryPath" data-entry-path="%s"><div class="assetStatus statusDot"></div>%s</div>`, ln, name)
+			res += fmt.Sprintf(`<div class="assetLink copyable" data-entry-path="%s"><div class="assetStatus statusDot"></div>%s</div>`, ln, name)
 		}
 		return template.HTML(res)
 	},
@@ -129,7 +129,7 @@ var pageHandlerFuncs = template.FuncMap{
 				// show root as /
 				name = "/"
 			}
-			res += fmt.Sprintf(`<div class="keyshotLink copyable" data-copy-field="entryPath" data-entry-path="%s"><div class="keyshotStatus statusDot"></div>%s</div>`, ln, name)
+			res += fmt.Sprintf(`<div class="keyshotLink copyable" data-entry-path="%s"><div class="keyshotStatus statusDot"></div>%s</div>`, ln, name)
 		}
 		return template.HTML(res)
 	},

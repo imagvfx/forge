@@ -695,18 +695,8 @@ window.onload = function() {
 
 			let subEnt = copyable.closest(".subEntry");
 			if (!subEnt || !copyable.dataset.copyKey) {
-				let field = copyable.dataset.copyField;
-				let c = copyable;
-				if (c.dataset.copyFrom) {
-					// it might want to get data from a parent
-					c = c.closest(c.dataset.copyFrom);
-				}
-				let data = c.dataset[field];
-				let copyKey = "data";
-				if (c.dataset.copyKey) {
-					copyKey = c.dataset.copyKey;
-				}
-				writeCopiedText(data, copyKey, null, copyable);
+				let copyKey = copyable.dataset.copyKey || "data";
+				writeCopiedText(copyable.dataset.entryPath, copyKey, null, copyable);
 				return;
 			}
 
@@ -728,12 +718,7 @@ window.onload = function() {
 				if (!c) {
 					continue;
 				}
-				let field = c.dataset.copyField;
-				if (c.dataset.copyFrom) {
-					// it might want to get data from a parent
-					c = c.closest(c.dataset.copyFrom);
-				}
-				vals.push(c.dataset[field]);
+				vals.push(c.dataset.entryPath);
 			}
 			let num = String(selEnts.length);
 			if (vals.length != selEnts.length) {

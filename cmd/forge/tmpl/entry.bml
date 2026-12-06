@@ -97,7 +97,7 @@
 				]
 				{{if not $.ResultsFromSearch}}
 				<!-- This Entry -->
-				<div class="dirEntry entry copyable" data-entry-path="{{$.Entry.Path}}" data-entry-type="{{$.Entry.Type}}" data-copy-key="path" data-copy-field="entryPath" style="padding:1.5rem 1.2rem;background-color:#FAFAFA;border-bottom:1.5px solid #EEE"> [
+				<div class="dirEntry entry copyable" data-entry-path="{{$.Entry.Path}}" data-entry-type="{{$.Entry.Type}}" data-copy-key="path" style="padding:1.5rem 1.2rem;background-color:#FAFAFA;border-bottom:1.5px solid #EEE"> [
 					<div class="dirEntryTop"> [
 						{{$propFilters := index $.PropertyFilters $.Entry.Type}}
 						{{$s := index $.Entry.Property "status"}}
@@ -174,7 +174,7 @@
 							{{range $name := $propFilters}}
 							{{with $p := index $.Entry.Property $name}}
 							<div class="dirEntryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}" data-type="{{$p.Type}}"> [
-								<div class="infoTop copyable" data-copy-from=".dirEntryInfo" data-copy-field="value"> [
+								<div class="infoTop copyable"> [
 									<div class="infoTitle statusSelector"> [
 										{{$p.Name}}
 										{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
@@ -192,7 +192,7 @@
 							{{range $name := $.DirEntryHiddenProperties}}
 							{{with $p := index $.Entry.Property $name}}
 							<div class="dirEntryInfo info hiddenProperty" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}" data-type="{{$p.Type}}"> [
-								<div class="infoTop copyable" data-copy-from=".dirEntryInfo" data-copy-field="value"> [
+								<div class="infoTop copyable"> [
 									<div class="infoTitle statusSelector"> [
 										<div class="hiddenPropertyIcon"> []
 										{{$p.Name}}
@@ -210,7 +210,7 @@
 							{{end}}
 							{{range $e := $.Environs}}
 							<div class="dirEntryInfo info" data-category="environ" data-entry-path="{{$e.EntryPath}}" data-name="{{$e.Name}}" data-type="{{$e.Type}}"> [
-								<div class="infoTop copyable" data-copy-from=".dirEntryInfo" data-copy-field="value"> [
+								<div class="infoTop copyable"> [
 									{{if eq $e.EntryPath $.Entry.Path}}
 									<img class="overrideInfoIcon" src="/asset/override.svg">[]
 									{{end}}
@@ -229,7 +229,7 @@
 							{{end}}
 							{{range $a := $.AccessList}}
 							<div class="dirEntryInfo info" data-category="access" data-entry-path="{{$a.EntryPath}}" data-name="{{$a.Name}}" data-type="{{$a.Type}}"> [
-								<div class="infoTop copyable" data-copy-from=".dirEntryInfo" data-copy-field="value"> [
+								<div class="infoTop copyable"> [
 									{{if eq $a.EntryPath $.Entry.Path}}
 									<img class="overrideInfoIcon" src="/asset/override.svg">[]
 									{{end}}
@@ -380,7 +380,7 @@
 								{{with $t := index $ent.Property ".sub_entry_types"}}
 								{{$possibleSubTypes = trim $t.Value}}
 								{{end}}
-								<div class="subEntry entry copyable {{if eq $.UserSetting.SearchView ""}}expanded{{end}}" data-copy-key="path" data-copy-field="entryPath" data-entry-path="{{$ent.Path}}" data-entry-type="{{$ent.Type}}" data-possible-sub-types={{$possibleSubTypes}}> [
+								<div class="subEntry entry copyable {{if eq $.UserSetting.SearchView ""}}expanded{{end}}" data-copy-key="path" data-entry-path="{{$ent.Path}}" data-entry-type="{{$ent.Type}}" data-possible-sub-types={{$possibleSubTypes}}> [
 									{{if and $.ResultsFromSearch (ne $.UserSetting.EntryGroupBy "parent")}}
 									{{$parent := dir $ent.Path}}
 									<a class="parentLink" href="{{$parent}}"> [{{trimPrefix $parent (addString $.Entry.Path "/")}}]
@@ -458,7 +458,7 @@
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector grandSubEntry copyable" data-copy-key="{{$gsPath}} path" data-copy-field="entryPath" data-entry-path="{{$gs.Path}}" data-sub="{{$gsPath}}" data-entry-type="{{$gs.Type}}" data-value="{{$status}}"> [
+														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector grandSubEntry copyable" data-copy-key="{{$gsPath}} path" data-entry-path="{{$gs.Path}}" data-sub="{{$gsPath}}" data-entry-type="{{$gs.Type}}" data-value="{{$status}}"> [
 															{{$gsName}}
 														]
 														<div class="gsInfo"> [
@@ -509,7 +509,7 @@
 											{{range $name := $propFilters}}
 											{{with $p := index $ent.Property $name}}
 											<div class="subEntryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$name}}" data-type="{{$p.Type}}"> [
-												<div class="subEntryInfoTop infoTitle statusSelector copyable" data-copy-key="{{$name}}" data-copy-from=".subEntryInfo" data-copy-field="value"> [
+												<div class="subEntryInfoTop infoTitle statusSelector copyable"> [
 													{{$name}}
 													{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 													<div class="recentlyUpdatedDot"> []
