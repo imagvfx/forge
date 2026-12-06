@@ -472,19 +472,12 @@ window.onload = function() {
 			}
 			fn()
 		} else {
-			let popup = document.querySelector("#updatePropertyPopup");
-			if (popup.classList.contains("expose")) {
-				popup.classList.remove("expose");
-				let popupHandle = document.querySelector(".popupHandle");
-				popupHandle.classList.remove("popupHandle");
+			if (closePropertyPopup()) {
 				hide = true;
 			}
 		}
 		if (event.target.closest(".assigneeInput") == null) {
-			let userMenu = document.getElementById("userAutoCompleteMenu");
-			if (!userMenu.classList.contains("invisible")) {
-				userMenu.replaceChildren();
-				userMenu.classList.add("invisible");
+			if (closeUserAutoCompleteMenu()) {
 				hide = true;
 			}
 		}
@@ -506,10 +499,7 @@ window.onload = function() {
 			hide = true;
 		}
 		if (event.target.closest(".infoContextMenuLoader") == null) {
-			let infoMenu = document.getElementById("infoContextMenu");
-			if (currentContextMenuLoader != null) {
-				infoMenu.classList.add("invisible");
-				currentContextMenuLoader = null;
+			if (closeInfoContextMenu()) {
 				hide = true;
 			}
 		}
@@ -540,11 +530,7 @@ window.onload = function() {
 		    sel.selectAllChildren(input);
 		    sel.collapseToEnd();
 		} else if (event.target.closest(".grandSubAdder") == null) {
-			let grandSubAdding = document.querySelector(".grandSubArea.adding");
-			if (grandSubAdding != null) {
-				let editable = grandSubAdding.querySelector(".grandSubAdderInput");
-				editable.textContent = "";
-				grandSubAdding.classList.remove("adding");
+			if (cancelGrandSubAdding()) {
 				hide = true;
 			}
 		}
@@ -552,22 +538,8 @@ window.onload = function() {
 			return;
 		}
 		if (event.target.closest("#searchInput, #downloadAsExcelButton, .subEntry, #footer") == null) {
-			let subEntArea = document.querySelector(".subEntryArea");
-			if (subEntArea.classList.contains("editMode")) {
-				let selEnts = selectedEntries();
-				if (selEnts.length == 0) {
-					subEntArea.classList.remove("editMode");
-					removeClass(subEntArea, "lastClicked");
-					removeClass(subEntArea, "temporary");
-					printStatus("normal mode");
-					return;
-				}
-				for (let ent of selEnts) {
-					ent.classList.remove("selected");
-				}
-				removeClass(subEntArea, "lastClicked");
-				removeClass(subEntArea, "temporary");
-				printStatus("no entry selected");
+			if (stepOutEditMode(false)) {
+				return;
 			}
 		}
 		let scrollToTop = event.target.closest("#scrollToTop")
@@ -589,59 +561,22 @@ window.onload = function() {
 				return;
 			}
 			let hide = false;
-			let popup = document.querySelector("#updatePropertyPopup");
-			if (popup.classList.contains("expose")) {
-				popup.classList.remove("expose");
-				let popupHandle = document.querySelector(".popupHandle");
-				popupHandle.classList.remove("popupHandle");
+			if (closePropertyPopup()) {
 				hide = true;
 			}
-			let userMenu = document.getElementById("userAutoCompleteMenu");
-			if (!userMenu.classList.contains("invisible")) {
-				userMenu.replaceChildren();
-				userMenu.classList.add("invisible");
+			if (closeUserAutoCompleteMenu()) {
 				hide = true;
 			}
-			let infoMenu = document.getElementById("infoContextMenu");
-			if (currentContextMenuLoader != null) {
-				infoMenu.classList.add("invisible");
-				currentContextMenuLoader = null;
+			if (closeInfoContextMenu()) {
 				hide = true;
 			}
-			let grandSubAdding = document.querySelector(".grandSubArea.adding");
-			if (grandSubAdding != null) {
-				let editable = grandSubAdding.querySelector(".grandSubAdderInput");
-				editable.textContent = "";
-				grandSubAdding.classList.remove("adding");
+			if (cancelGrandSubAdding()) {
 				hide = true;
 			}
 			if (hide) {
 				return;
 			}
-			let subEntArea = document.querySelector(".subEntryArea");
-			if (subEntArea.classList.contains("editMode")) {
-				let selEnts = selectedEntries();
-				if (selEnts.length == 0) {
-					subEntArea.classList.remove("editMode");
-					removeClass(subEntArea, "lastClicked");
-					removeClass(subEntArea, "temporary");
-					// blur focus on assigneeInput
-					let edit = document.activeElement;
-					if (edit.contentEditable == "true") {
-						edit.blur();
-						edit.innerText = edit.dataset.oldValue;
-					}
-					printStatus("normal mode");
-					return;
-				}
-				for (let ent of selEnts) {
-					ent.classList.remove("selected");
-				}
-				removeClass(subEntArea, "lastClicked");
-				removeClass(subEntArea, "temporary");
-				printStatus("no entry selected");
-				return;
-			}
+			stepOutEditMode(true);
 			return;
 		}
 		if (event.target.closest(".propertyPickerValue")) {
@@ -3138,6 +3073,78 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 			printStatus("done");
 		});
 	}
+}
+
+function closePropertyPopup() {
+	let popup = document.querySelector("#updatePropertyPopup");
+	if (!popup.classList.contains("expose")) {
+		return false;
+	}
+	popup.classList.remove("expose");
+	let popupHandle = document.querySelector(".popupHandle");
+	popupHandle.classList.remove("popupHandle");
+	return true;
+}
+
+function closeUserAutoCompleteMenu() {
+	let userMenu = document.getElementById("userAutoCompleteMenu");
+	if (userMenu.classList.contains("invisible")) {
+		return false;
+	}
+	userMenu.replaceChildren();
+	userMenu.classList.add("invisible");
+	return true;
+}
+
+function closeInfoContextMenu() {
+	if (currentContextMenuLoader == null) {
+		return false;
+	}
+	let infoMenu = document.getElementById("infoContextMenu");
+	infoMenu.classList.add("invisible");
+	currentContextMenuLoader = null;
+	return true;
+}
+
+function cancelGrandSubAdding() {
+	let grandSubAdding = document.querySelector(".grandSubArea.adding");
+	if (grandSubAdding == null) {
+		return false;
+	}
+	let editable = grandSubAdding.querySelector(".grandSubAdderInput");
+	editable.textContent = "";
+	grandSubAdding.classList.remove("adding");
+	return true;
+}
+
+function stepOutEditMode(blurActive) {
+	let subEntArea = document.querySelector(".subEntryArea");
+	if (!subEntArea.classList.contains("editMode")) {
+		return false;
+	}
+	let selEnts = selectedEntries();
+	if (selEnts.length == 0) {
+		subEntArea.classList.remove("editMode");
+		removeClass(subEntArea, "lastClicked");
+		removeClass(subEntArea, "temporary");
+		if (blurActive) {
+			// blur focus on assigneeInput
+			let edit = document.activeElement;
+			if (edit.contentEditable == "true") {
+				edit.blur();
+				edit.innerText = edit.dataset.oldValue;
+			}
+		}
+		printStatus("normal mode");
+		return true;
+	}
+	for (let ent of selEnts) {
+		ent.classList.remove("selected");
+	}
+	removeClass(subEntArea, "lastClicked");
+	removeClass(subEntArea, "temporary");
+	printStatus("no entry selected");
+	return false;
 }
 
 function selectedEntries() {
