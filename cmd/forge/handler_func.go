@@ -6,7 +6,6 @@ import (
 	"html/template"
 	"net/url"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -167,18 +166,6 @@ var pageHandlerFuncs = template.FuncMap{
 		t := ""
 		if p.Type == "chat" {
 			val := p.Eval
-			re := regexp.MustCompile(`\n[|]*[*]`)
-			idxs := re.FindAllStringIndex(p.Eval, -1)
-			i := 0
-			chats := make([]string, 0)
-			for _, idx := range idxs {
-				j := idx[0]
-				if j == 0 {
-					continue
-				}
-				chats = append(chats, val[i:j])
-				i = j
-			}
 			var conv func(string, int) (string, error)
 			conv = func(msg string, d int) (string, error) {
 				output := ""

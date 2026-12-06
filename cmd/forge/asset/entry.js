@@ -2361,19 +2361,6 @@ function refreshInfoValue(path, ctg, name, p) {
 			valueElem.appendChild(div);
 		}
 	} else if (p.Type == "chat") {
-		const re = /\n[|]*[*]/g
-		const chats = [];
-		let i = 0;
-		let match;
-		while ((match = re.exec(evaled)) !== null) {
-			const j = match.index;
-			if (j == 0) {
-				continue;
-			}
-			chats.push(evaled.slice(i, j));
-			i = j;
-		}
-		chats.push(evaled.slice(i));
 		function conv(msg, d) {
 			let output = "";
 			const sep = "\n" + "|".repeat(d) + "* ";
