@@ -683,66 +683,13 @@ window.onload = function() {
 
 			event.preventDefault();
 
-			let popup = document.querySelector("#updatePropertyPopup");
-			let namePicker = popup.querySelector(".propertyPickerName");
-			if (copyable == namePicker) {
-				// propertyPickerName is .copyable, but has special logic for itself.
-				// TODO: need to generalize the logic.
-				let entPath = popup.dataset.entryPath;
-				let prop = namePicker.dataset.value;
-				if (prop == "") {
-					return;
-				}
-				if (prop.startsWith("*")) {
-					printStatus("not support copy: " + prop);
-					return;
-				}
-				let thisEnt = document.querySelector(`.entry[data-entry-path="${entPath}"]`);
-				let selectedEnts = selectedEntries();
-				if (selectedEnts.length != 0) {
-					if (!selectedEnts.includes(thisEnt)) {
-						thisEnt.classList.add("selected");
-						selectedEnts.push(thisEnt);
-						printSelectionStatus();
-					}
-				} else {
-					selectedEnts = [thisEnt];
-				}
-				let sub = popup.dataset.sub;
-				let paths = []
-				for (let ent of selectedEnts) {
-					let path = ent.dataset.entryPath;
-					if (sub != "") {
-						if (ent.querySelector(`.grandSubEntry[data-sub="${sub}"]`) == null) {
-							continue
-						}
-						path += "/" + sub;
-					}
-					paths.push(path);
-				}
-				let onget = function(props) {
-					let text = "";
-					for (let p of props) {
-						text += p.Eval
-						text += "\n"
-					}
-					let onwrite = function() {
-						let info = prop;
-						if (sub != "") {
-							info = sub + " " + prop;
-						}
-						let num = String(props.length);
-						if (num != selectedEnts.length) {
-							num += " of " + String(selectedEnts.length);
-						}
-						printStatus(info + " copied from " + num + " entries: " + text);
-					}
-					let onfail = function() {
-						printErrorStatus("failed to copy data");
-					}
-					navigator.clipboard.writeText(text).then(onwrite, onfail);
-				}
-				getProperties(paths, prop, onget)
+			if (copyable.classList.contains("propertyPickerName")) {
+				copyFromPropertyPicker(copyable);
+				return;
+			}
+			let info = copyable.closest(".info");
+			if (info) {
+				copyFromInfo(info, copyable);
 				return;
 			}
 
@@ -755,25 +702,11 @@ window.onload = function() {
 					c = c.closest(c.dataset.copyFrom);
 				}
 				let data = c.dataset[field];
-				let show = data;
-				if (show.length > 50) {
-					show = show.slice(0, 50) + "...";
-				}
 				let copyKey = "data";
 				if (c.dataset.copyKey) {
 					copyKey = c.dataset.copyKey;
 				}
-				let succeeded = function() {
-					printStatus(copyKey + " copied: " + show);
-					copyable.classList.add("highlight");
-					setTimeout(function() {
-						copyable.classList.remove("highlight");
-					}, 500)
-				}
-				let failed = function() {
-					printStatus("failed to copy data");
-				}
-				navigator.clipboard.writeText(data).then(succeeded, failed);
+				writeCopiedText(data, copyKey, null, copyable);
 				return;
 			}
 
@@ -783,10 +716,8 @@ window.onload = function() {
 			}
 			// multiple entries selected
 			let copyKey = copyable.dataset.copyKey;
-			let data = "";
-			let nCopy = 0;
-			for (let i = 0; i < selEnts.length; i++) {
-				let ent = selEnts[i];
+			let vals = [];
+			for (let ent of selEnts) {
 				let c = null;
 				if (ent.dataset.copyKey == copyKey) {
 					// querySelector does not work for self.
@@ -802,32 +733,13 @@ window.onload = function() {
 					// it might want to get data from a parent
 					c = c.closest(c.dataset.copyFrom);
 				}
-				nCopy += 1;
-				let d = c.dataset[field];
-				if (i != 0) {
-					data += "\n";
-				}
-				data += d;
+				vals.push(c.dataset[field]);
 			}
-			let succeeded = function() {
-				let show = data;
-				if (show.length > 50) {
-					show = show.slice(0, 50) + "...";
-				}
-				let num = String(selEnts.length);
-				if (nCopy != selEnts.length) {
-					num = String(nCopy) + " of " + String(selEnts.length);
-				}
-				printStatus(copyKey + " copied from " + num + " entries: " + show);
-				copyable.classList.add("highlight");
-				setTimeout(function() {
-					copyable.classList.remove("highlight");
-				}, 500)
+			let num = String(selEnts.length);
+			if (vals.length != selEnts.length) {
+				num = String(vals.length) + " of " + String(selEnts.length);
 			}
-			let failed = function() {
-				printStatus("failed to copy data");
-			}
-			navigator.clipboard.writeText(data).then(succeeded, failed);
+			writeCopiedText(vals.join("\n"), copyKey, num, copyable);
 			return;
 		}
 		if (ctrlPressed && event.code == "KeyD") {
@@ -1824,11 +1736,16 @@ function getEntry(path, onget, onfail) {
 }
 
 function getProperties(paths, prop, onget) {
+	if (paths.length == 0) {
+		onget([]);
+		return;
+	}
 	let data = new FormData();
 	for (let path of paths) {
-		data.append("path", path)
-		data.append("name", prop)
+		data.append("path", path);
+		data.append("name", prop);
 	}
+	data.append("generous", "1");
 	postForge("/api/get-properties", data, function(props, err) {
 		if (err) {
 			printErrorStatus(err);
@@ -1836,6 +1753,136 @@ function getProperties(paths, prop, onget) {
 		}
 		onget(props);
 	});
+}
+
+// writeCopiedText writes text to the clipboard and shows status feedback.
+// It briefly highlights highlightElem when provided.
+function writeCopiedText(text, label, countInfo, highlightElem) {
+	let show = text;
+	if (show.length > 50) {
+		show = show.slice(0, 50) + "...";
+	}
+	let onwrite = function() {
+		if (countInfo) {
+			printStatus(label + " copied from " + countInfo + " entries: " + show);
+		} else {
+			printStatus(label + " copied: " + show);
+		}
+		if (highlightElem) {
+			highlightElem.classList.add("highlight");
+			setTimeout(function() {
+				highlightElem.classList.remove("highlight");
+			}, 500);
+		}
+	};
+	let onfail = function() {
+		printErrorStatus("failed to copy data");
+	};
+	navigator.clipboard.writeText(text).then(onwrite, onfail);
+}
+
+// copyEntriesProperty fetches and copies evaluated property values for targetEnts.
+function copyEntriesProperty(targetEnts, sub, prop, copyable) {
+	let paths = [];
+	for (let ent of targetEnts) {
+		let path = ent.dataset.entryPath;
+		if (sub != "") {
+			if (ent.querySelector(`.grandSubEntry[data-sub="${sub}"]`) == null) {
+				continue;
+			}
+			path += "/" + sub;
+		}
+		paths.push(path);
+	}
+	getProperties(paths, prop, function(props) {
+		let text = props.map(function(p) { return p.Eval; }).join("\n");
+		let label = prop;
+		if (sub != "") {
+			label = sub + " " + prop;
+		}
+		let countInfo = String(props.length);
+		if (props.length != targetEnts.length) {
+			countInfo += " of " + String(targetEnts.length);
+		}
+		if (targetEnts.length == 1 && targetEnts[0].classList.contains("dirEntry")) {
+			countInfo = null;
+		}
+		writeCopiedText(text, label, countInfo, copyable);
+	});
+}
+
+// copyFromPropertyPicker copies the selected property, environ, or access value in the popup.
+function copyFromPropertyPicker(copyable) {
+	let popup = copyable.closest("#updatePropertyPopup");
+	let ctg = copyable.dataset.category;
+	let prop = copyable.dataset.value;
+	if (prop == "") {
+		return;
+	}
+	if (prop.startsWith("*")) {
+		// *environ and *access are bulk list editors, not single items.
+		printStatus("not support copy: " + prop);
+		return;
+	}
+	let entPath = popup.dataset.entryPath;
+	if (ctg == "environ" || ctg == "access") {
+		// Opened from a single environ or access item in .dirEntryInfo.
+		let api = ctg == "environ" ? "/api/entry-environs" : "/api/entry-access-list";
+		let data = new FormData();
+		data.append("path", entPath);
+		postForge(api, data, function(items, err) {
+			if (err) {
+				printErrorStatus(err);
+				return;
+			}
+			for (let item of items) {
+				if (item.Name == prop) {
+					writeCopiedText(item.Eval, prop, null, copyable);
+					return;
+				}
+			}
+		});
+		return;
+	}
+	let thisEnt = document.querySelector(`.entry[data-entry-path="${entPath}"]`);
+	let targetEnts = [thisEnt];
+	if (!thisEnt.classList.contains("dirEntry")) {
+		let sel = selectedEntries();
+		if (sel.length != 0) {
+			if (!sel.includes(thisEnt)) {
+				thisEnt.classList.add("selected");
+				sel.push(thisEnt);
+				printSelectionStatus();
+			}
+			targetEnts = sel;
+		}
+	}
+	copyEntriesProperty(targetEnts, popup.dataset.sub, prop, copyable);
+}
+
+// copyFromInfo fetches and copies the evaluated value for an .info element.
+function copyFromInfo(info, copyable) {
+	let ctg = info.dataset.category;
+	let prop = info.dataset.name;
+	let subEnt = info.closest(".subEntry");
+	if (!subEnt) {
+		let data = new FormData();
+		data.append("path", info.dataset.entryPath);
+		data.append("name", prop);
+		postForge("/api/get-" + ctg, data, function(res, err) {
+			if (err) {
+				printErrorStatus(err);
+				return;
+			}
+			writeCopiedText(res.Eval, prop, null, copyable);
+		});
+		return;
+	}
+	let targetEnts = selectedEntries();
+	if (targetEnts.length == 0) {
+		targetEnts = [subEnt];
+	}
+	copyEntriesProperty(targetEnts, "", prop, copyable);
 }
 
 function scrollToTopOpacity() {
