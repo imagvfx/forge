@@ -1,3 +1,5 @@
+"use strict";
+
 function printStatus(s) {
 	let statusBar = document.getElementById("statusBar");
 	statusBar.classList.remove("error");

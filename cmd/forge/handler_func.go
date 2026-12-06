@@ -7,13 +7,19 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/imagvfx/forge"
 )
 
+var assetVersion = strconv.FormatInt(time.Now().Unix(), 36)
+
 var pageHandlerFuncs = template.FuncMap{
+	"assetVer": func() string {
+		return assetVersion
+	},
 	"inc": func(i int) int {
 		return i + 1
 	},
@@ -154,7 +160,7 @@ var pageHandlerFuncs = template.FuncMap{
 	},
 	"infoValueElement": func(p *forge.Property) template.HTML {
 		// If you are going to modify this function,
-		// You should also modify 'refreshInfoValue' function in tmpl/entry.bml.js.
+		// You should also modify 'refreshInfoValue' function in asset/entry.js.
 		if p.ValueError != nil {
 			return template.HTML("<div class='invalid infoValue'>" + p.ValueError.Error() + "</div>")
 		}

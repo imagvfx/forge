@@ -1,3 +1,5 @@
+"use strict";
+
 window.onload = function() {
 	document.onclick = function(event) {
 		let inEditMode = document.querySelector(".subEntryArea").classList.contains("editMode");
@@ -2654,9 +2656,6 @@ function showCategoryInfos(ctg) {
 	});
 }
 
-let PropertyTypes = {{marshalJS $.PropertyTypes}}
-let AccessorTypes = {{marshalJS $.AccessorTypes}}
-
 let currentContextMenuLoader = null;
 
 function printSelectionStatus() {
@@ -2745,74 +2744,6 @@ function openDeleteEntryDialog(paths) {
 			location.reload();
 		});
 	}
-}
-
-let EnabledUserNames = [
-{{- range $u := $.Users -}}
-	"{{$u.Name}}",
-{{end}}
-];
-
-let EnabledUserLabels = [
-{{- range $u := $.Users -}}
-	"{{$u.Called}} ({{$u.Name}})",
-{{end}}
-];
-
-let AllUserNames = [
-{{- range $u := $.Users -}}
-	"{{$u.Name}}",
-{{end}}
-{{- range $u := $.DisabledUsers -}}
-	"{{$u.Name}}",
-{{end}}
-];
-
-let AllUserLabels = [
-{{- range $u := $.Users -}}
-	"{{$u.Called}} ({{$u.Name}})",
-{{end}}
-{{- range $u := $.DisabledUsers -}}
-	"{{$u.Name}}",
-{{end}}
-];
-
-// pun intended
-let CalledByName = {
-	"": "",
-{{- range $u := $.Users -}}
-	"{{$u.Name}}": "{{$u.Called}}",
-{{end}}
-{{- range $u := $.DisabledUsers -}}
-	"{{$u.Name}}": "{{$u.Called}}",
-{{end}}
-}
-
-let PossibleStatus = {
-{{range $entType, $status := $.PossibleStatus}}
-	"{{$entType}}": [
-		{{with $status}}
-		"", {{range $s := $status}}"{{$s.Name}}",{{end}}
-		{{end}}
-	],
-{{end}}
-}
-
-let Properties = {
-{{range $entType, $props := $.PropertyFilters}}
-{{$hidden := index $.HiddenProperties $entType}}
-	"{{$entType}}": [
-		"",
-		{{range $p :=  $props}}{{$p}},{{end}}
-		{{range $p :=  $hidden}}{{$p}},{{end}}
-	],
-{{end}}
-}
-
-let LastPickedProperty = {
-	{{range $entType, $p := $.UserSetting.PickedProperty}}
-	"{{$entType}}": "{{$p}}",
-	{{end}}
 }
 
 // toggleUpdatePropertyPopup opens or closes updatePropertyPopup.

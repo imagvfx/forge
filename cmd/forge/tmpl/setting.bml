@@ -2,7 +2,7 @@
 <html> [
 	<head> [
 		<style> [`{{template "style.css"}}`]
-		<script> [`{{template "common.js"}}`]
+		<script src="/asset/common.js?v={{assetVer}}"> []
 	]
 	<body> [
 		{{template "nav.bml" $}}
