@@ -528,13 +528,13 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 		// input:
 		// +msg
 		// output:
-		// *id user stamp
-		// |msg
+		// * id user stamp
+		// | msg
 		chatID := ctxID
-		output += "\n*" + chatID + " " + user + " " + stamp
+		output += "\n* " + chatID + " " + user + " " + stamp
 		msg := strings.TrimSpace(val[1:])
 		for _, line := range strings.Split(msg, "\n") {
-			output += "\n|" + line
+			output += "\n| " + line
 		}
 	case '-', '>':
 		// case '-'
@@ -549,10 +549,10 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 		// input:
 		// >id msg
 		// output:
-		// *id user stamp
-		// |msg
-		// |*reply_id user stamp
-		// ||msg
+		// * id user stamp
+		// | msg
+		// |* reply_id user stamp
+		// || msg
 		newOutput := ""
 		val := strings.TrimSpace(val[1:])
 		chatID, reply, _ := strings.Cut(val, " ")
@@ -578,9 +578,9 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 				return "", fmt.Errorf("cannot reply to a reply: %v", chatID)
 			}
 			replyID := ctxID
-			ch += "\n" + strings.Repeat("|", d+1) + "*" + replyID + " " + user + " " + stamp
+			ch += "\n" + strings.Repeat("|", d+1) + "* " + replyID + " " + user + " " + stamp
 			for _, line := range strings.Split(reply, "\n") {
-				ch += "\n" + strings.Repeat("|", d+2) + line
+				ch += "\n" + strings.Repeat("|", d+2) + " " + line
 			}
 			return ch, nil
 		}
@@ -601,8 +601,8 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 // traverseChat traverses chats to find a chat with 'id'. Then f will be applied to the chat.
 // Other chats will not be affected.
 func traverseChat(chat string, id string, f func(string, int) (string, error), d int) (string, bool, error) {
-	sep := "\n" + strings.Repeat("|", d) + "*"
-	replySep := "\n" + strings.Repeat("|", d+1) + "*"
+	sep := "\n" + strings.Repeat("|", d) + "* "
+	replySep := "\n" + strings.Repeat("|", d+1) + "* "
 	done := false
 	outs := make([]string, 0)
 	for _, ch := range strings.Split(chat, sep) {
@@ -610,7 +610,7 @@ func traverseChat(chat string, id string, f func(string, int) (string, error), d
 			outs = append(outs, ch)
 			continue
 		}
-		if strings.HasPrefix(ch, id) {
+		if strings.HasPrefix(ch, id+" ") {
 			done = true
 			out, err := f(ch, d)
 			if err != nil {

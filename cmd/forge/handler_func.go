@@ -182,12 +182,12 @@ var pageHandlerFuncs = template.FuncMap{
 			var conv func(string, int) (string, error)
 			conv = func(msg string, d int) (string, error) {
 				output := ""
-				chats := strings.Split(msg, "\n"+strings.Repeat("|", d)+"*")
+				chats := strings.Split(msg, "\n"+strings.Repeat("|", d)+"* ")
 				for i, chat := range chats {
 					if chat == "" {
 						continue
 					}
-					thisChat, replies, _ := strings.Cut(chat, "\n"+strings.Repeat("|", d+1)+"*")
+					thisChat, replies, _ := strings.Cut(chat, "\n"+strings.Repeat("|", d+1)+"* ")
 					head, body, ok := strings.Cut(thisChat, "\n")
 					if !ok {
 						return "", fmt.Errorf("invalid chat data")
@@ -216,10 +216,10 @@ var pageHandlerFuncs = template.FuncMap{
 					output += "</summary>"
 					output += "<div class='detailContent'>"
 					for _, line := range strings.Split(body, "\n") {
-						if !strings.HasPrefix(line, strings.Repeat("|", d+1)) {
+						if !strings.HasPrefix(line, strings.Repeat("|", d+1)+" ") {
 							return "", fmt.Errorf("invalid chat data")
 						}
-						output += "<div>" + line[d+1:] + "</div>"
+						output += "<div>" + line[d+2:] + "</div>"
 					}
 					output += "</div>"
 					if replies != "" {

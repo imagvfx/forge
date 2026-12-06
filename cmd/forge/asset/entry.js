@@ -2376,14 +2376,14 @@ function refreshInfoValue(path, ctg, name, p) {
 		chats.push(evaled.slice(i));
 		function conv(msg, d) {
 			let output = "";
-			const sep = "\n" + "|".repeat(d) + "*";
+			const sep = "\n" + "|".repeat(d) + "* ";
 			let chats = msg.split(sep)
 			for (let i = 0; i < chats.length; i++) {
 				const chat = chats[i];
 				if (chat == "") {
 					continue
 				}
-				const nextSep = "\n" + "|".repeat(d+1) + "*";
+				const nextSep = "\n" + "|".repeat(d+1) + "* ";
 				let idx = chat.indexOf(nextSep);
 				if (idx < 0) {
 					idx = chat.length;
@@ -2429,10 +2429,10 @@ function refreshInfoValue(path, ctg, name, p) {
 				output += "<div class='detailContent'>"
 				const lines = body.split("\n");
 				for (const line of lines) {
-					if (!line.startsWith("|".repeat(d+1))) {
+					if (!line.startsWith("|".repeat(d+1) + " ")) {
 						throw new Error("invalid chat data")
 					}
-					output += "<div>" + line.slice(d+1) + "</div>"
+					output += "<div>" + line.slice(d+2) + "</div>"
 				}
 				output += "</div>"
 				if (replies != "") {
