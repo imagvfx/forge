@@ -309,6 +309,7 @@ func (h *apiHandler) handleGetProperty(ctx context.Context, w http.ResponseWrite
 }
 
 func (h *apiHandler) handleGetProperties(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	r.FormValue("") // To parse multipart form.
 	entPaths := r.PostForm["path"]
 	if len(entPaths) == 0 {
 		return nil, fmt.Errorf("path not defined")
@@ -320,12 +321,19 @@ func (h *apiHandler) handleGetProperties(ctx context.Context, w http.ResponseWri
 	if len(entPaths) != len(names) {
 		return nil, fmt.Errorf("number of paths and names should be matched")
 	}
+	generous := r.FormValue("generous") != ""
 	ps := make([]*forge.Property, 0, len(entPaths))
 	for i := range entPaths {
 		entPath := entPaths[i]
 		name := names[i]
 		p, err := h.server.GetProperty(ctx, entPath, name)
 		if err != nil {
+			if generous {
+				var notFound *forge.NotFoundError
+				if errors.As(err, &notFound) {
+					continue
+				}
+			}
 			return nil, err
 		}
 		ps = append(ps, p)
