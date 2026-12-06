@@ -21,18 +21,74 @@ The codebase has three layers:
 
 ## Core Concepts
 
-- Entries: a tree of nodes rooted at `/`, each identified by a unique path and
-  assigned an entry type. Entries can be archived without deleting them.
 - Entry types: base types (such as `show`, `shot`, `asset`, `part`, `elem`,
   `ver`) and override types (such as `category.shot`, `group.asset`).
-- Defaults and globals: defaults belong to an entry type and are created
-  automatically for new entries; globals are shared at the entry type level.
-- Properties and environs: typed values attached to entries. Properties are
-  scoped to each entry; environs inherit down the tree from parent entries.
-- Access control: `r` or `rw` rules assigned to users and groups (`accessors`),
-  inherited down the entry tree.
+- Defaults and globals: defaults belong to an entry type and define initial
+  properties, environs, accesses, and sub-entries; globals are shared at the
+  entry type level without per-entry overrides.
 - Audit logs: changes record user, action, category, target, value, and a
   per-request `ctx_id` for grouping bulk updates.
 - Users and groups: accounts, group memberships, per-user UI settings, and
   custom client data.
+
+## Domain Model
+
+### Entry
+
+An entry is a node in a single tree rooted at `/`, identified by its path and
+assigned a base entry type. Entries can hold an optional thumbnail and can be
+archived to hide them from default views and searches without deleting them.
+
+- Base vs override types: every entry belongs to a base type. Override types
+  (such as `category.shot`) act only as creation templates that override
+  initial property, environ, or access values and create default sub-entries.
+- Type inference: when a child entry is created without an explicit type, its
+  type can be inferred from the parent's allowed or predefined sub-entry rules.
+- Tree operations: renaming an entry updates all descendant paths; deleting an
+  entry removes its subtree and all attached data.
+
+### Property
+
+A property is a typed attribute scoped to a single entry. Properties are not
+inherited from parent entries; their definitions come from the entry's base
+type.
+
+- Lazy storage: adding a default property or creating an entry does not create
+  per-entry rows for base defaults. Reads and searches fall back to the type
+  default, and an entry stores its own value only when modified to a
+  non-default value or overridden at creation.
+- Validation and evaluation: writes validate and normalize input into an
+  internal form (such as IDs for references to users or other entries); reads
+  resolve that form back into display and editable values.
+- Special rules: assigning a user to `assignee` grants that user read-write
+  access on the entry. Entry types can also delegate write permission for
+  specific properties to the assignee of a named sub-entry.
+
+### Environ
+
+An environ is a typed key-value setting attached to an entry and inherited
+down the entry tree. Unlike properties, environs are free-form per entry rather
+than fixed to an entry type schema.
+
+- Inheritance: resolving environs for an entry walks up to `/` and keeps the
+  closest definition for each key. Local-only inspection returns just the
+  environs defined directly on that entry.
+- Defaults and overrides: type-level default environs are copied onto entries
+  when added or created. Environs use the same type validation and evaluation
+  as properties and can be overridden per user.
+
+### Access
+
+An access rule grants read (`r`) or read-write (`rw`) permission on an entry
+to a user or a group. Rules inherit down the entry tree.
+
+- Precedence: disabled users are always denied. Admins always have read-write
+  access, and enabled users can always read `/`. Closer entries override
+  ancestors. On the same entry, a user rule overrides group rules; across
+  multiple groups, the most permissive mode wins.
+- Existence hiding: missing read access is reported as not found so callers
+  cannot tell whether a hidden entry exists. Read-only access rejects writes
+  as unauthorized.
+- Defaults: type-level default access rules are copied onto entries when added
+  or created.
 
