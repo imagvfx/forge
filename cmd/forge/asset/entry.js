@@ -1825,16 +1825,8 @@ window.onload = function() {
 							gsub.dataset.sub = sub;
 							gsub.dataset.entryType = ent.Type;
 							gsub.dataset.value = "";
-							if (Object.hasOwnProperty(prop, "status")) {
-								gsub.dataset.value = prop.status;
-							}
-							gsub.dataset.assignee = "";
-							if (Object.hasOwnProperty(prop, "assignee")) {
-								gsub.dataset.assignee = prop.status;
-							}
-							gsub.dataset.due = "";
-							if (Object.hasOwnProperty(prop, "due")) {
-								gsub.dataset.due = prop.due;
+							if (prop.status) {
+								gsub.dataset.value = prop.status.Value;
 							}
 							// temporary border for letting user notice new gsub entries. (until reload page)
 							gsub.style.border = "1px solid #f84";
