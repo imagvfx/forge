@@ -2,6 +2,7 @@
 <html> [
 	<head> [
 		<style> [`{{template "style.css"}}`]
+		<script src="/asset/common.js?v={{assetVer}}"> []
 	]
 	<body> [
 		{{template "nav.bml" $}}
@@ -158,78 +159,41 @@ window.onload = function() {
 }
 
 function setUserData(section, key, value) {
-	let req = new XMLHttpRequest();
 	let formData = new FormData();
 	formData.append("section", section);
 	formData.append("key", key);
 	formData.append("value", value);
-	req.open("post", "/api/set-user-data");
-	req.send(formData);
-	// TODO: show the error response to user
-	req.onload = function() {
-		if (req.status != 200) {
-			printErrorStatus(req.responseText);
+	postForge("/api/set-user-data", formData, function(_, err) {
+		if (err) {
+			printErrorStatus(err);
 			return;
 		}
 		location.reload();
-	}
-	req.onerror = function() {
-		printErrorStatus(req.responseText);
-	}
+	});
 }
 
-function deleteUserData(section, key, value) {
-	let req = new XMLHttpRequest();
+function deleteUserData(section, key) {
 	let formData = new FormData();
 	formData.append("section", section);
 	formData.append("key", key);
-	req.open("post", "/api/delete-user-data");
-	req.send(formData);
-	// TODO: show the error response to user
-	req.onload = function() {
-		if (req.status != 200) {
-			printErrorStatus(req.responseText);
+	postForge("/api/delete-user-data", formData, function(_, err) {
+		if (err) {
+			printErrorStatus(err);
 			return;
 		}
 		location.reload();
-	}
-	req.onerror = function() {
-		printErrorStatus(req.responseText);
-	}
+	});
 }
 
 function deleteUserDataSection(section) {
-	let req = new XMLHttpRequest();
 	let formData = new FormData();
 	formData.append("section", section);
-	req.open("post", "/api/delete-user-data-section");
-	req.send(formData);
-	// TODO: show the error response to user
-	req.onload = function() {
-		if (req.status != 200) {
-			printErrorStatus(req.responseText);
+	postForge("/api/delete-user-data-section", formData, function(_, err) {
+		if (err) {
+			printErrorStatus(err);
 			return;
 		}
 		location.replace("/setting");
-	}
-	req.onerror = function() {
-		printErrorStatus(req.responseText);
-	}
-}
-
-function printStatus(s) {
-	let statusBar = document.getElementById("statusBar");
-	statusBar.classList.remove("error");
-	statusBar.innerHTML = s;
-}
-
-function printErrorStatus(e) {
-	let statusBar = document.getElementById("statusBar");
-	statusBar.classList.add("error");
-	statusBar.innerHTML = e;
-}
-
-function clearStatus() {
-	printStatus("");
+	});
 }
 `]
