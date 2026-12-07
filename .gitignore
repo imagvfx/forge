@@ -4,3 +4,4 @@ cmd/forge/forge
 cookie.*
 userdata/
 nohup.out
+forge.sh
