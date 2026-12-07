@@ -72,7 +72,7 @@ func restoreProperty(tx *sql.Tx, ctx context.Context, isEnv bool, p, old *forge.
 		return nil
 	}
 	if ctxID == "" {
-		return fmt.Errorf("needs context-id", p.Type)
+		return fmt.Errorf("needs context-id")
 	}
 	if p.Type != "text" {
 		return fmt.Errorf("not implement on %s property", p.Type)
