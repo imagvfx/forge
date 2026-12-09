@@ -21,8 +21,9 @@ description: >-
 - `cmd/forge/handler_func.go`: template helper functions for BML templates.
 - `cmd/forge/login_handler.go`: Google OIDC login, callback, and logout.
 - `cmd/forge/session.go`: `securecookie` helpers and `AppSessionManager`.
-- `cmd/forge/tmpl/`: BML templates, CSS, and client-side JS.
-- `cmd/forge/asset/`: static icons and images served under `/asset/`.
+- `cmd/forge/tmpl/`: BML templates and templated CSS (`entry.bml.css`).
+- `cmd/forge/asset/`: client-side JS, static CSS, icons, and images served
+  under `/asset/`.
 - `cmd/forge/config/`: `forge.toml` and `entry.toml`.
 - `etc/forge.service`: systemd service unit template.
 
@@ -69,3 +70,14 @@ context.
 - External apps wait on `/api/app-login` with a `key` while the user logs in
   through a browser with `app_session_key`. `AppSessionManager` delivers the
   encoded session over a channel with a 5-minute timeout.
+
+## Entry Page UI Conventions
+
+- Entry DOM hierarchy uses `.dirEntry` (current directory entry at the top),
+  `.entry` (listed child or search result entries), and `.subEntry` (nested
+  inside `.entry`).
+- Multi-selection works at the `.entry` level only, not `.subEntry`.
+- Property popups for `.entry` and its `.subEntry` items open only in edit
+  mode, while `.dirEntry` triggers work in normal mode too.
+- `#updatePropertyPopup` is a standalone overlay (never nested inside triggers)
+  opened by `.statusDot`, `.subEntry`, or `.infoTitle`.
