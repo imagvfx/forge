@@ -56,7 +56,7 @@
 						<input name="section" placeholder="add section"> []
 					]
 					<br>
-					<div style="font:1.2px"> [
+					<div> [
 						{{range $i, $data := $.UserData -}}
 						{{- if ne $i 0}}, {{end -}}
 						<a href="/user-data/{{$data.Section}}">{{$data.Section}}</a>
