@@ -100,7 +100,6 @@ window.onload = () => {
 		const hideBtn = event.target.closest("#sideMenuHideButton");
 		if (hideBtn) {
 			const left = hideBtn.closest(".left");
-			const content = left.querySelector("#sideMenuContent");
 			const hidden = left.classList.contains("hideSideMenu")
 			if (hidden) {
 				left.classList.remove("hideSideMenu");
@@ -175,7 +174,6 @@ window.onload = () => {
 			if (document.querySelector(".subEntry.selected")) {
 				hadSelectedEntries = true;
 			}
-			const entType = group.dataset.entryType;
 			const forTypes = document.querySelectorAll(".subEntryListForType");
 			for (const forType of forTypes) {
 				const typ = forType.dataset.entryType;
@@ -336,7 +334,6 @@ window.onload = () => {
 		let expander = event.target.closest(".thumbnailViewExpander");
 		if (expander) {
 			const thisEnt = expander.closest(".subEntry");
-			const entPath = thisEnt.dataset.entryPath;
 			const expand = !thisEnt.classList.contains("expanded");
 			let selEnts = selectedEntries();
 			if (selEnts.length != 0) {
@@ -378,12 +375,10 @@ window.onload = () => {
 		const handle = event.target.closest(".statusSelector, #updatePropertyPopup");
 		if (handle != null) {
 			hide = true;
-			const mainDiv = document.querySelector(".main");
 			const fn = () => {
 				if (handle.classList.contains("statusSelector")) {
 					const sel = handle;
 					const thisEnt = sel.closest(".entry");
-					const entPath = thisEnt.dataset.entryPath;
 					if (thisEnt.classList.contains("subEntry")) {
 						const editMode = subEntArea.classList.contains("editMode");
 						if (!editMode) {
@@ -407,7 +402,6 @@ window.onload = () => {
 					// an element inside of #updatePropertyPopup clicked
 					const popup = handle;
 					const thisEnt = document.querySelector(`.entry[data-entry-path="${popup.dataset.entryPath}"]`);
-					const entPath = popup.dataset.entryPath;
 					const item = event.target.closest(".selectStatusMenuItem");
 					if (item != null) {
 						// change status when user clicked .selectStatusMenuItem
@@ -741,7 +735,6 @@ window.onload = () => {
 				 return;
 			}
 			const thisEnt = selEnts[0];
-			const entPath = thisEnt.dataset.entryPath;
 			const expand = !thisEnt.classList.contains("expanded");
 			for (const ent of selEnts) {
 				if (expand) {
@@ -1378,7 +1371,6 @@ window.onload = () => {
 		}
 		autoComplete(input, AllUserLabels, AllUserNames, (value) => {
 			const thisEnt = input.closest(".subEntry");
-			const entPath = thisEnt.dataset.entryPath;
 			let selectedEnts = selectedEntries();
 			if (selectedEnts.length != 0) {
 				if (!selectedEnts.includes(thisEnt)) {
@@ -1393,7 +1385,6 @@ window.onload = () => {
 				selectedEnts = [thisEnt];
 			}
 			const data = new FormData();
-			const paths = []
 			for (const ent of selectedEnts) {
 				data.append("path", ent.dataset.entryPath);
 			}
@@ -1462,9 +1453,6 @@ window.onload = () => {
 					}
 					const d = new FormData();
 					for (const path of paths) {
-						const toks = path.split("/");
-						const sub = toks.pop();
-						const parent = toks.join("/");
 						d.append("path", path);
 					}
 					postForge("/api/get-entries", d, (ents, err) => {
@@ -2105,7 +2093,7 @@ function updateQuickSearch(path, at, override) {
 	});
 }
 
-function toggleRenameInput() {
+window.toggleRenameInput = () => {
 	const input = document.getElementById("renameInput");
 	if (input.classList.contains("nodisplay")) {
 		input.classList.remove("nodisplay");
@@ -2117,7 +2105,7 @@ function toggleRenameInput() {
 	}
 }
 
-function renameEntry(form) {
+window.renameEntry = (form) => {
 	const api = form.action;
 	const data = new FormData(form)
 	postForge(api, data, (_, err) => {
@@ -2198,8 +2186,6 @@ function updateFromPropertyPicker() {
 	if (ctg == "" || prop == "") {
 		return;
 	}
-	const mainDiv = document.querySelector(".main");
-	const entPath = popup.dataset.entryPath;
 	const sub = popup.dataset.sub;
 	let selEnts = selectedEntries();
 	if (selEnts.length == 0) {
@@ -2413,7 +2399,7 @@ function refreshInfoValue(path, ctg, name, p) {
 					const month = String(d.getMonth() + 1).padStart(2, '0');
 					const day = String(d.getDate()).padStart(2, '0');
 					output += `${year}-${month}-${day}`;
-				} catch (e) {
+				} catch {
 					throw new Error("invalid chat data");
 				}
 				output += "</summary>"
@@ -2747,7 +2733,6 @@ function autoComplete(input, labels, vals, oncomplete) {
 		menu.style.left = `${String(menuAt.left)}px`;
 		menu.style.top = `${String(menuAt.top)}px`;
 		menu.replaceChildren();
-		const items = [];
 		for (const [i, l] of labels.entries()) {
 			const ll = l.toLowerCase();
 			const matchStart = ll.indexOf(lsearch);
@@ -2866,7 +2851,6 @@ function autoComplete(input, labels, vals, oncomplete) {
 let cleanAutoComplete = null;
 
 function reloadPropertyPicker(popup, ctg, prop, forceProp) {
-	const popupHandle = document.querySelector(".popupHandle");
 	const nameInput = popup.querySelector(".propertyPickerName");
 	const valueInput = popup.querySelector(".propertyPickerValue");
 	const history = popup.querySelector(".propertyPickerHistory");
@@ -2889,7 +2873,6 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	valueInput.disabled = "";
 	updateButton.classList.remove("expose");
 	history.classList.remove("hidden");
-	const mainDiv = document.querySelector(".main");
 	const entPath = popup.dataset.entryPath;
 	let path = entPath;
 	if (popup.dataset.sub != "") {
@@ -2930,7 +2913,6 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 				printErrorStatus(err);
 				return;
 			}
-			const accessList = [];
 			for (const a of accs) {
 				if (a.Name == prop) {
 					updateInputs("access", a.Value);

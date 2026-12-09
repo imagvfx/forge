@@ -1,6 +1,6 @@
 "use strict";
 
-function printStatus(s) {
+window.printStatus = (s) => {
 	const statusBar = document.getElementById("statusBar");
 	statusBar.classList.remove("error");
 	statusBar.textContent = s;
@@ -12,11 +12,7 @@ function printErrorStatus(e) {
 	statusBar.textContent = e;
 }
 
-function clearStatus() {
-	printStatus("");
-}
-
-function submitAPI(form) {
+window.submitAPI = (form) => {
 	const api = form.action;
 	const data = new FormData(form)
 	postForge(api, data, (_, err) => {
