@@ -377,94 +377,87 @@ window.onload = () => {
 		let hide = false;
 		const trigger = event.target.closest(propertyPopupTrigger);
 		const popup = event.target.closest("#updatePropertyPopup");
-		if (trigger != null || popup != null) {
+		if (trigger != null) {
 			hide = true;
-			const fn = () => {
-				if (trigger != null) {
-					const thisEnt = trigger.closest(".dirEntry, .entry");
-					if (thisEnt.classList.contains("entry")) {
-						const editMode = subEntArea.classList.contains("editMode");
-						if (!editMode) {
-							return;
-						}
-						const selectedEnts = selectedEntries();
-						if (selectedEnts.length != 0) {
-							if (!selectedEnts.includes(thisEnt)) {
-								thisEnt.classList.add("selected");
-								selectedEnts.push(thisEnt);
-								printSelectionStatus();
-							}
+			const thisEnt = trigger.closest(".dirEntry, .entry");
+			const isEntry = thisEnt.classList.contains("entry");
+			if (!isEntry || inEditMode) {
+				if (isEntry) {
+					const selectedEnts = selectedEntries();
+					if (selectedEnts.length != 0) {
+						if (!selectedEnts.includes(thisEnt)) {
+							thisEnt.classList.add("selected");
+							selectedEnts.push(thisEnt);
+							printSelectionStatus();
 						}
 					}
-					const err = toggleUpdatePropertyPopup(trigger);
+				}
+				const err = toggleUpdatePropertyPopup(trigger);
+				if (err) {
+					printErrorStatus(err);
+				}
+			}
+		} else if (popup != null) {
+			hide = true;
+			const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
+			const item = event.target.closest(".selectStatusMenuItem");
+			if (item != null) {
+				// change status when user clicked .selectStatusMenuItem
+				let selectedEnts = selectedEntries();
+				if (selectedEnts.length != 0) {
+					if (!selectedEnts.includes(thisEnt)) {
+						thisEnt.classList.add("selected");
+						selectedEnts.push(thisEnt);
+						printSelectionStatus();
+					}
+				} else {
+					selectedEnts = [thisEnt];
+				}
+				const sub = popup.dataset.sub;
+				const data = new FormData();
+				const targets = [];
+				for (const ent of selectedEnts) {
+					let path = ent.dataset.entryPath;
+					let target = null;
+					if (sub == "") {
+						target = ent.querySelector(".statusDot");
+					} else {
+						target = ent.querySelector(`.subEntry[data-sub="${sub}"]`);
+						path += `/${sub}`;
+					}
+					if (!target) {
+						continue;
+					}
+					data.append("path", path);
+					targets.push(target);
+				}
+				data.append("name", "status");
+				data.append("value", item.dataset.value);
+				postForge("/api/update-property", data, (_, err) => {
 					if (err) {
 						printErrorStatus(err);
 						return;
 					}
-				} else {
-					// an element inside of #updatePropertyPopup clicked
-					const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
-					const item = event.target.closest(".selectStatusMenuItem");
-					if (item != null) {
-						// change status when user clicked .selectStatusMenuItem
-						let selectedEnts = selectedEntries();
-						if (selectedEnts.length != 0) {
-							if (!selectedEnts.includes(thisEnt)) {
-								thisEnt.classList.add("selected");
-								selectedEnts.push(thisEnt);
-								printSelectionStatus();
-							}
-						} else {
-							selectedEnts = [thisEnt];
-						}
-						const sub = popup.dataset.sub;
-						const data = new FormData();
-						const targets = [];
-						for (const ent of selectedEnts) {
-							let path = ent.dataset.entryPath;
-							let target = null;
-							if (sub == "") {
-								target = ent.querySelector(".statusDot");
-							} else {
-								target = ent.querySelector(`.subEntry[data-sub="${sub}"]`);
-								path += `/${sub}`;
-							}
-							if (!target) {
-								continue;
-							}
-							data.append("path", path);
-							targets.push(target);
-						}
-						data.append("name", "status");
-						data.append("value", item.dataset.value);
-						postForge("/api/update-property", data, (_, err) => {
-							if (err) {
-								printErrorStatus(err);
-								return;
-							}
-							for (const target of targets) {
-								target.dataset.value = item.dataset.value;
-							}
-							const popup = document.querySelector("#updatePropertyPopup");
-							popup.classList.remove("expose");
-						});
+					for (const target of targets) {
+						target.dataset.value = item.dataset.value;
 					}
-					const updateButton = event.target.closest(".propertyPickerUpdateButton");
-					if (updateButton != null) {
-						updateFromPropertyPicker();
-					}
-					const history = event.target.closest(".propertyPickerHistory");
-					if (history != null) {
-						let path = popup.dataset.entryPath;
-						if (popup.dataset.sub) {
-							path += `/${popup.dataset.sub}`;
-						}
-						const prop = history.closest(".propertyPicker").querySelector(".propertyPickerName").dataset.value;
-						window.location.href = `/logs?path=${path}&category=property&name=${prop}`;
-					}
-				}
+					const popup = document.querySelector("#updatePropertyPopup");
+					popup.classList.remove("expose");
+				});
 			}
-			fn()
+			const updateButton = event.target.closest(".propertyPickerUpdateButton");
+			if (updateButton != null) {
+				updateFromPropertyPicker();
+			}
+			const history = event.target.closest(".propertyPickerHistory");
+			if (history != null) {
+				let path = popup.dataset.entryPath;
+				if (popup.dataset.sub) {
+					path += `/${popup.dataset.sub}`;
+				}
+				const prop = history.closest(".propertyPicker").querySelector(".propertyPickerName").dataset.value;
+				window.location.href = `/logs?path=${path}&category=property&name=${prop}`;
+			}
 		} else if (startedInPropertyPopup) {
 			hide = true;
 		} else {
