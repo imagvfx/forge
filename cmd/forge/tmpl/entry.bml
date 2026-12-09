@@ -4,6 +4,7 @@
 <html> [
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
+		<link rel="stylesheet" href="/asset/entry.css?v={{assetVer}}">
 		<style> [`{{template "entry.bml.css" .}}`]
 	]
 	<body> [
