@@ -16,7 +16,7 @@ window.onload = () => {
 			const dirEntry = event.target.closest(".dirEntry");
 			const ptxt = dirEntry.dataset.entryPath;
 			const succeeded = () => {
-				printStatus("entry path copied: " + ptxt);
+				printStatus(`entry path copied: ${ptxt}`);
 			}
 			const failed = () => {
 				printStatus("failed to copy entry path");
@@ -32,7 +32,7 @@ window.onload = () => {
 				ptxt = ptxt.replace(main.dataset.copyPathRemapFrom, main.dataset.copyPathRemapTo);
 			}
 			const succeeded = () => {
-				printStatus("path copied: " + ptxt);
+				printStatus(`path copied: ${ptxt}`);
 			}
 			const failed = () => {
 				printStatus("failed to copy path");
@@ -46,7 +46,7 @@ window.onload = () => {
 		}
 		if (event.target.classList.contains("tagLink")) {
 			const t = event.target;
-			const tag = t.dataset.tagName + "=" + t.dataset.tagValue;
+			const tag = `${t.dataset.tagName}=${t.dataset.tagValue}`;
 			const path = document.querySelector("#searchArea").dataset.searchFrom;
 			const url = new URL(window.location.href);
 			url.pathname = path;
@@ -72,7 +72,7 @@ window.onload = () => {
 				}
 			}
 			if (!already_exists) {
-				query += " " + tag
+				query += ` ${tag}`
 			}
 			url.searchParams.set("search", query)
 			window.location.href = url.toString();
@@ -90,7 +90,7 @@ window.onload = () => {
 		}
 		if (event.target.classList.contains("keyshotLink") || event.target.classList.contains("assetLink")) {
 			const kind = event.target.classList.contains("keyshotLink") ? "keyshot" : "asset";
-			const query = kind + "=" + event.target.dataset.entryPath;
+			const query = `${kind}=${event.target.dataset.entryPath}`;
 			const path = document.querySelector("#searchArea").dataset.searchFrom;
 			const url = new URL(path, window.location.origin);
 			url.searchParams.set("search", query);
@@ -210,7 +210,7 @@ window.onload = () => {
 					}
 					const count = cnt.querySelector(".subEntryListFromCount");
 					if (count) {
-						count.innerText = "(" + String(n) + ")";
+						count.innerText = `(${String(n)})`;
 					}
 					if (n == 0) {
 						cnt.classList.add("hidden");
@@ -221,7 +221,7 @@ window.onload = () => {
 				const bar = forType.querySelector(".subEntryTypeBar");
 				const typeCount = bar.querySelector(".subEntryTypeCount");
 				if (typeCount) {
-					typeCount.innerText = "(" + String(nTotal) + ")";
+					typeCount.innerText = `(${String(nTotal)})`;
 				}
 				if (nTotal == 0) {
 					bar.style.display = "none";
@@ -430,7 +430,7 @@ window.onload = () => {
 							}
 							let path = ent.dataset.entryPath;
 							if (sub != "") {
-								path += "/" + sub;
+								path += `/${sub}`;
 							}
 							data.append("path", path);
 						}
@@ -460,10 +460,10 @@ window.onload = () => {
 					if (history != null) {
 						let path = popup.dataset.entryPath;
 						if (popup.dataset.sub) {
-							path += "/" + popup.dataset.sub;
+							path += `/${popup.dataset.sub}`;
 						}
 						const prop = history.closest(".propertyPicker").querySelector(".propertyPickerName").dataset.value;
-						window.location.href = "/logs?path=" + path + "&category=property&name=" + prop;
+						window.location.href = `/logs?path=${path}&category=property&name=${prop}`;
 					}
 				}
 			}
@@ -482,7 +482,7 @@ window.onload = () => {
 		}
 		const reviewerLabel = event.target.closest(".reviewerLabel");
 		if (reviewerLabel != null && !(event.altKey || event.metaKey) && !inEditMode) {
-			goSearch("type: reviewer=" + reviewerLabel.dataset.reviewer);
+			goSearch(`type: reviewer=${reviewerLabel.dataset.reviewer}`);
 			hide = true;
 		}
 		const dueLabel = event.target.closest(".dueLabel");
@@ -494,7 +494,7 @@ window.onload = () => {
 				ent = gs.querySelector(".grandSubEntry");
 			}
 			const entType = ent.dataset.entryType;
-			goSearch("type=" + entType + " due=" + due);
+			goSearch(`type=${entType} due=${due}`);
 			hide = true;
 		}
 		if (event.target.closest(".infoContextMenuLoader") == null) {
@@ -659,7 +659,7 @@ window.onload = () => {
 				let query = "-mode:entry";
 				const selEnts = selectedEntries();
 				for (const ent of selEnts) {
-					query += " " + ent.dataset.entryPath;
+					query += ` ${ent.dataset.entryPath}`;
 				}
 				goSearch(query);
 				return;
@@ -728,7 +728,7 @@ window.onload = () => {
 			}
 			let num = String(selEnts.length);
 			if (vals.length != selEnts.length) {
-				num = String(vals.length) + " of " + String(selEnts.length);
+				num = `${String(vals.length)} of ${String(selEnts.length)}`;
 			}
 			writeCopiedText(vals.join("\n"), copyKey, num, copyable);
 			return;
@@ -843,7 +843,7 @@ window.onload = () => {
 			}
 			let newQuery = "-mode:entry";
 			if (toks.length != 0) {
-				newQuery += " " + toks.join(" ")
+				newQuery += ` ${toks.join(" ")}`
 			}
 			query = newQuery;
 		}
@@ -905,13 +905,13 @@ window.onload = () => {
 	const excelDateString = (d) => {
 		function pad(n) {
 			if (n < 10) {
-				return "0" + n.toString();
+				return `0${n.toString()}`;
 			}
 			return n.toString();
 		}
 		const ymd = [d.getFullYear(), pad(d.getMonth()+1), pad(d.getDate())].join("-");
 		const hms = [pad(d.getHours()), pad(d.getMinutes()), pad(d.getSeconds())].join("-");
-		const date = ymd + "T" + hms;
+		const date = `${ymd}T${hms}`;
 		return date;
 	}
 	const handleDownloadExcel = (req, name) => {
@@ -983,7 +983,7 @@ window.onload = () => {
 					suffix = "-selected";
 				}
 				const d = new Date();
-				const name = "forge-" + excelDateString(d) + suffix + ".xlsx";
+				const name = `forge-${excelDateString(d)}${suffix}.xlsx`;
 				handleDownloadExcel(req, name);
 			}
 			req.onerror = (err) => {
@@ -1007,7 +1007,7 @@ window.onload = () => {
 			req.send(formData);
 			req.onload = () => {
 				const d = new Date();
-				const name = "forge-" + excelDateString(d) + "-backup" + ".xlsx";
+				const name = `forge-${excelDateString(d)}-backup.xlsx`;
 				handleDownloadExcel(req, name);
 			}
 			req.onerror = (err) => {
@@ -1053,7 +1053,7 @@ window.onload = () => {
 			const p = new URLSearchParams(qs.dataset.search);
 			let query = "";
 			if (p.get("search_entry_type")) {
-				query += "type=" + p.get("search_entry_type");
+				query += `type=${p.get("search_entry_type")}`;
 			}
 			if (p.get("search_query")) {
 				if (query) {
@@ -1281,13 +1281,13 @@ window.onload = () => {
 	const pickedPropertyInput = document.querySelector(".propertyPickerValue");
 	pickedPropertyInput.onmousedown = (event) => {
 		const rect = pickedPropertyInput.getBoundingClientRect();
-		pickedPropertyInput.dataset.width = rect.width + "px";
-		pickedPropertyInput.dataset.height = rect.height + "px";
+		pickedPropertyInput.dataset.width = `${rect.width}px`;
+		pickedPropertyInput.dataset.height = `${rect.height}px`;
 	}
 	pickedPropertyInput.onmouseup = (event) => {
 		const rect = pickedPropertyInput.getBoundingClientRect();
-		const width = rect.width + "px";
-		const height = rect.height + "px";
+		const width = `${rect.width}px`;
+		const height = `${rect.height}px`;
 		if (pickedPropertyInput.dataset.width == width && pickedPropertyInput.dataset.height == height) {
 			return;
 		}
@@ -1295,7 +1295,7 @@ window.onload = () => {
 		pickedPropertyInput.dataset.oldHeight = height;
 		const w = width.slice(0, -2);
 		const h = height.slice(0, -2);
-		const size = w + "x" + h;
+		const size = `${w}x${h}`;
 		const data = new FormData();
 		data.append("update_picked_property_input_size", size);
 		data.append("size", size);
@@ -1315,8 +1315,8 @@ window.onload = () => {
 			label.classList.remove("nodisplay");
 			const right = labeler.closest(".right");
 			const offset = offsetFrom(labeler, right);
-			label.style.left = String(offset.left - 4) + "px";
-			label.style.top = String(offset.top - label.offsetHeight - 3) + "px";
+			label.style.left = `${String(offset.left - 4)}px`;
+			label.style.top = `${String(offset.top - label.offsetHeight - 3)}px`;
 		}
 		labeler.onmouseleave = (event) => {
 			label.classList.add("nodisplay");
@@ -1423,7 +1423,7 @@ window.onload = () => {
 				const thisEnt = event.target.closest(".subEntry");
 				const sub = input.textContent;
 				if (sub.includes(" ")) {
-					printErrorStatus("cannot create entry with name that has space: " + sub);
+					printErrorStatus(`cannot create entry with name that has space: ${sub}`);
 					return;
 				}
 				let selected = selectedEntries();
@@ -1441,13 +1441,13 @@ window.onload = () => {
 					if (parent == "/") {
 						parent = "";
 					}
-					paths.push(parent + "/" + sub);
+					paths.push(`${parent}/${sub}`);
 					// BUG: 'fx/a' entry should follow possibleSubTypes of 'fx', not selected entry
 					// find real types for grand sub entries
 					types.push(sel.dataset.possibleSubTypes);
 				}
 				if (paths.length == 0) {
-					printStatus("nothing to do; all the entries already have '" + sub + "' entry");
+					printStatus(`nothing to do; all the entries already have '${sub}' entry`);
 					return;
 				}
 				const data = new FormData();
@@ -1457,7 +1457,7 @@ window.onload = () => {
 				}
 				postForge("/api/add-entry", data, (_, err) => {
 					if (err) {
-						printErrorStatus("cannot add entry: " + err);
+						printErrorStatus(`cannot add entry: ${err}`);
 						return;
 					}
 					const d = new FormData();
@@ -1469,13 +1469,13 @@ window.onload = () => {
 					}
 					postForge("/api/get-entries", d, (ents, err) => {
 						if (err) {
-							printErrorStatus("cannot get entry: " + err);
+							printErrorStatus(`cannot get entry: ${err}`);
 							return;
 						}
 						for (const ent of ents) {
 							const path = ent.Path;
 							if (!path.endsWith(sub)) {
-								console.log("wanted to create sub entry" + sub + " but actaully created:" + path);
+								console.log(`wanted to create sub entry${sub} but actaully created:${path}`);
 								return;
 							}
 							let parent = path.slice(0, path.length - sub.length - 1);
@@ -1534,7 +1534,7 @@ window.onload = () => {
 				console.log("info not found");
 				return;
 			}
-			const infoHistoryPage = "/logs?path=" + info.dataset.entryPath + "&category=" + info.dataset.category + "&name=" + info.dataset.name;
+			const infoHistoryPage = `/logs?path=${info.dataset.entryPath}&category=${info.dataset.category}&name=${info.dataset.name}`;
 			if (info.dataset.category == "property") {
 				location.href = infoHistoryPage;
 				return;
@@ -1559,8 +1559,8 @@ window.onload = () => {
 				ev.preventDefault();
 				const dlg = document.querySelector("#deleteInfoDialog");
 				const ctg = info.dataset.category;
-				dlg.querySelector(".title").innerText = "Delete " + ctg.charAt(0).toUpperCase() + ctg.substring(1);
-				dlg.querySelector(".content").innerText = "Do you really want to delete '" + info.dataset.name + "' " + info.dataset.category + "?"
+				dlg.querySelector(".title").innerText = `Delete ${ctg.charAt(0).toUpperCase()}${ctg.substring(1)}`;
+				dlg.querySelector(".content").innerText = `Do you really want to delete '${info.dataset.name}' ${info.dataset.category}?`
 				dlg.showModal();
 				const cancelBtn = dlg.querySelector(".cancelButton");
 				cancelBtn.onclick = () => {
@@ -1568,7 +1568,7 @@ window.onload = () => {
 				}
 				const confirmBtn = dlg.querySelector(".confirmButton");
 				confirmBtn.onclick = () => {
-					const api = "/api/delete-" + info.dataset.category;
+					const api = `/api/delete-${info.dataset.category}`;
 					const data = new FormData();
 					data.append("path", info.dataset.entryPath);
 					data.append("name", info.dataset.name);
@@ -1585,8 +1585,8 @@ window.onload = () => {
 			const x = loader.offsetLeft;
 			const y = loader.offsetTop + loader.offsetHeight;
 			menu.classList.remove("invisible");
-			menu.style.left = x + "px";
-			menu.style.top = y + "px";
+			menu.style.left = `${x}px`;
+			menu.style.top = `${y}px`;
 			currentContextMenuLoader = loader;
 		}
 	}
@@ -1606,7 +1606,7 @@ window.onload = () => {
 			const type = form.dataset.type;
 			const data = new FormData();
 			for (const name of form.name.value.split(" ")) {
-				const path = parent + "/" + name;
+				const path = `${parent}/${name}`;
 				data.append("path", path);
 				data.append("type", type);
 			}
@@ -1731,13 +1731,13 @@ function getProperties(paths, prop, onget) {
 function writeCopiedText(text, label, countInfo, highlightElem) {
 	let show = text;
 	if (show.length > 50) {
-		show = show.slice(0, 50) + "...";
+		show = `${show.slice(0, 50)}...`;
 	}
 	const onwrite = () => {
 		if (countInfo) {
-			printStatus(label + " copied from " + countInfo + " entries: " + show);
+			printStatus(`${label} copied from ${countInfo} entries: ${show}`);
 		} else {
-			printStatus(label + " copied: " + show);
+			printStatus(`${label} copied: ${show}`);
 		}
 		if (highlightElem) {
 			highlightElem.classList.add("highlight");
@@ -1761,7 +1761,7 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 			if (ent.querySelector(`.grandSubEntry[data-sub="${sub}"]`) == null) {
 				continue;
 			}
-			path += "/" + sub;
+			path += `/${sub}`;
 		}
 		paths.push(path);
 	}
@@ -1769,11 +1769,11 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 		const text = props.map((p) => p.Eval).join("\n");
 		let label = prop;
 		if (sub != "") {
-			label = sub + " " + prop;
+			label = `${sub} ${prop}`;
 		}
 		let countInfo = String(props.length);
 		if (props.length != targetEnts.length) {
-			countInfo += " of " + String(targetEnts.length);
+			countInfo += ` of ${String(targetEnts.length)}`;
 		}
 		if (targetEnts.length == 1 && targetEnts[0].classList.contains("dirEntry")) {
 			countInfo = null;
@@ -1792,7 +1792,7 @@ function copyFromPropertyPicker(copyable) {
 	}
 	if (prop.startsWith("*")) {
 		// *environ and *access are bulk list editors, not single items.
-		printStatus("not support copy: " + prop);
+		printStatus(`not support copy: ${prop}`);
 		return;
 	}
 	const entPath = popup.dataset.entryPath;
@@ -1840,7 +1840,7 @@ function copyFromInfo(info, copyable) {
 		const data = new FormData();
 		data.append("path", info.dataset.entryPath);
 		data.append("name", prop);
-		postForge("/api/get-" + ctg, data, (res, err) => {
+		postForge(`/api/get-${ctg}`, data, (res, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -1872,7 +1872,7 @@ window.onpageshow = () => {
 			// as we arrive this page with browser's previous button.
 			// Interestingly the "?t=curent-time" part are gone (at least) in firefox.
 			// It makes the browser uses the old 'not found' cache.
-			img.src = img.src.split("?")[0] + "?t=" + new Date().getTime();
+			img.src = `${img.src.split("?")[0]}?t=${new Date().getTime()}`;
 		}
 	}
 }
@@ -1927,7 +1927,7 @@ function goSearch(query) {
 	}
 	p.set("search", query);
 	const area = document.querySelector("#searchArea");
-	location.href = area.dataset.searchFrom + "?" + p.toString();
+	location.href = `${area.dataset.searchFrom}?${p.toString()}`;
 }
 
 function workdayLeft(start, end) {
@@ -1948,7 +1948,7 @@ function ddayForm(n) {
 	if (n >= 0) {
 		c = "-";
 	}
-	return "D" + c + t;
+	return `D${c}${t}`;
 }
 
 function removeClass(parent, clsName) {
@@ -2015,7 +2015,7 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 		zone.ondrop = (event) => {
 			const at = findItemIndex(document.getElementsByClassName(itemClass));
 			if (at == -1) {
-				console.log("unable to find drop target from " + itemClass);
+				console.log(`unable to find drop target from ${itemClass}`);
 				return;
 			}
 			onSave(at);
@@ -2055,7 +2055,7 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 		const items = document.getElementsByClassName(itemClass);
 		const curIdx = findItemIndex(items);
 		if (curIdx == -1) {
-			console.log("unable to find drop target from " + itemClass);
+			console.log(`unable to find drop target from ${itemClass}`);
 			return;
 		}
 		const origIdx = parseInt(item.dataset.idx);
@@ -2157,7 +2157,7 @@ function updateThumbnail(thumb) {
 			return;
 		}
 		const img = thumb.querySelector(".thumbnailImg");
-		img.src = "/thumbnail" + entryPath +  "?t=" + new Date().getTime();
+		img.src = `/thumbnail${entryPath}?t=${new Date().getTime()}`;
 		thumb.classList.remove("inherited");
 		thumb.classList.add("exists");
 		printStatus("done");
@@ -2214,7 +2214,7 @@ function updateFromPropertyPicker() {
 			if (ent.querySelector(`.grandSubEntry[data-sub="${sub}"]`) == null) {
 				continue
 			}
-			path += "/" + sub;
+			path += `/${sub}`;
 		}
 		paths.push(path);
 	}
@@ -2250,11 +2250,11 @@ function updateFromPropertyPicker() {
 	}
 	data.append("name", prop);
 	data.append("value", valueInput.value.trim());
-	let url = "/api/update-" + ctg;
+	let url = `/api/update-${ctg}`;
 	if (ctg == "environ" || ctg == "access") {
 		// the environ could be inherited.
 		// update should add the info to the entry in that case.
-		url = "/api/add-or-update-" + ctg;
+		url = `/api/add-or-update-${ctg}`;
 	}
 	postForge(url, data, (_, err) => {
 		if (err) {
@@ -2286,7 +2286,7 @@ function updateFromPropertyPicker() {
 					const data = new FormData();
 					data.append("path", dirPath);
 					data.append("name", prop);
-					postForge("/api/get-" + ctg, data, (p, err) => {
+					postForge(`/api/get-${ctg}`, data, (p, err) => {
 						if (err) {
 							printErrorStatus(err);
 							return;
@@ -2333,7 +2333,7 @@ function refreshInfoValue(path, ctg, name, p) {
 			line = line.trim();
 			const a = document.createElement("a");
 			a.classList.add("tagLink");
-			a.href = "/"+show+"?search="+p.Name+"="+encodeURIComponent(line)
+			a.href = `/${show}?search=${p.Name}=${encodeURIComponent(line)}`
 			const text = document.createTextNode(line);
 			a.appendChild(text);
 			valueElem.appendChild(a);
@@ -2367,14 +2367,14 @@ function refreshInfoValue(path, ctg, name, p) {
 	} else if (p.Type == "chat") {
 		function conv(msg, d) {
 			let output = "";
-			const sep = "\n" + "|".repeat(d) + "* ";
+			const sep = `\n${"|".repeat(d)}* `;
 			const chats = msg.split(sep)
 			for (let i = 0; i < chats.length; i++) {
 				const chat = chats[i];
 				if (chat == "") {
 					continue
 				}
-				const nextSep = "\n" + "|".repeat(d+1) + "* ";
+				const nextSep = `\n${"|".repeat(d+1)}* `;
 				let idx = chat.indexOf(nextSep);
 				if (idx < 0) {
 					idx = chat.length;
@@ -2401,9 +2401,9 @@ function refreshInfoValue(path, ctg, name, p) {
 					// last base chat should be shown
 					open = "open";
 				}
-				output += "<details class='detailContent' " + open + ">"
+				output += `<details class='detailContent' ${open}>`
 				output += "<summary>"
-				output += "<span class='convToCalled' data-user='" + escapeHTML(who) + "'>" + escapeHTML(CalledByName[who] ?? who) + "</span> "
+				output += `<span class='convToCalled' data-user='${escapeHTML(who)}'>${escapeHTML(CalledByName[who] ?? who)}</span> `
 				try {
 					const d = new Date(when);
 					if (isNaN(d.getTime())) {
@@ -2420,10 +2420,10 @@ function refreshInfoValue(path, ctg, name, p) {
 				output += "<div class='detailContent'>"
 				const lines = body.split("\n");
 				for (const line of lines) {
-					if (!line.startsWith("|".repeat(d+1) + " ")) {
+					if (!line.startsWith(`${"|".repeat(d+1)} `)) {
 						throw new Error("invalid chat data")
 					}
-					output += "<div>" + escapeHTML(line.slice(d+2)) + "</div>"
+					output += `<div>${escapeHTML(line.slice(d+2))}</div>`
 				}
 				output += "</div>"
 				if (replies != "") {
@@ -2437,7 +2437,7 @@ function refreshInfoValue(path, ctg, name, p) {
 			valueElem.innerHTML = conv(evaled, 0);
 		} catch (e) {
 			valueElem.classList.add("invalid");
-			valueElem.textContent = e.message + ": " + evaled;
+			valueElem.textContent = `${e.message}: ${evaled}`;
 		}
 	} else {
 		for (let line of evaled.split("\n")) {
@@ -2516,9 +2516,9 @@ function printSelectionStatus() {
 	} else if (n == 1) {
 		what = "1 entry";
 	} else {
-		what = String(n) + " entries";
+		what = `${String(n)} entries`;
 	}
-	printStatus(what + " selected");
+	printStatus(`${what} selected`);
 }
 
 function openDeleteEntryDialog(paths) {
@@ -2540,7 +2540,7 @@ function openDeleteEntryDialog(paths) {
 					reject(err);
 					return;
 				}
-				resolve(path + " (+" + String(num) + ")");
+				resolve(`${path} (+${String(num)})`);
 			});
 		});
 		proms.push(p);
@@ -2548,11 +2548,11 @@ function openDeleteEntryDialog(paths) {
 	Promise.all(proms).then((values) => {
 		let ents = "1 selected entry";
 		if (paths.length > 1) {
-			ents = String(paths.length) + " selected entries";
+			ents = `${String(paths.length)} selected entries`;
 		}
-		let content = "Do you really want to delete " + ents + "?\nIt will also delete their sub entries.\n";
+		let content = `Do you really want to delete ${ents}?\nIt will also delete their sub entries.\n`;
 		for (const v of values) {
-			content += "\n" + v;
+			content += `\n${v}`;
 		}
 		dlg.querySelector(".content").innerText = content;
 		if (!dlg.open) {
@@ -2697,8 +2697,8 @@ function toggleUpdatePropertyPopup(sel) {
 	const offset = offsetFrom(sel, right);
 	const status = popup.querySelector(".selectStatusMenu");
 	const picker = popup.querySelector(".propertyPicker");
-	popup.style.left = String(offset.left) +"px";
-	popup.style.top = String(offset.top + sel.offsetHeight) + "px";
+	popup.style.left = `${String(offset.left)}px`;
+	popup.style.top = `${String(offset.top + sel.offsetHeight)}px`;
 	popup.insertBefore(status, picker); // default style
 	popup.classList.add("expose");
 	const value = popup.querySelector(".propertyPickerValue");
@@ -2710,7 +2710,7 @@ function toggleUpdatePropertyPopup(sel) {
 	const bodyWidth = bodyRect.width - 30; // for left, right margin
 	if (popupRect.width > bodyWidth) {
 		const over = Math.floor(popupRect.width - bodyWidth);
-		value.style.width = String(valueRect.width - over) + "px";
+		value.style.width = `${String(valueRect.width - over)}px`;
 	}
 	if (popupRect.right > bodyRect.right - 15) { // for right margin
 		popup.style.removeProperty("left");
@@ -2742,8 +2742,8 @@ function autoComplete(input, labels, vals, oncomplete) {
 		menuAt.top += input.getBoundingClientRect().height + 4;
 		const menu = document.getElementById("userAutoCompleteMenu");
 		menu.classList.add("invisible");
-		menu.style.left = String(menuAt.left) + "px";
-		menu.style.top = String(menuAt.top) + "px";
+		menu.style.left = `${String(menuAt.left)}px`;
+		menu.style.top = `${String(menuAt.top)}px`;
 		menu.replaceChildren();
 		const items = [];
 		for (const [i, l] of labels.entries()) {
@@ -2758,7 +2758,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 			const post = l.slice(matchEnd, l.length);
 			const item = document.createElement("div");
 			item.classList.add("userAutoCompleteItem");
-			item.innerHTML = pre + "<strong>" + match + "</strong>" + post;
+			item.innerHTML = `${pre}<strong>${match}</strong>${post}`;
 			item.dataset.label = labels[i];
 			item.dataset.value = vals[i];
 			menu.appendChild(item);
@@ -2891,7 +2891,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	const entPath = popup.dataset.entryPath;
 	let path = entPath;
 	if (popup.dataset.sub != "") {
-		path += "/" + popup.dataset.sub
+		path += `/${popup.dataset.sub}`
 	}
 	const updateInputs = (type, value) => {
 		if (cleanAutoComplete != null) {
@@ -2948,9 +2948,9 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 			}
 			const environs = [];
 			for (const e of envs) {
-				let l = e.Name + "=" + e.Value.replaceAll("\n", "\\\n");
+				let l = `${e.Name}=${e.Value.replaceAll("\n", "\\\n")}`;
 				if (e.Path != path) {
-					l = "~" + l;
+					l = `~${l}`;
 				}
 				environs.push(l);
 			}
@@ -2969,9 +2969,9 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 			}
 			const accessList = [];
 			for (const a of accs) {
-				let l = a.Name + "=" + a.Value;
+				let l = `${a.Name}=${a.Value}`;
 				if (a.Path != path) {
-					l = "~" + l;
+					l = `~${l}`;
 				}
 				accessList.push(l);
 			}
