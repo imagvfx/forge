@@ -496,6 +496,19 @@
 	background-color: white;
 }
 
+.statusColor[data-entry-type][data-status]:not([data-status=""]) {
+	background-color: var(--status-color);
+}
+
+.statusGroup[data-entry-type] .statusCounter[data-status]:not([data-status=""]) {
+	background-color: var(--status-color-40);
+}
+
+.statusGroup[data-entry-type] .selected.statusCounter[data-status]:not([data-status=""]) {
+	color: white;
+	background-color: var(--status-color);
+}
+
 .statusCounter[data-temp="1"] {
 	background-image: repeating-linear-gradient(
 		-45deg,
@@ -1165,6 +1178,11 @@
 	cursor: default;
 }
 
+.statusDot[data-entry-type][data-value]:not([data-value=""]) {
+	background-color: var(--status-color-80, #DDDC);
+	border: 1px solid var(--status-color, #DDD);
+}
+
 .summaryDot {
 	width: fit-content;
 	height: auto;
@@ -1176,6 +1194,11 @@
 	cursor: default;
 	word-wrap: anywhere;
 	user-select: none;
+}
+
+.summaryDot[data-entry-type][data-value]:not([data-value=""]) {
+	background-color: var(--status-color-60, #DDD9);
+	border: none;
 }
 
 .subEntryArea:not(.editMode) .summaryDot {

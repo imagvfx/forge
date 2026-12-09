@@ -1,34 +1,11 @@
 {{range $entType, $status := $.PossibleStatus}}
 {{range $s := $status}}
-.statusGroup[data-entry-type="{{$entType}}"] .statusCounter[data-status="{{$s.Name}}"] {
-	background-color: {{setAlphaToColor $s.Color 0.4}};
-}
-
-.statusGroup[data-entry-type="{{$entType}}"] .selected.statusCounter[data-status="{{$s.Name}}"] {
-	color: white;
-	background-color: {{$s.Color}};
-}
-{{end}}
-{{end}}
-
-{{range $entType, $status := $.PossibleStatus}}
-{{range $s := $status}}
-.statusDot[data-entry-type="{{$entType}}"][data-value="{{$s.Name}}"] {
-	background-color: {{setAlphaToColor $s.Color 0.8}} !important;
-	border: 1px solid {{$s.Color}} !important;
-}
-{{end}}
-{{end}}
-
-{{range $entType, $status := $.PossibleStatus}}
-{{range $s := $status}}
-.statusColor[data-entry-type="{{$entType}}"][data-status="{{$s.Name}}"] {
-	background-color: {{$s.Color}};
-}
-
-.summaryDot[data-entry-type="{{$entType}}"][data-value="{{$s.Name}}"] {
-	background-color: {{setAlphaToColor $s.Color 0.6}} !important;
-	border: none !important;
+[data-entry-type="{{$entType}}"][data-status="{{$s.Name}}"],
+[data-entry-type="{{$entType}}"][data-value="{{$s.Name}}"] {
+	--status-color: {{$s.Color}};
+	--status-color-40: {{setAlphaToColor $s.Color 0.4}};
+	--status-color-60: {{setAlphaToColor $s.Color 0.6}};
+	--status-color-80: {{setAlphaToColor $s.Color 0.8}};
 }
 {{end}}
 {{end}}
