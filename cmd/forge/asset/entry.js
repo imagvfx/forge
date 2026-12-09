@@ -1301,19 +1301,19 @@ window.onload = () => {
 			}
 		});
 	}
-	const statusLabelers = document.getElementsByClassName("statusLabeler");
-	for (const labeler of statusLabelers) {
+	const statusElems = document.querySelectorAll(".statusDot, .subEntry");
+	for (const el of statusElems) {
 		const label = document.getElementById("statusLabel");
-		labeler.onmouseenter = () => {
-			labeler.appendChild(label);
-			label.textContent = labeler.dataset.value || "(none)";
+		el.onmouseenter = () => {
+			el.appendChild(label);
+			label.textContent = el.dataset.value || "(none)";
 			label.classList.remove("nodisplay");
-			const right = labeler.closest(".right");
-			const offset = offsetFrom(labeler, right);
+			const right = el.closest(".right");
+			const offset = offsetFrom(el, right);
 			label.style.left = `${String(offset.left - 4)}px`;
 			label.style.top = `${String(offset.top - label.offsetHeight - 3)}px`;
 		}
-		labeler.onmouseleave = () => {
+		el.onmouseleave = () => {
 			label.classList.add("nodisplay");
 		}
 	}
@@ -1474,7 +1474,7 @@ window.onload = () => {
 							}
 							const prop = ent.Property;
 							const tmpl = document.createElement("template");
-							tmpl.innerHTML = `<div class="summaryDot statusLabeler statusSelector subEntry"></div>`;
+							tmpl.innerHTML = `<div class="summaryDot statusSelector subEntry"></div>`;
 							const subEntry = tmpl.content.firstChild;
 							subEntry.textContent = sub;
 							subEntry.dataset.sub = sub;

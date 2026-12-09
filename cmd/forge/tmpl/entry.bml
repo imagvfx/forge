@@ -102,7 +102,7 @@
 					<div class="dirEntryTop"> [
 						{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 						{{$s := index $.DirEntry.Property "status"}}
-						<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
+						<div class="statusDot statusSelector" data-sub="" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
 						<div class="dirEntryTitle"> [
 							{{pathLinks $.DirEntry.Path}}
 							{{if recent $.DirEntry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
@@ -397,7 +397,7 @@
 									<div class="entryTop"> [
 										{{$s := index $ent.Property "status"}}
 										{{$ts := index $ent.Property "temp_status"}}
-										<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
+										<div class="statusDot statusSelector" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
 										<a class="entryName" href="{{$ent.Path}}"> [{{entryName $ent.Name}}]
 										{{if recent $ent.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot forEntry"> []
@@ -471,7 +471,7 @@
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
+														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusSelector subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
 															{{$subName}}
 														]
 														{{if or $assignee $reviewer $due}}
