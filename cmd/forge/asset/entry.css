@@ -67,6 +67,17 @@
 	display: none;
 }
 
+#pinnedPathDropZone {
+	padding: 0 1.2rem;
+	font-size: 0.9rem;
+}
+
+.pinnedPathLink {
+	margin: 0.2rem 0;
+	cursor: pointer;
+	color: #555;
+}
+
 .pinnedPathLink:hover {
 	text-decoration: underline;
 }
@@ -94,6 +105,24 @@
 	border-bottom: 1.5px solid #EEE;
 }
 
+#quickSearchLabel {
+	font-size: 0.8rem;
+	color: #AAA;
+	margin-right: 1rem;
+}
+
+#quickSearchDropZone {
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 1rem;
+}
+
+.quickSearchLink {
+	color: #555;
+	cursor: pointer;
+	margin-right: 1rem;
+}
+
 .quickSearchLink:hover {
 	text-decoration: underline;
 }
@@ -110,6 +139,10 @@
 #quickSearchDeleteButton.prepareDrop {
 	color: #A22;
 	border: 1px solid #A22;
+}
+
+#searchForm {
+	display: flex;
 }
 
 #searchTypeSelect {
@@ -133,6 +166,8 @@
 #searchInput {
 	appearance: none;
 	-webkit-appearance: none;
+	flex: 1;
+	min-width: 7.5rem;
 	box-sizing: content-box;
 	margin: 0;
 	height: 1.2rem;
@@ -153,15 +188,39 @@
 	padding: 0.35rem;
 	font-family: sans-serif;
 	font-size:0.8rem;
+	background-color: inherit;
 	cursor: pointer;
 }
 
+#addQuickSearchForm {
+	display: flex;
+	justify-content: end;
+	color: #AAA;
+}
+
+#addQuickSearchForm input[name="quick_search_name"] {
+	width: 7rem;
+	border-radius: 2px;
+	background-color: inherit;
+	font-size: 0.7rem;
+	border: 1px solid rgba(1, 1, 1, 0);
+}
+
 .showSearches {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: end;
 	margin-top: 1rem;
 	gap: 0.1rem;
 	max-height: 135px;
 	overflow-y: auto;
 	padding-right: 1rem;
+}
+
+.dirEntry {
+	padding: 1.5rem 1.2rem;
+	background-color: #FAFAFA;
+	border-bottom: 1.5px solid #EEE;
 }
 
 .dirEntry.highlight {
@@ -205,6 +264,10 @@
 	flex-wrap: wrap;
 	gap: 1.2rem;
 	font-size: 0.75rem;
+}
+
+.dirEntryFunctions label {
+	cursor: pointer;
 }
 
 #backupAsExcelButton {
@@ -389,6 +452,7 @@
 }
 
 .statusGroupChart.sub {
+	flex: 1;
 	height: 0.4rem;
 }
 
@@ -457,6 +521,7 @@
 
 #forAddExcelFile {
 	color: #666;
+	cursor: pointer;
 }
 
 #forAddExcelFile:hover {
@@ -465,6 +530,7 @@
 
 #forUpdateExcelFile {
 	color: #666;
+	cursor: pointer;
 }
 
 #forUpdateExcelFile:hover {
@@ -517,8 +583,49 @@
 	cursor: pointer;
 }
 
+.subEntryTypeBar > .addSubEntryForm {
+	display: flex;
+}
+
+.subEntryTypeBar > .addSubEntryForm > input[name="name"] {
+	border-radius: 2px 0 0 2px;
+}
+
+.subEntryTypeBar > .addSubEntryForm > button {
+	border-left: 0;
+	border-radius: 0 2px 2px 0;
+	width: 1.2rem;
+}
+
+.subEntryTypeBar > .filterSubEntryForm {
+	flex: 1;
+	display: flex;
+}
+
+.subEntryTypeBar > .filterSubEntryForm > input[name="entry_page_property_filter"] {
+	flex: 1;
+}
+
+.subEntryTypeBar > .sortSubEntryForm {
+	display: flex;
+	align-items: center;
+}
+
+.subEntryTypeBar > .sortSubEntryForm > select {
+	margin-right: 0.5rem;
+	width: 6rem;
+}
+
+.subEntryTypeBar > .sortSubEntryForm > button {
+	border-left: 0;
+	border-radius: 0 2px 2px 0;
+	width: 2.5rem;
+}
+
 #sort_desc_cb {
 	display: block;
+	border-radius: 2px 0 0 2px;
+	width: 1.2rem;
 	background-repeat: no-repeat;
 	background-position: center center;
 	background-size: 0.5rem 0.5rem;
@@ -1030,6 +1137,10 @@
 	color: white;
 }
 
+.subEntry .archivedLabel {
+	font-size: 0.6rem;
+}
+
 .statusDot {
 	width: 0.75rem;
 	height: 0.75rem;
@@ -1168,6 +1279,10 @@
 	width: auto;
 	display: flex;
 	gap: 0.2rem;
+}
+
+.grandSubAdderInput {
+	flex: 1;
 }
 
 .grandSubArea:not(.adding) .grandSubAdder {
@@ -1372,6 +1487,28 @@
 
 .infoContextMenuLoader:hover {
 	color:#AAA;
+}
+
+#infoContextMenu {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	width: 4rem;
+	padding: 0.3rem 0.6rem;
+	gap: 0.3rem;
+	border: 1px solid #AAA;
+	border-radius: 2px;
+	background-color: #F4F4F4;
+	font-size: 0.75rem;
+}
+
+#infoContextMenu .infoHistory {
+	color: black;
+}
+
+#infoContextMenu .infoDelete {
+	color: #A22;
+	cursor: pointer;
 }
 
 @keyframes rotating {
@@ -1584,6 +1721,10 @@
 .selectStatusMenuItemValue {
 	margin: 0.35rem;
 	width: 6rem;
+}
+
+.selectStatusMenuItem[data-value=""] .selectStatusMenuItemValue {
+	color: #888888;
 }
 
 .popupHandle {
