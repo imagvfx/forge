@@ -12,6 +12,19 @@
 	font-size: 1.6rem;
 	margin-bottom: 1rem;
 }
+
+.entryTypeRow {
+	display: flex;
+	justify-content: start;
+	align-items: center;
+	gap: 0.2rem;
+	margin-bottom: 1rem;
+}
+
+.entryTypeRow a {
+	font-size: 0.8rem;
+	color: #2222AA;
+}
 		`]
 	]
 	<body> [
@@ -30,13 +43,13 @@
 					]
 					<div style="height:1rem"> []
 					{{range $tname := $.EntryTypeNames}}
-					<div style="display:flex;justify-content:start;align-items:center;gap:0.2rem;margin-bottom:1rem;"> [
+					<div class="entryTypeRow"> [
 						<form action="/api/rename-entry-type" method="post" onsubmit="return submitAPI(this)"> [
 							<input readonly name="name" type="hidden" value="{{$tname}}"> []
 							<input name="new_name" type="text" value="{{$tname}}"> []
 							<button hidden type="submit"> [Rename]
 						]
-						<a href="/types/{{$tname}}" style="font-size:0.8rem;color:#2222AA"> [Edit]
+						<a href="/types/{{$tname}}"> [Edit]
 					]
 					{{end}}
 				]

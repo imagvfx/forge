@@ -8,6 +8,12 @@
 	margin-bottom: 2rem;
 }
 
+.entryTypeHeader {
+	margin-bottom: 1rem;
+	display: flex;
+	gap: 0.3rem;
+}
+
 .entryTypeName {
 	font-weight: bold;
 	font-size: 1.1rem;
@@ -47,6 +53,25 @@
 
 .addForm {
 	margin-bottom: 0.4rem;
+}
+
+.addForm select[name="category"],
+.updateForm input[name="category"] {
+	width: 6rem;
+}
+
+.addForm input[name="name"],
+.updateForm input[name="new_name"] {
+	width: 10rem;
+}
+
+.addForm input[name="type"],
+.updateForm input[name="type"] {
+	width: 8rem;
+}
+
+.addForm input[name="value"] {
+	width: 32rem;
 }
 
 .modifyForms {
@@ -117,14 +142,14 @@
 			<div class="one"> [
 				{{range $t := $.EntryTypes}}
 				<div class="entryType"> [
-					<div style="margin-bottom:1rem;display:flex;gap:0.3rem;"> [
+					<div class="entryTypeHeader"> [
 						<div class="entryTypeName"> [{{$t.Name}}]
 						<div data-entry-type="{{$t.Name}}" class="entryTypeDeleteButton"> [-]
 					]
 					<div class="subGroup"> [
 						<form class="addForm" action="/api/add-default" method="post"> [
 							<input readonly name="entry_type" type="hidden" value="{{$t.Name}}"> []
-							<select name="category" style="width:6rem;"> [
+							<select name="category"> [
 								<option value="property"> [property]
 								<option value="environ"> [environ]
 								<option value="access"> [access]
@@ -134,9 +159,9 @@
 								<option value="global"> [global]
 								{{end}}
 							]
-							<input name="name" type="text" value="" placeholder="name" style="width:10rem;"> []
-							<input name="type" type="text" value="" placeholder="type" style="width:8rem;"> []
-							<input name="value" type="text" value="" placeholder="value" style="width:32rem;"> []
+							<input name="name" type="text" value="" placeholder="name"> []
+							<input name="type" type="text" value="" placeholder="type"> []
+							<input name="value" type="text" value="" placeholder="value"> []
 							<button type="submit"> [Add]
 						]
 						<div style="height:0.5rem"> []
@@ -145,10 +170,10 @@
 							<button class="deleteButton" data-action="/api/delete-default" data-entry-type="{{$t.Name}}" data-category="{{$d.Category}}" data-name="{{$d.Name}}"> [-]
 							<form class="updateForm" action="/api/update-default" method="post"> [
 								<input hidden name="entry_type" value="{{$t.Name}}"> []
-								<input readonly class="firstVisible" name="category" type="text" value="{{$d.Category}}" style="width:6rem;"> []
+								<input readonly class="firstVisible" name="category" type="text" value="{{$d.Category}}"> []
 								<input readonly name="name" type="hidden" value="{{$d.Name}}"> []
-								<input name="new_name" type="text" value="{{$d.Name}}" style="width:10rem;"> []
-								<input name="type" type="text" value="{{$d.Type}}" style="width:8rem;"> []
+								<input name="new_name" type="text" value="{{$d.Name}}"> []
+								<input name="type" type="text" value="{{$d.Type}}"> []
 								<textarea class="valueEdit lastVisible" name="value" type="text"> [{{$d.Value}}]
 								<button hidden type="submit"> [Set]
 							]
@@ -159,10 +184,10 @@
 							<button class="deleteButton" data-action="/api/delete-global" data-entry-type="{{$t.Name}}" data-category="global" data-name="{{$g.Name}}"> [-]
 							<form class="updateForm" action="/api/update-global" method="post"> [
 								<input readonly name="entry_type" type="hidden" value="{{$t.Name}}"> []
-								<input readonly class="firstVisible" name="category" type="text" value="global" style="width:6rem;"> []
+								<input readonly class="firstVisible" name="category" type="text" value="global"> []
 								<input name="name" type="hidden" value="{{$g.Name}}"> []
-								<input readonly name="new_name" type="text" value="{{$g.Name}}" style="width:10rem;"> []
-								<input name="type" type="text" value="{{$g.Type}}" style="width:8rem;"> []
+								<input readonly name="new_name" type="text" value="{{$g.Name}}"> []
+								<input name="type" type="text" value="{{$g.Type}}"> []
 								<textarea class="valueEdit lastVisible" name="value" type="text"> [{{$g.Value}}]
 								<button hidden type="submit"> [Set]
 							]

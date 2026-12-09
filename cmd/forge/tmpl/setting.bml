@@ -4,6 +4,9 @@
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
 		<style> [`
+.settingRow {
+	display: flex;
+}
 .inputLabel {
 	width: 12rem;
 	box-sizing: border-box;
@@ -36,7 +39,7 @@
 						Settings
 					]
 					<form action="/api/update-user-called" method="post" onsubmit="return submitAPI(this)"> [
-						<div style="display:flex;"> [
+						<div class="settingRow"> [
 							<div class="inputLabel"> [Name] <!-- internal representation is User.Called -->
 							<input name="user" type="hidden" placeholder="name" value="{{$.User.Name}}"> []
 							<input name="called" type="text" placeholder="name" value="{{$.User.Called}}"> []
@@ -45,7 +48,7 @@
 					]
 					<br>
 					<form action="/api/update-user-setting" method="post" onsubmit="return submitAPI(this)"> [
-						<div style="display:flex;"> [
+						<div class="settingRow"> [
 							<div class="inputLabel"> [Update Marker Lasts]
 							<input hidden name="update_update_marker_lasts" value="1"> []
 							<input class="input" name="update_marker_lasts" type="text" placeholder="in days" value="{{$.Setting.UpdateMarkerLasts}}" autocomplete="off"> []
@@ -54,7 +57,7 @@
 					]
 					<br>
 					<form action="/api/update-user-setting" method="post" onsubmit="return submitAPI(this)"> [
-						<div style="display:flex;"> [
+						<div class="settingRow"> [
 							<div class="inputLabel"> [Copy Path Remap]
 							<input hidden name="update_copy_path_remap"  value="1"> []
 							<input class="halfInput" name="from" type="text" placeholder="from" value="{{remapFrom $.Setting.CopyPathRemap}}" autocomplete="off"> []
@@ -64,7 +67,7 @@
 					]
 					<br>
 					<form action="/api/update-user-setting" method="post" onsubmit="return submitAPI(this)"> [
-						<div style="display:flex;"> [
+						<div class="settingRow"> [
 							<div class="inputLabel"> [Show Archived]
 							<input hidden name="update_show_archived" value="1"> []
 							<input class="input" name="show" type="text" placeholder="true/false" value="{{$.Setting.ShowArchived}}" autocomplete="off"> []

@@ -3,10 +3,15 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
+		<style> [`
+.main {
+	margin-bottom: 2rem;
+}
+		`]
 	]
 	<body> [
 		{{template "nav.bml" $}}
-		<div class="main" style="margin-bottom: 2rem;"> [
+		<div class="main"> [
 			<div class="one"> [
 				<h1> [
 					Groups

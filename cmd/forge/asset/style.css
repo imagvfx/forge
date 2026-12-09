@@ -45,6 +45,13 @@ a:hover {
 	background-color: #FAFAFA;
 }
 
+.one.centered {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
 .invisible {
 	visibility: hidden !important;
 }

@@ -5,7 +5,7 @@
 	]
 	<body> [
 		<div class="main"> [
-			<div class="one" style="display:flex;align-items:center;justify-content:center;text-align:center;"> [
+			<div class="one centered"> [
 				<div> [
 					<div> [Login completed.]
 					<div style="height:1rem;"> []

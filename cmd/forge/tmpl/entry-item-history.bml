@@ -10,6 +10,42 @@ pre {
 .property {
 	max-width: 60rem;
 }
+
+.historyMeta {
+	display: flex;
+	justify-content: space-between;
+	align-items: end;
+}
+
+.historyUser {
+	font-size: 0.9rem;
+	color: #222;
+}
+
+.historyTime {
+	font-size: 0.7rem;
+	color: #666;
+}
+
+.historyValue {
+	display: flex;
+}
+
+.property pre {
+	flex: 1;
+	border: solid 1px grey;
+	border-radius: 5px;
+	padding: 8px;
+	min-height: 1rem;
+	margin-top: 0.5rem;
+	margin-bottom: 0;
+	background-color: #FFFFFF;
+}
+
+.historyContext {
+	font-size: 0.6rem;
+	color: #AAA;
+}
 		```]
 	]
 	<body> [
@@ -25,18 +61,18 @@ pre {
 				<div> [
 				{{range $log := $.History}}
 					<div class="property"> [
-						<div style="display:flex;justify-content:space-between;align-items:end"> [
-							<div style="font-size:0.9rem;color:#222"> [{{$log.User}}]
-							<div style="font-size:0.7rem;color:#666"> [{{$log.When.Local.Format "2006/01/02 15:04:05"}}]
+						<div class="historyMeta"> [
+							<div class="historyUser"> [{{$log.User}}]
+							<div class="historyTime"> [{{$log.When.Local.Format "2006/01/02 15:04:05"}}]
 						]
-						<div style="display:flex"> [
+						<div class="historyValue"> [
 							{{$v := $log.Value}}
 							{{if eq $log.Type ""}}{{end}}
-							<pre style="flex:1;border:solid 1px grey;border-radius:5px;padding:8px;min-height:1rem;margin-top:0.5rem;margin-bottom:0;background-color:#FFFFFF;"> [{{$log.Value}}]
+							<pre> [{{$log.Value}}]
 						]
-						<div style="display:flex;justify-content:space-between;align-items:end"> [
+						<div class="historyMeta"> [
 							<div style="flex:1"> []
-							<div style="font-size:0.6rem;color:#AAA"> [{{$log.ContextID}}]
+							<div class="historyContext"> [{{$log.ContextID}}]
 						]
 					]
 					<div style="height:2rem"> []

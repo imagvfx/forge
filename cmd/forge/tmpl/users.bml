@@ -30,6 +30,11 @@
 	margin-bottom: 1.2rem;
 }
 
+#addUserForm input,
+.updateUserCalledForm input {
+	width: 7.5rem;
+}
+
 .user {
 	display: flex;
 	color: #444;
@@ -110,8 +115,8 @@
 					Users
 				]
 				<form id="addUserForm" class="onlyEditMode" onsubmit="return false" method="post" action="/api/add-user"> [
-					<input name="user" type="text" size="6" style="width:7.5rem" placeholder="user" value=""> []
-					<input name="called" type="text" size="6" style="width:7.5rem" placeholder="called" value=""> []
+					<input name="user" type="text" size="6" placeholder="user" value=""> []
+					<input name="called" type="text" size="6" placeholder="called" value=""> []
 					<button> [Add]
 				]
 				{{range $u := $.Users}}
@@ -119,8 +124,8 @@
 					<div> [<span class="userID"> [{{$u.Name}}]]
 					<div> [<span class="userCalled onlyViewMode"> [- {{$u.Called}}]]
 					<form class="updateUserCalledForm onlyEditMode" onsubmit="return false" method="post" action="/api/update-user-called"> [
-						<input name="user" type="hidden" size="6" style="width:7.5rem" placeholder="user" value="{{$u.Name}}"> []
-						<input name="called" type="text" size="6" style="width:7.5rem" placeholder="called" value="{{$u.Called}}"> []
+						<input name="user" type="hidden" size="6" placeholder="user" value="{{$u.Name}}"> []
+						<input name="called" type="text" size="6" placeholder="called" value="{{$u.Called}}"> []
 					]
 					{{if $.UserIsAdmin}}
 					<div class="disableButton button"> [Disable]
