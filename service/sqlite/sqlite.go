@@ -13,21 +13,14 @@ func Open(path string) (*sql.DB, error) {
 	if path == "" {
 		return nil, fmt.Errorf("db path required")
 	}
-	db, err := sql.Open("sqlite3", path)
+	dsn := path + "?_foreign_keys=on&_busy_timeout=1000&_journal_mode=WAL&_synchronous=NORMAL"
+	db, err := sql.Open("sqlite3", dsn)
 	if err != nil {
 		return nil, err
-	}
-	// Enable Write-Ahead Logging. See https://sqlite.org/wal.html
-	if _, err := db.Exec(`PRAGMA journal_mode = wal;`); err != nil {
-		return nil, fmt.Errorf("enable wal: %w", err)
 	}
 	// Enable strict mode.
 	if _, err := db.Exec(`PRAGMA strict = ON;`); err != nil {
 		return nil, fmt.Errorf("strict mode: %w", err)
-	}
-	// Enable foreign keys.
-	if _, err := db.Exec(`PRAGMA foreign_keys = ON;`); err != nil {
-		return nil, fmt.Errorf("foreign keys: %w", err)
 	}
 	return db, nil
 }
