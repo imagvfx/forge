@@ -168,7 +168,7 @@ window.onload = () => {
 			}
 			const showStatus = [];
 			for (const s of summary.querySelectorAll(".selected.statusCounter")) {
-				showStatus.push(s.dataset.status);
+				showStatus.push({ status: s.dataset.status, temp: s.dataset.temp || "" });
 			}
 			let hadSelectedEntries = false;
 			if (document.querySelector(".subEntry.selected")) {
@@ -189,7 +189,9 @@ window.onload = () => {
 					}
 					const dot = ent.querySelector(".statusDot");
 					const status = dot.dataset.value;
-					if (!showStatus.includes(status)) {
+					const temp = dot.dataset.temp || "";
+					const matched = showStatus.some((s) => s.status == status && s.temp == temp);
+					if (!matched) {
 						ent.classList.add("hidden");
 						ent.classList.remove("selected");
 						continue;

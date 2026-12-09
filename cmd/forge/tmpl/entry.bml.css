@@ -459,6 +459,18 @@
 {{end}}
 {{end}}
 
+.statusCounter[data-temp="1"] {
+	background-image: repeating-linear-gradient(
+		-45deg,
+		transparent 0 4px,
+		rgba(255, 255, 255, 0.3) 4px 5.5px
+	);
+}
+
+.statusCounter[data-temp="1"] > div {
+	opacity: 0.8;
+}
+
 .subEntryTags {
 	margin: 0.5rem 0;
 }

@@ -275,12 +275,22 @@
 						{{with $numStatus := index $.StatusSummary $entType}}
 						<div class="statusGroup" data-entry-type="{{$entType}}" style="flex:{{$nInType}};"> [
 							<div class="statusGroupChart"> [
-								{{with $n := index $numStatus ""}}
-								<div class="statusCounter statusColor bg" data-entry-type="{{$entType}}" data-status="" style="flex:{{$n}}" title="{{$n}} (none)"> [<div>[{{$n}}] <div class="hideOnSmallScreen">[(none)]]
+								{{with $c := index $numStatus ""}}
+								{{if $c.Temp}}
+								<div class="statusCounter statusColor bg" data-entry-type="{{$entType}}" data-status="" data-temp="1" style="flex:{{$c.Temp}}" title="{{$c.Temp}} (none) (temp)"> [<div>[{{$c.Temp}}] <div class="hideOnSmallScreen">[(none)]]
+								{{end}}
+								{{if $c.Normal}}
+								<div class="statusCounter statusColor bg" data-entry-type="{{$entType}}" data-status="" data-temp="" style="flex:{{$c.Normal}}" title="{{$c.Normal}} (none)"> [<div>[{{$c.Normal}}] <div class="hideOnSmallScreen">[(none)]]
+								{{end}}
 								{{end}}
 								{{range $s := index $.PossibleStatus $entType}}
-								{{with $n := index $numStatus $s.Name}}
-								<div class="statusCounter statusColor bg" data-entry-type="{{$entType}}" data-status="{{$s.Name}}" style="flex:{{$n}}" title="{{$n}} {{$s.Name}}"> [<div>[{{$n}}] <div class="hideOnSmallScreen">[{{$s.Name}}]]
+								{{with $c := index $numStatus $s.Name}}
+								{{if $c.Temp}}
+								<div class="statusCounter statusColor bg" data-entry-type="{{$entType}}" data-status="{{$s.Name}}" data-temp="1" style="flex:{{$c.Temp}}" title="{{$c.Temp}} {{$s.Name}} (temp)"> [<div>[{{$c.Temp}}] <div class="hideOnSmallScreen">[{{$s.Name}}]]
+								{{end}}
+								{{if $c.Normal}}
+								<div class="statusCounter statusColor bg" data-entry-type="{{$entType}}" data-status="{{$s.Name}}" data-temp="" style="flex:{{$c.Normal}}" title="{{$c.Normal}} {{$s.Name}}"> [<div>[{{$c.Normal}}] <div class="hideOnSmallScreen">[{{$s.Name}}]]
+								{{end}}
 								{{end}}
 								{{end}}
 							]
@@ -387,7 +397,8 @@
 									{{end}}
 									<div class="subEntryTop"> [
 										{{$s := index $ent.Property "status"}}
-										<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
+										{{$ts := index $ent.Property "temp_status"}}
+										<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
 										<a class="subEntryName" href="{{$ent.Path}}"> [{{subEntryName $ent.Name}}]
 										{{if recent $ent.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot forEntry"> []

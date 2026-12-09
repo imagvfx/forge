@@ -75,6 +75,48 @@ func (h *pageHandler) Handler(handleFunc func(ctx context.Context, w http.Respon
 	}
 }
 
+type statusCount struct {
+	Normal int
+	Temp   int
+}
+
+// buildStatusSummary counts normal and temporary statuses per entry type.
+func buildStatusSummary(subEntsByTypeByGroup map[string]map[string][]*forge.Entry) map[string]map[string]*statusCount {
+	summary := make(map[string]map[string]*statusCount)
+	for typ, byType := range subEntsByTypeByGroup {
+		num := make(map[string]*statusCount)
+		for _, byGroup := range byType {
+			for _, ent := range byGroup {
+				statVal := ""
+				stat := ent.Property["status"]
+				if stat != nil {
+					statVal = stat.Value
+				}
+				c := num[statVal]
+				if c == nil {
+					c = &statusCount{}
+					num[statVal] = c
+				}
+				if isTempStatus(ent) {
+					c.Temp += 1
+				} else {
+					c.Normal += 1
+				}
+			}
+		}
+		summary[typ] = num
+	}
+	return summary
+}
+
+func isTempStatus(ent *forge.Entry) bool {
+	prop := ent.Property["temp_status"]
+	if prop == nil {
+		return false
+	}
+	return strings.TrimSpace(prop.Value) != ""
+}
+
 func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	path := r.URL.Path
 	user := forge.UserNameFromContext(ctx)
@@ -412,20 +454,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			subEntsByTypeByGroup[ent.Type] = byGroup
 		}
 	}
-	statusSummary := make(map[string]map[string]int)
-	for typ, byType := range subEntsByTypeByGroup {
-		num := make(map[string]int)
-		for _, byGroup := range byType {
-			for _, ent := range byGroup {
-				if stat := ent.Property["status"]; stat != nil {
-					num[stat.Value] += 1
-				} else {
-					num[""] += 1
-				}
-			}
-		}
-		statusSummary[typ] = num
-	}
+	statusSummary := buildStatusSummary(subEntsByTypeByGroup)
 	searches := make([][][2]string, 0)
 	searchAt := []string{"/"}
 	if ent.Path != "/" {
@@ -918,7 +947,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		GroupByOverride          string
 		GroupByProp              string
 		SubEntriesByTypeByGroup  map[string]map[string][]*forge.Entry
-		StatusSummary            map[string]map[string]int
+		StatusSummary            map[string]map[string]*statusCount
 		EndStatus                map[string]map[string]bool
 		Searches                 [][][2]string // [at][][name, query]
 		SubEntryTags             map[string][]string
