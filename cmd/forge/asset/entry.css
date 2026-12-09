@@ -338,7 +338,7 @@
 	border: 1px solid #D72;
 }
 
-.subEntry .thumbnail {
+.entry .thumbnail {
 	width: 128px;
 	height: 72px;
 }
@@ -394,7 +394,7 @@
 	visibility: hidden !important;
 }
 
-.subEntryArea:not(.editMode) .thumbnailButton {
+.entryArea:not(.editMode) .thumbnailButton {
 	display: none;
 }
 
@@ -511,11 +511,11 @@
 	opacity: 0.8;
 }
 
-.subEntryTags {
+.entryTags {
 	margin: 0.5rem 0;
 }
 
-.subEntryFunctions {
+.entryFunctions {
 	font-size: 0.7rem;
 	display: flex;
 	margin: 0.5rem 0 1.5rem 0;
@@ -550,7 +550,7 @@
 	color: #00c;
 }
 
-.subEntryTypeBar {
+.entryTypeBar {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
@@ -560,11 +560,11 @@
 	margin-bottom: 1.5rem;
 }
 
-.subEntryTypeLabel {
+.entryTypeLabel {
 	font-size: 1.2rem;
 }
 
-.subEntryTypeBar > form > :is(input, select, button) {
+.entryTypeBar > form > :is(input, select, button) {
 	appearance: none;
 	box-sizing: border-box;
 	margin: 0;
@@ -575,50 +575,50 @@
 	border-radius: 2px;
 }
 
-.subEntryTypeBar > form > :is(button, input[type="checkbox"]) {
+.entryTypeBar > form > :is(button, input[type="checkbox"]) {
 	background-color: #E8E8E8;
 	cursor: pointer;
 }
 
-.subEntryTypeBar > form > select {
+.entryTypeBar > form > select {
 	background-color: var(--color-border);
 	cursor: pointer;
 }
 
-.subEntryTypeBar > .addSubEntryForm {
+.entryTypeBar > .addEntryForm {
 	display: flex;
 }
 
-.subEntryTypeBar > .addSubEntryForm > input[name="name"] {
+.entryTypeBar > .addEntryForm > input[name="name"] {
 	border-radius: 2px 0 0 2px;
 }
 
-.subEntryTypeBar > .addSubEntryForm > button {
+.entryTypeBar > .addEntryForm > button {
 	border-left: 0;
 	border-radius: 0 2px 2px 0;
 	width: 1.2rem;
 }
 
-.subEntryTypeBar > .filterSubEntryForm {
+.entryTypeBar > .filterEntryForm {
 	flex: 1;
 	display: flex;
 }
 
-.subEntryTypeBar > .filterSubEntryForm > input[name="entry_page_property_filter"] {
+.entryTypeBar > .filterEntryForm > input[name="entry_page_property_filter"] {
 	flex: 1;
 }
 
-.subEntryTypeBar > .sortSubEntryForm {
+.entryTypeBar > .sortEntryForm {
 	display: flex;
 	align-items: center;
 }
 
-.subEntryTypeBar > .sortSubEntryForm > select {
+.entryTypeBar > .sortEntryForm > select {
 	margin-right: 0.5rem;
 	width: 6rem;
 }
 
-.subEntryTypeBar > .sortSubEntryForm > button {
+.entryTypeBar > .sortEntryForm > button {
 	border-left: 0;
 	border-radius: 0 2px 2px 0;
 	width: 2.5rem;
@@ -672,13 +672,13 @@
 	padding: 2px 1px 1px 1px;
 }
 
-.subEntryArea.editMode .infoTitle:hover {
+.entryArea.editMode .infoTitle:hover {
 	background-color: var(--color-bg-muted);
 	outline: 1px solid #D0D0D0;
 	cursor: pointer;
 }
 
-.subEntryArea.editMode .infoTitle.active {
+.entryArea.editMode .infoTitle.active {
 	border: 1px solid var(--color-text-muted);
 	background-color: var(--color-bg-subtle);
 }
@@ -696,11 +696,11 @@
 	scrollbar-color: var(--color-border) transparent;
 }
 
-.subEntryArea .infoValue {
+.entryArea .infoValue {
 	max-height: 10rem;
 }
 
-.subEntryArea.expandProperty .infoValue {
+.entryArea.expandProperty .infoValue {
 	max-height: none;
 }
 
@@ -716,36 +716,36 @@
 	padding-bottom: 0.3rem;
 }
 
-.subEntryArea {
+.entryArea {
 	flex: 1;
 	background-color: var(--color-bg-subtle);
 	padding: 1.5rem 1.2rem;
 	padding-bottom: 16rem;
 }
 
-.subEntryListContainer.hidden {
+.entryListContainer.hidden {
 	display: none;
 }
 
-.subEntryListExpander {
+.entryListExpander {
 	width: 10px;
 	padding: 2px;
 	margin-right: 0.5rem;
 }
 
-.subEntryListExpander:hover {
+.entryListExpander:hover {
 	filter: invert(50%) sepia(100%) hue-rotate(180deg) saturate(3);
 }
 
-.subEntryListContainer[data-hide="1"] .subEntryListExpander {
+.entryListContainer[data-hide="1"] .entryListExpander {
 	rotate: -90deg;
 }
 
-.subEntryListContainer[data-hide=""] .subEntryListExpander {
+.entryListContainer[data-hide=""] .entryListExpander {
 	rotate: 0deg;
 }
 
-.subEntryGroup {
+.entryGroup {
 	position: sticky;
 	top: 2rem;
 	border-bottom: 1px dashed var(--color-border);
@@ -762,7 +762,7 @@
 	margin-right: 0.3rem;
 }
 
-.subEntryList {
+.entryList {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
 	margin: 1rem 0 1.5rem 0;
@@ -773,15 +773,15 @@
 	overflow: hidden;
 }
 
-.subEntryListContainer[data-hide="1"] .subEntryList {
+.entryListContainer[data-hide="1"] .entryList {
 	display: none;
 }
 
-.subEntryArea.editMode .subEntryList {
+.entryArea.editMode .entryList {
 	border: 1px solid #D0D0D0;
 }
 
-.subEntryListOptions {
+.entryListOptions {
 	position: sticky;
 	top: 0;
 	height: 1.6rem;
@@ -796,12 +796,12 @@
 	z-index: 1;
 }
 
-.subEntryListSeparator {
+.entryListSeparator {
 	border-right: 1px solid var(--color-border);
 	margin: 0 0.2rem;
 }
 
-.subEntryListOption {
+.entryListOption {
 	width: 1.6rem;
 	border: 1px solid #E4E4E4;
 	border-radius: 3px;
@@ -816,70 +816,70 @@
 	background-position-y: center;
 }
 
-.subEntryListOption:not([data-disabled="1"]):hover {
+.entryListOption:not([data-disabled="1"]):hover {
 	border: 1px solid #E4E4E4;
 	background-color: white;
 	cursor: pointer;
 }
 
-.subEntryListOption[data-disabled="1"] {
+.entryListOption[data-disabled="1"] {
 	opacity: 0.3;
 }
 
-.subEntryListOption.viewOption img {
+.entryListOption.viewOption img {
 	width: 0.8rem;
 }
 
-.subEntryListOption.viewOption:not([data-value=""]) .normalViewOption {
+.entryListOption.viewOption:not([data-value=""]) .normalViewOption {
 	display: none;
 }
 
-.subEntryListOption.viewOption:not([data-value="thumbnail"]) .thumbnailViewOption {
+.entryListOption.viewOption:not([data-value="thumbnail"]) .thumbnailViewOption {
 	display: none;
 }
 
-.subEntryListOption.editModeOption {
+.entryListOption.editModeOption {
 	background-image: url("/asset/edit-mode.svg");
 	background-size: 0.85rem;
 }
 
-.subEntryArea.editMode .subEntryListOption.editModeOption {
+.entryArea.editMode .entryListOption.editModeOption {
 	background-color: #eefaff;
 	border: 1px solid var(--color-highlight);
 }
 
-.subEntryListOption.expandPropertyOption {
+.entryListOption.expandPropertyOption {
 	background-image: url("/asset/shrink-property.svg");
 	background-size: 0.9rem;
 }
 
-.subEntryListOption.expandPropertyOption[data-expand="true"] {
+.entryListOption.expandPropertyOption[data-expand="true"] {
 	background-image: url("/asset/expand-property.svg");
 }
 
-.subEntryArea:not(.editMode) .subEntryListOption.deleteEntryOption {
+.entryArea:not(.editMode) .entryListOption.deleteEntryOption {
 	display: none;
 }
 
-.subEntryListOption.deleteEntryOption {
+.entryListOption.deleteEntryOption {
 	background-image: url("/asset/delete-entry-d.svg");
 	background-size: 0.80rem;
 }
 
-.subEntryListOption.deleteEntryOption:hover {
+.entryListOption.deleteEntryOption:hover {
 	background-image: url("/asset/delete-entry.svg");
 }
 
 
-.subEntryListOption.groupByOption {
+.entryListOption.groupByOption {
 	width: auto;
 }
 
-.subEntryArea.editMode .subEntryListOption.groupByOption {
+.entryArea.editMode .entryListOption.groupByOption {
 	display: none;
 }
 
-.subEntry {
+.entry {
 	display: flex;
 	flex-direction: column;
 	justify-content: start;
@@ -889,43 +889,43 @@
 	outline: 1px solid var(--color-border);
 }
 
-.subEntry.highlight {
+.entry.highlight {
 	background-color: #EEFAFF;
 }
 
-.subEntry.hidden {
+.entry.hidden {
 	display: none;
 }
 
-.subEntry.expanded {
+.entry.expanded {
 	grid-column: 1 / -1;
 }
 
-.subEntryArea.editMode .subEntry {
+.entryArea.editMode .entry {
 	outline: 1px solid #D0D0D0;
 	background-color: var(--color-border-light);
 }
 
-.subEntryArea.editMode .subEntry.lastClicked.selected {
+.entryArea.editMode .entry.lastClicked.selected {
 	box-shadow: inset 1px 0 var(--color-highlight);
 }
 
-.subEntryArea.editMode .subEntry.lastClicked:not(.selected) {
+.entryArea.editMode .entry.lastClicked:not(.selected) {
 	box-shadow: inset 1px 0 #D0D0D0;
 }
 
-.subEntryArea.editMode .subEntry.selected {
+.entryArea.editMode .entry.selected {
 	outline: 1px solid var(--color-highlight);
 	background-color: #EEFAFF;
 }
 
-.subEntryTop {
+.entryTop {
 	display: flex;
 	align-items: baseline;
 }
 
 
-.subEntryName {
+.entryName {
 	font-weight:bold;
 	overflow-wrap:anywhere;
 	padding-left: 2px;
@@ -934,11 +934,11 @@
 	margin-left: 0.3rem;
 }
 
-.subEntryName:hover {
+.entryName:hover {
 	text-decoration: underline;
 }
 
-.subEntryBottom {
+.entryBottom {
 	flex: 1;
 	gap: 1.2rem;
 	display: flex;
@@ -948,7 +948,7 @@
 	color: black;
 }
 
-.subEntryBottomLeft {
+.entryBottomLeft {
 	flex: 0;
 	display: flex;
 	flex-direction: column;
@@ -968,11 +968,11 @@
 	filter: invert(70%) sepia(100%) hue-rotate(180deg) saturate(2.5);
 }
 
-.subEntry:not(:hover) .thumbnailViewExpander {
+.entry:not(:hover) .thumbnailViewExpander {
 	visibility: hidden;
 }
 
-.subEntryProperties {
+.entryProperties {
 	flex:1;
 	display:grid;
 	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -981,15 +981,15 @@
 	gap:1rem;
 }
 
-.subEntry:not(.expanded) .subEntryProperties {
+.entry:not(.expanded) .entryProperties {
 	display: none;
 }
 
-.subEntryInfo {
+.entryInfo {
 	border-radius: 3px;
 }
 
-.subEntryInfoTop {
+.entryInfoTop {
 	display: flex;
 	font-size: 0.75rem;
 	justify-content: space-between;
@@ -1005,7 +1005,7 @@
 	border: 1px solid #FFF0;
 	font-size: 0.65rem;
 	/* Due to the font-size difference, I had to manually match it's height to
-	   .subEntryInfo.infoTitle with padding. */
+	   .entryInfo.infoTitle with padding. */
 	padding: 0.15rem 0.2rem 0rem 0.2rem;
 	cursor: pointer;
 }
@@ -1134,7 +1134,7 @@
 	color: white;
 }
 
-.subEntry .archivedLabel {
+.entry .archivedLabel {
 	font-size: 0.6rem;
 }
 
@@ -1158,7 +1158,7 @@
 	cursor: pointer;
 }
 
-.subEntryArea:not(.editMode) .statusDot {
+.entryArea:not(.editMode) .statusDot {
 	cursor: default;
 }
 
@@ -1188,7 +1188,7 @@
 	border: 1px solid #f84;
 }
 
-.subEntryArea:not(.editMode) .summaryDot {
+.entryArea:not(.editMode) .summaryDot {
    cursor: pointer;
 }
 
@@ -1253,7 +1253,7 @@
 	content: "L";
 }
 
-.subEntryArea:not(.editMode) .grandSubAdderLoader {
+.entryArea:not(.editMode) .grandSubAdderLoader {
 	visibility: hidden;
 }
 
@@ -1569,7 +1569,7 @@
 	color: #244;
 }
 
-.subEntryArea:not(.editMode) .reviewerLabel:hover {
+.entryArea:not(.editMode) .reviewerLabel:hover {
 	cursor: pointer;
 	text-decoration: underline;
 }
@@ -1585,11 +1585,11 @@
 	margin: 2px 0;
 }
 
-.subEntryArea:not(.editMode) .dueLabel {
+.entryArea:not(.editMode) .dueLabel {
 	cursor: pointer;
 }
 
-.subEntryArea:not(.editMode) .dueLabel:hover {
+.entryArea:not(.editMode) .dueLabel:hover {
 	text-decoration: underline;
 }
 
@@ -1601,11 +1601,11 @@
 	visibility: hidden;
 }
 
-.subEntryArea.editMode .assigneeInput:focus {
+.entryArea.editMode .assigneeInput:focus {
 	background-color: #FFFFFF;
 }
 
-.subEntryArea:not(.editMode) .assigneeInput:focus {
+.entryArea:not(.editMode) .assigneeInput:focus {
 	outline: none;
 }
 

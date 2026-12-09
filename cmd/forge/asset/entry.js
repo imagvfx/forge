@@ -8,7 +8,7 @@ window.onload = () => {
 	document.onclick = (event) => {
 		const startedInPropertyPopup = mousedownInPropertyPopup;
 		mousedownInPropertyPopup = false;
-		const inEditMode = document.querySelector(".subEntryArea").classList.contains("editMode");
+		const inEditMode = document.querySelector(".entryArea").classList.contains("editMode");
 		if (event.target.closest("dialog")) {
 			return;
 		}
@@ -171,13 +171,13 @@ window.onload = () => {
 				showStatus.push({ status: s.dataset.status, temp: s.dataset.temp || "" });
 			}
 			let hadSelectedEntries = false;
-			if (document.querySelector(".subEntry.selected")) {
+			if (document.querySelector(".entry.selected")) {
 				hadSelectedEntries = true;
 			}
-			const forTypes = document.querySelectorAll(".subEntryListForType");
+			const forTypes = document.querySelectorAll(".entryListForType");
 			for (const forType of forTypes) {
 				const typ = forType.dataset.entryType;
-				for (const ent of forType.querySelectorAll(".subEntry")) {
+				for (const ent of forType.querySelectorAll(".entry")) {
 					if (!summary.classList.contains("activated")) {
 						ent.classList.remove("hidden");
 						continue;
@@ -200,15 +200,15 @@ window.onload = () => {
 				}
 				// also handle containers when user set 'group by' option.
 				let nTotal = 0;
-				for (const cnt of forType.querySelectorAll(".subEntryListContainer")) {
+				for (const cnt of forType.querySelectorAll(".entryListContainer")) {
 					let n = 0;
-					for (const ent of cnt.querySelectorAll(".subEntry")) {
+					for (const ent of cnt.querySelectorAll(".entry")) {
 						if (!ent.classList.contains("hidden")) {
 							n++;
 							nTotal++;
 						}
 					}
-					const count = cnt.querySelector(".subEntryListFromCount");
+					const count = cnt.querySelector(".entryListFromCount");
 					if (count) {
 						count.textContent = `(${String(n)})`;
 					}
@@ -218,8 +218,8 @@ window.onload = () => {
 						cnt.classList.remove("hidden");
 					}
 				}
-				const bar = forType.querySelector(".subEntryTypeBar");
-				const typeCount = bar.querySelector(".subEntryTypeCount");
+				const bar = forType.querySelector(".entryTypeBar");
+				const typeCount = bar.querySelector(".entryTypeCount");
 				if (typeCount) {
 					typeCount.textContent = `(${String(nTotal)})`;
 				}
@@ -234,23 +234,23 @@ window.onload = () => {
 			}
 			return;
 		}
-		const options = event.target.closest(".subEntryListOptions");
+		const options = event.target.closest(".entryListOptions");
 		if (options) {
-			let opt = event.target.closest(".subEntryListOption.viewOption");
+			let opt = event.target.closest(".entryListOption.viewOption");
 			if (opt) {
 				if (opt.dataset.value != "thumbnail") {
 					opt.dataset.value = "thumbnail";
 				} else {
 					opt.dataset.value = "";
 				}
-				for (const ent of document.querySelectorAll(".subEntry")) {
+				for (const ent of document.querySelectorAll(".entry")) {
 					if (opt.dataset.value == "thumbnail") {
 						ent.classList.remove("expanded");
 					} else {
 						ent.classList.add("expanded");
 					}
 				}
-				const area = event.target.closest(".subEntryArea");
+				const area = event.target.closest(".entryArea");
 				area.dataset.view = opt.dataset.value;
 				const data = new FormData();
 				data.append("update_search_view", "1");
@@ -263,9 +263,9 @@ window.onload = () => {
 				});
 				return;
 			}
-			opt = event.target.closest(".subEntryListOption.editModeOption");
+			opt = event.target.closest(".entryListOption.editModeOption");
 			if (opt) {
-				const subEntArea = document.querySelector(".subEntryArea");
+				const subEntArea = document.querySelector(".entryArea");
 				if (subEntArea.classList.contains("editMode")) {
 					subEntArea.classList.remove("editMode");
 					removeClass(subEntArea, "lastClicked");
@@ -278,9 +278,9 @@ window.onload = () => {
 				}
 				return;
 			}
-			opt = event.target.closest(".subEntryListOption.expandPropertyOption");
+			opt = event.target.closest(".entryListOption.expandPropertyOption");
 			if (opt) {
-				const subEntArea = document.querySelector(".subEntryArea");
+				const subEntArea = document.querySelector(".entryArea");
 				if (opt.dataset.expand == "true") {
 					subEntArea.classList.remove("expandProperty");
 					opt.dataset.expand = "false";
@@ -299,7 +299,7 @@ window.onload = () => {
 				});
 				return;
 			}
-			opt = event.target.closest(".subEntryListOption.deleteEntryOption");
+			opt = event.target.closest(".entryListOption.deleteEntryOption");
 			if (opt) {
 				const selEnts = selectedEntries();
 				if (selEnts.length == 0) {
@@ -335,7 +335,7 @@ window.onload = () => {
 		}
 		let expander = event.target.closest(".thumbnailViewExpander");
 		if (expander) {
-			const thisEnt = expander.closest(".subEntry");
+			const thisEnt = expander.closest(".entry");
 			const expand = !thisEnt.classList.contains("expanded");
 			let selEnts = selectedEntries();
 			if (selEnts.length != 0) {
@@ -356,13 +356,13 @@ window.onload = () => {
 			}
 			return;
 		}
-		expander = event.target.classList.contains("subEntryListExpander");
+		expander = event.target.classList.contains("entryListExpander");
 		if (expander) {
-			const cont = event.target.closest(".subEntryListContainer");
+			const cont = event.target.closest(".entryListContainer");
 			let conts = [cont]
 			if (event.shiftKey) {
-				const area = event.target.closest(".subEntryArea");
-				conts = area.querySelectorAll(".subEntryListContainer");
+				const area = event.target.closest(".entryArea");
+				conts = area.querySelectorAll(".entryListContainer");
 			}
 			const hide = cont.dataset.hide;
 			for (const c of conts) {
@@ -381,7 +381,7 @@ window.onload = () => {
 				if (handle.classList.contains("statusSelector")) {
 					const sel = handle;
 					const thisEnt = sel.closest(".dirEntry, .entry");
-					if (thisEnt.classList.contains("subEntry")) {
+					if (thisEnt.classList.contains("entry")) {
 						const editMode = subEntArea.classList.contains("editMode");
 						if (!editMode) {
 							return;
@@ -484,7 +484,7 @@ window.onload = () => {
 		const dueLabel = event.target.closest(".dueLabel");
 		if (dueLabel != null && !(event.altKey || event.metaKey) && !inEditMode) {
 			const due = dueLabel.dataset.due;
-			let ent = dueLabel.closest(".subEntry");
+			let ent = dueLabel.closest(".entry");
 			const gs = dueLabel.closest(".grandSub");
 			if (gs) {
 				ent = gs.querySelector(".grandSubEntry");
@@ -512,7 +512,7 @@ window.onload = () => {
 			if (grandSubAdding != null) {
 				grandSubAdding.classList.remove("adding");
 			}
-			const subEnt = event.target.closest(".subEntry");
+			const subEnt = event.target.closest(".entry");
 			if (selectedEntries().length != 0 && !subEnt.classList.contains("selected")) {
 				subEnt.classList.add("selected");
 				printSelectionStatus();
@@ -532,7 +532,7 @@ window.onload = () => {
 		if (hide) {
 			return;
 		}
-		if (event.target.closest("#searchInput, #downloadAsExcelButton, .subEntry, #footer") == null) {
+		if (event.target.closest("#searchInput, #downloadAsExcelButton, .entry, #footer") == null) {
 			if (stepOutEditMode(false)) {
 				return;
 			}
@@ -594,25 +594,25 @@ window.onload = () => {
 			}
 			if (ctrlPressed && event.code == "KeyA") {
 				event.preventDefault();
-				let selEnt = document.querySelector(".subEntry.selected");
+				let selEnt = document.querySelector(".entry.selected");
 				if (!selEnt) {
-					const entTypes = document.querySelectorAll(".subEntryListForType");
+					const entTypes = document.querySelectorAll(".entryListForType");
 					if (entTypes.length > 1) {
 						printErrorStatus("please select at least one entry to determine entry type");
 						return;
 					}
-					const first = document.querySelector(".subEntry:not(.hidden)");
+					const first = document.querySelector(".entry:not(.hidden)");
 					if (!first) {
 						return;
 					}
 					selEnt = first;
 				}
-				const typeList = selEnt.closest(".subEntryListForType");
-				for (const group of typeList.querySelectorAll(".subEntryListContainer")) {
+				const typeList = selEnt.closest(".entryListForType");
+				for (const group of typeList.querySelectorAll(".entryListContainer")) {
 					if (group.dataset.hide) {
 						continue;
 					}
-					const ents = group.querySelectorAll(".subEntry:not(.hidden)");
+					const ents = group.querySelectorAll(".entry:not(.hidden)");
 					for (const ent of ents) {
 						ent.classList.add("selected");
 					}
@@ -624,16 +624,16 @@ window.onload = () => {
 			}
 			if (ctrlPressed && event.code == "KeyI") {
 				event.preventDefault();
-				let selEnt = document.querySelector(".subEntry.selected");
+				let selEnt = document.querySelector(".entry.selected");
 				if (!selEnt) {
-					const first = document.querySelector(".subEntry:not(.hidden)");
+					const first = document.querySelector(".entry:not(.hidden)");
 					if (!first) {
 						return;
 					}
 					selEnt = first;
 				}
 				const typ = selEnt.dataset.entryType;
-				const typeEnts = document.querySelectorAll(`.subEntry:not(.hidden)[data-entry-type="${typ}"]`);
+				const typeEnts = document.querySelectorAll(`.entry:not(.hidden)[data-entry-type="${typ}"]`);
 				for (const ent of typeEnts) {
 					if (ent.classList.contains("selected")) {
 						ent.classList.remove("selected");
@@ -643,7 +643,7 @@ window.onload = () => {
 				}
 				removeClass(subEntArea, "lastClicked");
 				removeClass(subEntArea, "temporary");
-				const firstSel = document.querySelector(".subEntry.selected");
+				const firstSel = document.querySelector(".entry.selected");
 				if (firstSel) {
 					firstSel.classList.add("lastClicked");
 				}
@@ -676,7 +676,7 @@ window.onload = () => {
 				copyable = copyables[copyables.length-1];
 			}
 			if (!copyable) {
-				const selected = document.querySelector(".subEntry.selected");
+				const selected = document.querySelector(".entry.selected");
 				if (!selected) {
 					return;
 				}
@@ -695,7 +695,7 @@ window.onload = () => {
 				return;
 			}
 
-			const subEnt = copyable.closest(".subEntry");
+			const subEnt = copyable.closest(".entry");
 			if (!subEnt || !copyable.dataset.copyKey) {
 				const copyKey = copyable.dataset.copyKey || "data";
 				writeCopiedText(copyable.dataset.entryPath, copyKey, null, copyable);
@@ -704,7 +704,7 @@ window.onload = () => {
 
 			let selEnts = selectedEntries();
 			if (selEnts.length == 0) {
-				selEnts = document.querySelectorAll(".subEntry:hover");
+				selEnts = document.querySelectorAll(".entry:hover");
 			}
 			// multiple entries selected
 			const copyKey = copyable.dataset.copyKey;
@@ -780,7 +780,7 @@ window.onload = () => {
 			});
 			return;
 		}
-		const opt = event.target.closest(".subEntryListOption.groupByOption");
+		const opt = event.target.closest(".entryListOption.groupByOption");
 		if (opt) {
 			const data = new FormData();
 			data.append("update_entry_group_by", "1");
@@ -940,11 +940,11 @@ window.onload = () => {
 	if (downloadAsExcelButton != null) {
 		downloadAsExcelButton.onclick = () => {
 			let editMode = false;
-			const subEntArea = document.querySelector(".subEntryArea");
+			const subEntArea = document.querySelector(".entryArea");
 			if (subEntArea.classList.contains("editMode")) {
 				editMode = true;
 			}
-			const ents = document.querySelectorAll(".subEntry");
+			const ents = document.querySelectorAll(".entry");
 			if (ents.length == 0) {
 				printErrorStatus("no sub-entry exists");
 				return;
@@ -1099,7 +1099,7 @@ window.onload = () => {
 			},
 		);
 	}
-	const subEntArea = document.querySelector(".subEntryArea");
+	const subEntArea = document.querySelector(".entryArea");
 	for (const dot of document.getElementsByClassName("summaryDot")) {
 		dot.onclick = (event) => {
 			// go to the entry the dot is indicating.
@@ -1116,7 +1116,7 @@ window.onload = () => {
 	}
 	let alreadyHandled = false;
 	let mousedownId = 0;
-	const subEntries = document.getElementsByClassName("subEntry");
+	const subEntries = document.getElementsByClassName("entry");
 	for (const ent of subEntries) {
 		ent.onmousedown = (event) => {
 			if (event.button != 0) {
@@ -1208,7 +1208,7 @@ window.onload = () => {
 			}
 			if (!alreadyHandled && subEntArea.classList.contains("editMode")) {
 				// check new entry is same type with current selected entry, otherwise it cannot be expanded.
-				const selEnt = document.querySelector(".subEntry.selected");
+				const selEnt = document.querySelector(".entry.selected");
 				if ((selEnt != null) && (ent.dataset.entryType != selEnt.dataset.entryType)) {
 					printErrorStatus("entry type is different from selected entries");
 					return;
@@ -1241,7 +1241,7 @@ window.onload = () => {
 						}
 					}
 					const range = [];
-					const subEnts = document.getElementsByClassName("subEntry");
+					const subEnts = document.getElementsByClassName("entry");
 					for (let i = 0; i < subEnts.length; i++) {
 						const e = subEnts[i];
 						if (e == ent || e == lastClicked) {
@@ -1372,7 +1372,7 @@ window.onload = () => {
 			}
 		}
 		autoComplete(input, AllUserLabels, AllUserNames, (value) => {
-			const thisEnt = input.closest(".subEntry");
+			const thisEnt = input.closest(".entry");
 			let selectedEnts = selectedEntries();
 			if (selectedEnts.length != 0) {
 				if (!selectedEnts.includes(thisEnt)) {
@@ -1413,7 +1413,7 @@ window.onload = () => {
 		input.onkeydown = (event) => {
 			if (event.key == "Enter") {
 				event.preventDefault();
-				const thisEnt = event.target.closest(".subEntry");
+				const thisEnt = event.target.closest(".entry");
 				const sub = input.textContent;
 				if (sub.includes(" ")) {
 					printErrorStatus(`cannot create entry with name that has space: ${sub}`);
@@ -1485,7 +1485,7 @@ window.onload = () => {
 							}
 							// temporary border for letting user notice new gsub entries. (until reload page)
 							gsub.classList.add("newGrandSub");
-							const subEnt = document.querySelector(`.subEntry[data-entry-path="${parent}"]`);
+							const subEnt = document.querySelector(`.entry[data-entry-path="${parent}"]`);
 							if (!subEnt) {
 								// this could happen when user created non-direct child. eg. fx/main
 								// TODO: handle this gracefully
@@ -1580,7 +1580,7 @@ window.onload = () => {
 			currentContextMenuLoader = loader;
 		}
 	}
-	const addSubEntForms = document.querySelectorAll(".addSubEntryForm");
+	const addSubEntForms = document.querySelectorAll(".addEntryForm");
 	for (const form of addSubEntForms) {
 		form.onsubmit = () => {
 			const value = form.name.value.trim();
@@ -1648,8 +1648,8 @@ window.onload = () => {
 		const called = CalledByName[conv.dataset.user]
 		conv.textContent = called;
 	}
-	const subEntryInfoTops = document.querySelectorAll(".subEntryInfoTop");
-	for (const top of subEntryInfoTops) {
+	const entryInfoTops = document.querySelectorAll(".entryInfoTop");
+	for (const top of entryInfoTops) {
 		top.onmouseenter = () => {
 			top.appendChild(document.getElementById("infoHistoryLink"));
 		}
@@ -1825,7 +1825,7 @@ function copyFromPropertyPicker(copyable) {
 function copyFromInfo(info, copyable) {
 	const ctg = info.dataset.category;
 	const prop = info.dataset.name;
-	const subEnt = info.closest(".subEntry");
+	const subEnt = info.closest(".entry");
 	if (!subEnt) {
 		const data = new FormData();
 		data.append("path", info.dataset.entryPath);
@@ -2464,8 +2464,8 @@ function refreshInfoValue(path, ctg, name, p) {
 	const day = 24 * 60 * 60 * 1000;
 	if (delta <= day) {
 		const infoTitle = infoElem.querySelector(".infoTitle");
-		const subEntryTop = infoElem.closest(".dirEntry, .entry").querySelector(".subEntryTop");
-		for (const dotParent of [infoTitle, subEntryTop]) {
+		const entryTop = infoElem.closest(".dirEntry, .entry").querySelector(".entryTop");
+		for (const dotParent of [infoTitle, entryTop]) {
 			let d = dotParent.querySelector(".recentlyUpdatedDot");
 			if (!d) {
 				d = document.createElement("div");
@@ -3028,7 +3028,7 @@ function cancelGrandSubAdding() {
 }
 
 function stepOutEditMode(blurActive) {
-	const subEntArea = document.querySelector(".subEntryArea");
+	const subEntArea = document.querySelector(".entryArea");
 	if (!subEntArea.classList.contains("editMode")) {
 		return false;
 	}
@@ -3058,5 +3058,5 @@ function stepOutEditMode(blurActive) {
 }
 
 function selectedEntries() {
-	return Array.from(document.querySelectorAll(".subEntry.selected"));
+	return Array.from(document.querySelectorAll(".entry.selected"));
 }

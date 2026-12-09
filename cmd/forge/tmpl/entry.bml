@@ -248,21 +248,21 @@
 					]
 				]
 				{{end}}
-				<div class="subEntryArea {{if $.UserSetting.EntryPageExpandProperty}}expandProperty{{end}}" data-view="{{$.UserSetting.SearchView}}" data-group-by=""> [
-					<div class="subEntryListOptions"> [
-						<div class="subEntryListOption editModeOption" title="turn on/off edit-mode" data-value=""> []
-						<div class="subEntryListSeparator"> []
-						<div class="subEntryListOption viewOption" title="normal/thumbnail view" data-value="{{$.UserSetting.SearchView}}"> [
+				<div class="entryArea {{if $.UserSetting.EntryPageExpandProperty}}expandProperty{{end}}" data-view="{{$.UserSetting.SearchView}}" data-group-by=""> [
+					<div class="entryListOptions"> [
+						<div class="entryListOption editModeOption" title="turn on/off edit-mode" data-value=""> []
+						<div class="entryListSeparator"> []
+						<div class="entryListOption viewOption" title="normal/thumbnail view" data-value="{{$.UserSetting.SearchView}}"> [
 							<img class="normalViewOption" src="/asset/normal-view.svg"> []
 							<img class="thumbnailViewOption" src="/asset/thumbnail-view.svg"> []
 						]
-						<div class="subEntryListOption expandPropertyOption" title="expand/shrink property" data-expand="{{$.UserSetting.EntryPageExpandProperty}}"> []
+						<div class="entryListOption expandPropertyOption" title="expand/shrink property" data-expand="{{$.UserSetting.EntryPageExpandProperty}}"> []
 						<div class="flexSpacer"> []
-						<select class="subEntryListOption groupByOption" {{with or (not $.ResultsFromSearch) $.GroupByOverride}}data-disabled="1" disabled{{end}}> [
+						<select class="entryListOption groupByOption" {{with or (not $.ResultsFromSearch) $.GroupByOverride}}data-disabled="1" disabled{{end}}> [
 							<option value="" {{if eq $.UserSetting.EntryGroupBy ""}}selected{{end}}> [(group by)]
 							<option value="parent" {{if eq $.UserSetting.EntryGroupBy "parent"}}selected{{end}}> [parent]
 						]
-						<div class="subEntryListOption deleteEntryOption" title="delete selected entries"> []
+						<div class="entryListOption deleteEntryOption" title="delete selected entries"> []
 					]
 					<div class="statusSummary" data-selected="" data-selected-entry-type="" data-selected-status=""> [
 						{{$nTotal := 0}}
@@ -301,7 +301,7 @@
 						{{end}}
 						{{end}}
 					]
-					<div class="subEntryTags"> [
+					<div class="entryTags"> [
 						{{range $t, $vals := $.SubEntryTags}}
 						{{if $vals}}
 						<div style="display:flex;flex-wrap:wrap;justify-content:end;"> [
@@ -313,7 +313,7 @@
 						{{end}}
 						{{end}}
 					]
-					<div class="subEntryFunctions"> [
+					<div class="entryFunctions"> [
 						<div class="flexSpacer"> []
 						<form id="addExcelForm" action="/api/bulk-update" method="post" enctype="multipart/form-data" onSubmit="return submitAPI(this);"> [
 							<input name="path" type="hidden" value="{{$.Entry.Path}}"> []
@@ -330,29 +330,29 @@
 					]
 					{{$i := 0}}
 					{{range $entType, $entsByGroup := $.SubEntriesByTypeByGroup}}
-					<div class="subEntryListForType" data-entry-type="{{$entType}}"> [
-						<div class="subEntryTypeBar"> [
+					<div class="entryListForType" data-entry-type="{{$entType}}"> [
+						<div class="entryTypeBar"> [
 							{{$nInType := 0}}
 							{{range $ents := $entsByGroup}}
 							{{$nInType = add $nInType (len $ents)}}
 							{{end}}
-							<div class="subEntryTypeLabel"> [
+							<div class="entryTypeLabel"> [
 								<b> [{{$entType}}]
-								<b class="subEntryTypeCount"> [({{$nInType}})]
+								<b class="entryTypeCount"> [({{$nInType}})]
 							]
-							<!-- Add SubEntry -->
-							<form class="addSubEntryForm" data-parent="{{$.Entry.Path}}" data-type="{{$entType}}" action="/api/add-entry" method="POST" onSubmit="return submitAPI(this);"> [
+							<!-- Add Entry -->
+							<form class="addEntryForm" data-parent="{{$.Entry.Path}}" data-type="{{$entType}}" action="/api/add-entry" method="POST" onSubmit="return submitAPI(this);"> [
 								<input name="name" placeholder="name" {{if $.ResultsFromSearch}}disabled{{end}}> []
 								<button {{if $.ResultsFromSearch}}disabled{{end}}> [+]
 							]
 							<!-- Property Filter -->
-							<form class="filterSubEntryForm" action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
+							<form class="filterEntryForm" action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
 								<input name="entry_page_entry_type" type="hidden" value="{{$entType}}"> []
 								<input name="entry_page_property_filter" type="text" value="{{index $.UserSetting.EntryPagePropertyFilter $entType}}" placeholder="filter"> []
 								<input name="update_filter" type="hidden" value="1"> []
 							]
 							<!-- Sort -->
-							<form class="sortSubEntryForm" action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
+							<form class="sortEntryForm" action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
 								<input name="entry_page_entry_type" type="hidden" value="{{$entType}}"> []
 								{{$sortProp := index $.UserSetting.EntryPageSortProperty $entType}}
 								{{$prop := sortProperty $sortProp}}
@@ -373,32 +373,32 @@
 						]
 						{{range $group, $subEntries := $entsByGroup}}
 						{{if $subEntries}}
-						<div class="subEntryListContainer" {{with and $.ResultsFromSearch $.GroupByProp}}data-hide="1"{{end}}> [
+						<div class="entryListContainer" {{with and $.ResultsFromSearch $.GroupByProp}}data-hide="1"{{end}}> [
 							{{if and $.ResultsFromSearch $.GroupByProp}}
-							<div class="subEntryGroup"> [
-								<img class="subEntryListExpander" src="/asset/down-arrow.svg" title="shift+click to collapse/expand all"> []
+							<div class="entryGroup"> [
+								<img class="entryListExpander" src="/asset/down-arrow.svg" title="shift+click to collapse/expand all"> []
 								<div class="groupByLabel"> [{{$.GroupByProp}}: {{$group}}]
-								<div class="subEntryGroupCount"> [({{len $subEntries}})]
+								<div class="entryGroupCount"> [({{len $subEntries}})]
 							]
 							{{end}}
-							<!-- Sub Entries -->
-							<div class="subEntryList"> [
+							<!-- Entries -->
+							<div class="entryList"> [
 								{{$propFilters := index $.PropertyFilters $entType}}
 								{{range $k, $ent := $subEntries}}
 								{{$possibleSubTypes := ""}}
 								{{with $t := index $ent.Property ".sub_entry_types"}}
 								{{$possibleSubTypes = trim $t.Value}}
 								{{end}}
-								<div class="subEntry entry copyable {{if eq $.UserSetting.SearchView ""}}expanded{{end}}" data-copy-key="path" data-entry-path="{{$ent.Path}}" data-entry-type="{{$ent.Type}}" data-possible-sub-types={{$possibleSubTypes}}> [
+								<div class="entry copyable {{if eq $.UserSetting.SearchView ""}}expanded{{end}}" data-copy-key="path" data-entry-path="{{$ent.Path}}" data-entry-type="{{$ent.Type}}" data-possible-sub-types={{$possibleSubTypes}}> [
 									{{if and $.ResultsFromSearch (ne $.UserSetting.EntryGroupBy "parent")}}
 									{{$parent := dir $ent.Path}}
 									<a class="parentLink" href="{{$parent}}"> [{{trimPrefix $parent (addString $.Entry.Path "/")}}]
 									{{end}}
-									<div class="subEntryTop"> [
+									<div class="entryTop"> [
 										{{$s := index $ent.Property "status"}}
 										{{$ts := index $ent.Property "temp_status"}}
 										<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
-										<a class="subEntryName" href="{{$ent.Path}}"> [{{subEntryName $ent.Name}}]
+										<a class="entryName" href="{{$ent.Path}}"> [{{subEntryName $ent.Name}}]
 										{{if recent $ent.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot forEntry"> []
 										{{end}}
@@ -407,8 +407,8 @@
 										{{end}}
 
 									]
-									<div class="subEntryBottom"> [
-										<div class="subEntryBottomLeft"> [
+									<div class="entryBottom"> [
+										<div class="entryBottomLeft"> [
 											{{$thumbnailPath := index $.ThumbnailPath $ent.Path}}
 											<a class="thumbnail {{if $ent.HasThumbnail}}exists{{else if $thumbnailPath}}inherited{{end}}" href="{{$ent.Path}}"> [
 												<img class="thumbnailImg" src="/thumbnail{{$thumbnailPath}}" loading="lazy"> []
@@ -515,11 +515,11 @@
 											{{end}}
 											<img class="thumbnailViewExpander" src="/asset/expander.svg"> []
 										]
-										<div class="subEntryProperties"> [
+										<div class="entryProperties"> [
 											{{range $name := $propFilters}}
 											{{with $p := index $ent.Property $name}}
-											<div class="subEntryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$name}}"> [
-												<div class="subEntryInfoTop infoTitle statusSelector copyable"> [
+											<div class="entryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$name}}"> [
+												<div class="entryInfoTop infoTitle statusSelector copyable"> [
 													{{$name}}
 													{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 													<div class="recentlyUpdatedDot"> []
