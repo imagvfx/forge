@@ -232,18 +232,18 @@
 }
 
 .copyCurrentPathButton {
-	background-image: url("/asset/copy-path.svg");
-	background-repeat: no-repeat;
-	background-position: center center;
-	background-size: 1rem 1rem;
-	filter: invert(100%) brightness(7%) invert(100%);
+	mask-image: url("/asset/copy-path.svg");
+	mask-repeat: no-repeat;
+	mask-position: center center;
+	mask-size: 1rem 1rem;
+	background-color: #ededed;
 	width: 1.3rem;
 	height: 1.3rem;
 	cursor: pointer;
 }
 
 .copyCurrentPathButton:hover {
-	filter: invert(100%) brightness(45%) sepia(100%) hue-rotate(15deg) invert(100%);
+	background-color: #6d7296;
 }
 
 .dirEntryFunctions {
@@ -1091,18 +1091,18 @@
 }
 
 .externalLinkIcon {
-	background-image: url("/asset/external-link.svg");
-	background-repeat: no-repeat;
-	background-position: center center;
-	background-size: 0.9rem 0.9rem;
-	filter: invert() brightness(40%) sepia(100%) hue-rotate(180deg) contrast(3) grayscale(100%);
+	mask-image: url("/asset/external-link.svg");
+	mask-repeat: no-repeat;
+	mask-position: center center;
+	mask-size: 0.9rem 0.9rem;
+	background-color: #757575;
 	width: 1rem;
 	height: 1rem;
 	cursor: pointer;
 }
 
 .externalLinkContainer:hover .externalLinkIcon {
-	filter: invert() brightness(35%) sepia(100%) hue-rotate(180deg) contrast(3);
+	background-color: #224a91;
 }
 
 .externalLink {
@@ -1321,24 +1321,24 @@
 
 .keyshotIcon,
 .assetIcon {
-	background-size: contain;
-	background-origin: content-box;
-	background-repeat: no-repeat;
-	background-position-y: center;
+	mask-size: contain;
+	mask-origin: content-box;
+	mask-repeat: no-repeat;
+	mask-position: center;
 }
 
 .keyshotIcon {
 	width: 0.9rem;
 	height: 0.9rem;
-	background-image: url("/asset/key.svg");
-	filter: invert(100%) brightness(50%);
+	mask-image: url("/asset/key.svg");
+	background-color: #726c5a;
 }
 
 .assetIcon {
 	width: 0.8rem;
 	height: 0.8rem;
-	background-image: url("/asset/asset.svg");
-	filter: invert(100%) brightness(60%);
+	mask-image: url("/asset/asset.svg");
+	background-color: #88826b;
 }
 
 .keyshotLink,
@@ -1432,7 +1432,7 @@
 	background-origin: content-box;
 	background-repeat: no-repeat;
 	background-position-y: center;
-	filter: opacity(40%);
+	opacity: 0.4;
 }
 
 .dirEntryBottom[data-show-hidden="1"] .showHiddenProperty {
@@ -1461,12 +1461,12 @@
 	width: 9px;
 	height: 9px;
 	padding: 1px 2px 0 0;
-	background-image: url("/asset/moon.svg");
-	background-size: contain;
-	background-repeat: no-repeat;
+	mask-image: url("/asset/moon.svg");
+	mask-size: contain;
+	mask-repeat: no-repeat;
 	transform: rotate(30deg);
-	background-origin: content-box;
-	filter: invert(60%) sepia(97%) hue-rotate(180deg) opacity(70%);
+	mask-origin: content-box;
+	background-color: rgba(165, 187, 226, 0.7);
 }
 
 .infoContextMenuLoader:hover {
