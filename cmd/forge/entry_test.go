@@ -118,7 +118,7 @@ var testDefaults = []testDefault{
 	{typ: "part", ctg: "property", k: "chat", t: "chat", v: ""},
 	{typ: "lol", ctg: "property", k: "assignee", t: "user", v: "", want: errors.New("entry type not found: lol")},
 	{typ: "", ctg: "property", k: "assignee", t: "user", v: "", want: errors.New("default entry type not specified")},
-	{typ: "shot", ctg: "property", k: "$bad", t: "text", v: "", want: errors.New("property name cannot start with '$': $bad")},
+	{typ: "shot", ctg: "property", k: "$bad", t: "text", v: "", want: errors.New(`invalid property name: "$bad"`)},
 }
 
 type testEntry struct {

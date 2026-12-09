@@ -15,12 +15,29 @@ import (
 )
 
 // validatePropertyName checks whether a property name is valid.
+// It allows an optional leading '.' followed by ASCII letters, digits, or '_'.
 func validatePropertyName(name string) error {
 	if name == "" {
 		return fmt.Errorf("property name not specified")
 	}
-	if strings.HasPrefix(name, "$") {
-		return fmt.Errorf("property name cannot start with '$': %v", name)
+	s := strings.TrimPrefix(name, ".")
+	if s == "" {
+		return fmt.Errorf("invalid property name: %q", name)
+	}
+	for _, r := range s {
+		if r >= 'a' && r <= 'z' {
+			continue
+		}
+		if r >= 'A' && r <= 'Z' {
+			continue
+		}
+		if r >= '0' && r <= '9' {
+			continue
+		}
+		if r == '_' {
+			continue
+		}
+		return fmt.Errorf("invalid property name: %q", name)
 	}
 	return nil
 }
