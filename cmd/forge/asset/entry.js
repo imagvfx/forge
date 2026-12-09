@@ -379,24 +379,7 @@ window.onload = () => {
 		const popup = event.target.closest("#updatePropertyPopup");
 		if (trigger != null) {
 			hide = true;
-			const thisEnt = trigger.closest(".dirEntry, .entry");
-			const isEntry = thisEnt.classList.contains("entry");
-			if (!isEntry || inEditMode) {
-				if (isEntry) {
-					const selectedEnts = selectedEntries();
-					if (selectedEnts.length != 0) {
-						if (!selectedEnts.includes(thisEnt)) {
-							thisEnt.classList.add("selected");
-							selectedEnts.push(thisEnt);
-							printSelectionStatus();
-						}
-					}
-				}
-				const err = toggleUpdatePropertyPopup(trigger);
-				if (err) {
-					printErrorStatus(err);
-				}
-			}
+			handlePropertyPopupTrigger(trigger, inEditMode);
 		} else if (popup != null) {
 			hide = true;
 			const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
@@ -2564,6 +2547,30 @@ function openDeleteEntryDialog(paths) {
 			}
 			location.reload();
 		});
+	}
+}
+
+// handlePropertyPopupTrigger handles a click on a property popup trigger.
+function handlePropertyPopupTrigger(trigger, inEditMode) {
+	// Selection works at the .entry level; .subEntry resolves to its parent .entry,
+	// and toggleUpdatePropertyPopup checks .subEntry separately.
+	const thisEnt = trigger.closest(".dirEntry, .entry");
+	if (thisEnt.classList.contains("entry")) {
+		if (!inEditMode) {
+			return;
+		}
+		const selectedEnts = selectedEntries();
+		if (selectedEnts.length != 0) {
+			if (!selectedEnts.includes(thisEnt)) {
+				thisEnt.classList.add("selected");
+				selectedEnts.push(thisEnt);
+				printSelectionStatus();
+			}
+		}
+	}
+	const err = toggleUpdatePropertyPopup(trigger);
+	if (err) {
+		printErrorStatus(err);
 	}
 }
 
