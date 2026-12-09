@@ -1,7 +1,7 @@
 <!doctype html>
 <html> [
 	<head> [
-		<style> [`{{template "style.css"}}`]
+		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 	]
 	<body> [
 		<div class="main"> [

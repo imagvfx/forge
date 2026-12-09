@@ -3,7 +3,7 @@
 
 <html> [
 	<head> [
-		<style> [`{{template "style.css"}}`]
+		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<style> [`{{template "entry.bml.css" .}}`]
 	]
 	<body> [
