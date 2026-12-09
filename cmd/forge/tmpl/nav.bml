@@ -1,13 +1,13 @@
-<div style="padding:0.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background-color:black"> [
-	<a style="margin-right:4rem;color:#FFF;font-size:1.5rem" href="/"> [forge]
-	<a style="margin-right:2rem;color:#FFF" href="/users"> [users]
+<div id="nav"> [
+	<a class="navTitle" href="/"> [forge]
+	<a class="navLink" href="/users"> [users]
 	{{if $.UserIsAdmin}}
-	<a style="margin-right:2rem;color:#FFF" href="/groups"> [group]
-	<a style="color:#FFF" href="/types"> [entry]
+	<a class="navLink" href="/groups"> [group]
+	<a href="/types"> [entry]
 	{{end}}
-	<div style="flex:1"> []
-	<div style="font-size:0.9rem;"> [
-		<a href="/setting" style="color:#FFF;margin-right:0.2rem;"> [{{if $.User.Called}}{{$.User.Called}}{{else}}{{$.User.Name}}{{end}}]
-		<a style="color:#777" href="/logout"> [(logout)]
+	<div class="navSpacer"> []
+	<div class="navUser"> [
+		<a class="navUserName" href="/setting"> [{{if $.User.Called}}{{$.User.Called}}{{else}}{{$.User.Name}}{{end}}]
+		<a class="navLogout" href="/logout"> [(logout)]
 	]
 ]
