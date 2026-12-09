@@ -1,13 +1,13 @@
 "use strict";
 
 function printStatus(s) {
-	let statusBar = document.getElementById("statusBar");
+	const statusBar = document.getElementById("statusBar");
 	statusBar.classList.remove("error");
 	statusBar.textContent = s;
 }
 
 function printErrorStatus(e) {
-	let statusBar = document.getElementById("statusBar");
+	const statusBar = document.getElementById("statusBar");
 	statusBar.classList.add("error");
 	statusBar.textContent = e;
 }
@@ -17,8 +17,8 @@ function clearStatus() {
 }
 
 function submitAPI(form) {
-	let api = form.action;
-	let data = new FormData(form)
+	const api = form.action;
+	const data = new FormData(form)
 	postForge(api, data, function(_, err) {
 		if (err) {
 			printErrorStatus(err);
@@ -30,7 +30,7 @@ function submitAPI(form) {
 }
 
 function postForge(api, data, handler) {
-	let r = new XMLHttpRequest();
+	const r = new XMLHttpRequest();
 	r.open("post", api);
 	r.send(data);
 	r.onerror = function() {
