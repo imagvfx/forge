@@ -551,7 +551,7 @@
 				<div id="updatePropertyPopup" class="hidden"> [
 					<div class="selectStatusMenu"> [
 						<div class="selectStatusMenuItem" data-value=""> [
-							<div class="selectStatusMenuItemDot statusDot"> []
+							<div class="selectStatusMenuItemDot"> []
 							<div class="selectStatusMenuItemValue"> [(none)]
 						]
 					]

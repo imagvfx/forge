@@ -2635,7 +2635,6 @@ function toggleUpdatePropertyPopup(sel) {
 					item.classList.add("selectStatusMenuItem");
 					const dot = document.createElement("div");
 					dot.classList.add("selectStatusMenuItemDot");
-					dot.classList.add("statusDot");
 					dot.dataset.entryType = ent.dataset.entryType;
 					dot.dataset.value = s;
 					const val = document.createElement("div");

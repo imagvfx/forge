@@ -1138,7 +1138,10 @@
 	font-size: 0.6rem;
 }
 
-.statusDot {
+.statusDot,
+.selectStatusMenuItemDot,
+.keyshotStatus,
+.assetStatus {
 	width: 0.75rem;
 	height: 0.75rem;
 	border: 1px solid var(--color-border);
@@ -1162,7 +1165,7 @@
 	cursor: default;
 }
 
-.statusDot[data-entry-type][data-value]:not([data-value=""]) {
+:is(.statusDot, .selectStatusMenuItemDot, .keyshotStatus, .assetStatus)[data-entry-type][data-value]:not([data-value=""]) {
 	background-color: var(--status-color-80, #DDDC);
 	border: 1px solid var(--status-color, var(--color-border));
 }
@@ -1365,8 +1368,8 @@
 	color: #888;
 }
 
-.statusDot.keyshotStatus,
-.statusDot.assetStatus {
+.keyshotStatus,
+.assetStatus {
 	width: 0.25rem;
 	height: 0.25rem;
 	border-radius: 0.25rem;
