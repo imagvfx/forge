@@ -211,7 +211,7 @@
 							<div class="dirEntryInfo info" data-category="environ" data-entry-path="{{$e.EntryPath}}" data-name="{{$e.Name}}"> [
 								<div class="infoTop copyable"> [
 									{{if eq $e.EntryPath $.DirEntry.Path}}
-									<img class="overrideInfoIcon" src="/asset/override.svg">[]
+									<img class="overrideInfoIcon" src="/asset/icon/override.svg">[]
 									{{end}}
 									<div class="infoTitle" title="defined at {{$e.EntryPath}}"> [
 										{{$e.Name}}
@@ -230,7 +230,7 @@
 							<div class="dirEntryInfo info" data-category="access" data-entry-path="{{$a.EntryPath}}" data-name="{{$a.Name}}"> [
 								<div class="infoTop copyable"> [
 									{{if eq $a.EntryPath $.DirEntry.Path}}
-									<img class="overrideInfoIcon" src="/asset/override.svg">[]
+									<img class="overrideInfoIcon" src="/asset/icon/override.svg">[]
 									{{end}}
 									<div class="infoTitle" title="defined at {{$a.EntryPath}}"> [
 										{{$a.Name}}
@@ -253,8 +253,8 @@
 						<div class="entryListOption editModeOption" title="turn on/off edit-mode" data-value=""> []
 						<div class="entryListSeparator"> []
 						<div class="entryListOption viewOption" title="normal/thumbnail view" data-value="{{$.UserSetting.SearchView}}"> [
-							<img class="normalViewOption" src="/asset/normal-view.svg"> []
-							<img class="thumbnailViewOption" src="/asset/thumbnail-view.svg"> []
+							<img class="normalViewOption" src="/asset/icon/normal-view.svg"> []
+							<img class="thumbnailViewOption" src="/asset/icon/thumbnail-view.svg"> []
 						]
 						<div class="entryListOption expandPropertyOption" title="expand/shrink property" data-expand="{{$.UserSetting.EntryPageExpandProperty}}"> []
 						<div class="flexSpacer"> []
@@ -376,7 +376,7 @@
 						<div class="entryListContainer" {{with and $.ResultsFromSearch $.GroupByProp}}data-hide="1"{{end}}> [
 							{{if and $.ResultsFromSearch $.GroupByProp}}
 							<div class="entryGroup"> [
-								<img class="entryListExpander" src="/asset/down-arrow.svg" title="shift+click to collapse/expand all"> []
+								<img class="entryListExpander" src="/asset/icon/down-arrow.svg" title="shift+click to collapse/expand all"> []
 								<div class="groupByLabel"> [{{$.GroupByProp}}: {{$group}}]
 								<div class="entryGroupCount"> [({{len $entries}})]
 							]
@@ -515,7 +515,7 @@
 												{{end}}
 											]
 											{{end}}
-											<img class="thumbnailViewExpander" src="/asset/expander.svg"> []
+											<img class="thumbnailViewExpander" src="/asset/icon/expander.svg"> []
 										]
 										<div class="entryProperties"> [
 											{{range $name := $propFilters}}

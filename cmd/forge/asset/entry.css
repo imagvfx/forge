@@ -230,7 +230,7 @@
 }
 
 .copyCurrentPathButton {
-	mask-image: url("/asset/copy-path.svg");
+	mask-image: url("/asset/icon/copy-path.svg");
 	mask-repeat: no-repeat;
 	mask-position: center center;
 	mask-size: 1rem 1rem;
@@ -406,7 +406,7 @@
 	font-style: unset;
 	width: 0.6rem;
 	height: 0.9rem;
-	background-image: url("/asset/distortion.svg");
+	background-image: url("/asset/icon/distortion.svg");
 	background-size: 0.9rem;
 	background-repeat: no-repeat;
 	background-position: center;
@@ -635,11 +635,11 @@
 }
 
 #sort_desc_cb:not(:checked) {
-	background-image: url("/asset/down-arrow.svg");
+	background-image: url("/asset/icon/down-arrow.svg");
 }
 
 #sort_desc_cb:checked {
-	background-image: url("/asset/up-arrow.svg");
+	background-image: url("/asset/icon/up-arrow.svg");
 }
 
 .infoTop {
@@ -839,7 +839,7 @@
 }
 
 .entryListOption.editModeOption {
-	background-image: url("/asset/edit-mode.svg");
+	background-image: url("/asset/icon/edit-mode.svg");
 	background-size: 0.85rem;
 }
 
@@ -849,12 +849,12 @@
 }
 
 .entryListOption.expandPropertyOption {
-	background-image: url("/asset/shrink-property.svg");
+	background-image: url("/asset/icon/shrink-property.svg");
 	background-size: 0.9rem;
 }
 
 .entryListOption.expandPropertyOption[data-expand="true"] {
-	background-image: url("/asset/expand-property.svg");
+	background-image: url("/asset/icon/expand-property.svg");
 }
 
 .entryArea:not(.editMode) .entryListOption.deleteEntryOption {
@@ -862,12 +862,12 @@
 }
 
 .entryListOption.deleteEntryOption {
-	background-image: url("/asset/delete-entry-d.svg");
+	background-image: url("/asset/icon/delete-entry-d.svg");
 	background-size: 0.80rem;
 }
 
 .entryListOption.deleteEntryOption:hover {
-	background-image: url("/asset/delete-entry.svg");
+	background-image: url("/asset/icon/delete-entry.svg");
 }
 
 
@@ -1091,7 +1091,7 @@
 }
 
 .externalLinkIcon {
-	mask-image: url("/asset/external-link.svg");
+	mask-image: url("/asset/icon/external-link.svg");
 	mask-repeat: no-repeat;
 	mask-position: center center;
 	mask-size: 0.9rem 0.9rem;
@@ -1334,14 +1334,14 @@
 .keyshotIcon {
 	width: 0.9rem;
 	height: 0.9rem;
-	mask-image: url("/asset/key.svg");
+	mask-image: url("/asset/icon/key.svg");
 	background-color: #726c5a;
 }
 
 .assetIcon {
 	width: 0.8rem;
 	height: 0.8rem;
-	mask-image: url("/asset/asset.svg");
+	mask-image: url("/asset/icon/asset.svg");
 	background-color: #88826b;
 }
 
@@ -1431,7 +1431,7 @@
 .showHiddenProperty {
 	width: 5px;
 	padding: 0.3rem;
-	background-image: url("/asset/down-arrow.svg");
+	background-image: url("/asset/icon/down-arrow.svg");
 	background-size: contain;
 	background-origin: content-box;
 	background-repeat: no-repeat;
@@ -1440,7 +1440,7 @@
 }
 
 .dirEntryBottom[data-show-hidden="1"] .showHiddenProperty {
-	background-image: url("/asset/up-arrow.svg");
+	background-image: url("/asset/icon/up-arrow.svg");
 }
 
 .dirEntryInfo {
@@ -1465,7 +1465,7 @@
 	width: 9px;
 	height: 9px;
 	padding: 1px 2px 0 0;
-	mask-image: url("/asset/moon.svg");
+	mask-image: url("/asset/icon/moon.svg");
 	mask-size: contain;
 	mask-repeat: no-repeat;
 	transform: rotate(30deg);
@@ -1518,7 +1518,7 @@
 	border-radius: 0.2rem;
 	border: 0.08rem solid var(--color-text);
 	background-color: var(--color-bg-subtle);
-	background-image: url("/asset/scroll-to-top.svg");
+	background-image: url("/asset/icon/scroll-to-top.svg");
 	background-repeat: no-repeat;
 	background-position: center center;
 	background-size: 1rem 1rem;
