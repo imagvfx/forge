@@ -102,7 +102,7 @@
 					<div class="dirEntryTop"> [
 						{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 						{{$s := index $.DirEntry.Property "status"}}
-						<div class="statusDot statusSelector" data-sub="" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
+						<div class="statusDot" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
 						<div class="dirEntryTitle"> [
 							{{pathLinks $.DirEntry.Path}}
 							{{if recent $.DirEntry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
@@ -176,7 +176,7 @@
 							{{with $p := index $.DirEntry.Property $name}}
 							<div class="dirEntryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
 								<div class="infoTop copyable"> [
-									<div class="infoTitle statusSelector"> [
+									<div class="infoTitle"> [
 										{{$p.Name}}
 										{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot"> []
@@ -193,7 +193,7 @@
 							{{with $p := index $.DirEntry.Property $name}}
 							<div class="dirEntryInfo info hiddenProperty" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
 								<div class="infoTop copyable"> [
-									<div class="infoTitle statusSelector"> [
+									<div class="infoTitle"> [
 										<div class="hiddenPropertyIcon"> []
 										{{$p.Name}}
 										{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
@@ -213,7 +213,7 @@
 									{{if eq $e.EntryPath $.DirEntry.Path}}
 									<img class="overrideInfoIcon" src="/asset/override.svg">[]
 									{{end}}
-									<div class="infoTitle statusSelector" title="defined at {{$e.EntryPath}}"> [
+									<div class="infoTitle" title="defined at {{$e.EntryPath}}"> [
 										{{$e.Name}}
 										{{if recent $e.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot"> []
@@ -232,7 +232,7 @@
 									{{if eq $a.EntryPath $.DirEntry.Path}}
 									<img class="overrideInfoIcon" src="/asset/override.svg">[]
 									{{end}}
-									<div class="infoTitle statusSelector" title="defined at {{$a.EntryPath}}"> [
+									<div class="infoTitle" title="defined at {{$a.EntryPath}}"> [
 										{{$a.Name}}
 										{{if recent $a.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot"> []
@@ -397,7 +397,7 @@
 									<div class="entryTop"> [
 										{{$s := index $ent.Property "status"}}
 										{{$ts := index $ent.Property "temp_status"}}
-										<div class="statusDot statusSelector" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
+										<div class="statusDot" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
 										<a class="entryName" href="{{$ent.Path}}"> [{{entryName $ent.Name}}]
 										{{if recent $ent.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot forEntry"> []
@@ -471,7 +471,7 @@
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusSelector subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
+														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
 															{{$subName}}
 														]
 														{{if or $assignee $reviewer $due}}
@@ -521,7 +521,7 @@
 											{{range $name := $propFilters}}
 											{{with $p := index $ent.Property $name}}
 											<div class="entryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$name}}"> [
-												<div class="entryInfoTop infoTitle statusSelector copyable"> [
+												<div class="entryInfoTop infoTitle copyable"> [
 													{{$name}}
 													{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 													<div class="recentlyUpdatedDot"> []

@@ -374,11 +374,11 @@ window.onload = () => {
 			}
 		}
 		let hide = false;
-		const handle = event.target.closest(".statusSelector, #updatePropertyPopup");
+		const handle = event.target.closest(".statusDot, .subEntry, .infoTitle, #updatePropertyPopup");
 		if (handle != null) {
 			hide = true;
 			const fn = () => {
-				if (handle.classList.contains("statusSelector")) {
+				if (handle.id != "updatePropertyPopup") {
 					const sel = handle;
 					const thisEnt = sel.closest(".dirEntry, .entry");
 					if (thisEnt.classList.contains("entry")) {
@@ -419,16 +419,21 @@ window.onload = () => {
 						}
 						const sub = popup.dataset.sub;
 						const data = new FormData();
+						const targets = [];
 						for (const ent of selectedEnts) {
-							const dot = ent.querySelector(`.statusSelector[data-sub="${sub}"]`);
-							if (!dot) {
-								continue;
-							}
 							let path = ent.dataset.entryPath;
-							if (sub != "") {
+							let target = null;
+							if (sub == "") {
+								target = ent.querySelector(".statusDot");
+							} else {
+								target = ent.querySelector(`.subEntry[data-sub="${sub}"]`);
 								path += `/${sub}`;
 							}
+							if (!target) {
+								continue;
+							}
 							data.append("path", path);
+							targets.push(target);
 						}
 						data.append("name", "status");
 						data.append("value", item.dataset.value);
@@ -437,12 +442,8 @@ window.onload = () => {
 								printErrorStatus(err);
 								return;
 							}
-							for (const ent of selectedEnts) {
-								const dot = ent.querySelector(`.statusSelector[data-sub="${sub}"]`);
-								if (!dot) {
-									continue;
-								}
-								dot.dataset.value = item.dataset.value;
+							for (const target of targets) {
+								target.dataset.value = item.dataset.value;
 							}
 							const popup = document.querySelector("#updatePropertyPopup");
 							popup.classList.remove("expose");
@@ -1474,7 +1475,7 @@ window.onload = () => {
 							}
 							const prop = ent.Property;
 							const tmpl = document.createElement("template");
-							tmpl.innerHTML = `<div class="summaryDot statusSelector subEntry"></div>`;
+							tmpl.innerHTML = `<div class="summaryDot subEntry"></div>`;
 							const subEntry = tmpl.content.firstChild;
 							subEntry.textContent = sub;
 							subEntry.dataset.sub = sub;

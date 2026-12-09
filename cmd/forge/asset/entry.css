@@ -1155,14 +1155,11 @@
 	width: 0.8rem;
 	height: 0.8rem;
 	margin: 2px 0;
-}
-
-.statusSelector {
 	cursor: pointer;
 }
 
-.entryArea:not(.editMode) .statusDot {
-	cursor: default;
+.entryArea.editMode .statusDot {
+	cursor: pointer;
 }
 
 :is(.statusDot, .selectStatusMenuItemDot, .keyshotStatus, .assetStatus)[data-entry-type][data-value]:not([data-value=""]) {
