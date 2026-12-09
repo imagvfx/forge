@@ -560,24 +560,20 @@
 			]
 		]
 
-		<div id="deleteEntryDialogBackground" class="dialogBackground invisible"> [
-			<div id="deleteEntryDialog" class="dialog"> [
-				<div class="title"> [Delete Entry]
-				<div class="content"> []
-				<div class="buttonBar"> [
-					<div class="confirmButton button" > [Delete]
-					<div class="cancelButton button"> [Cancel]
-				]
+		<dialog id="deleteEntryDialog" class="dialog"> [
+			<div class="title"> [Delete Entry]
+			<div class="content"> []
+			<div class="buttonBar"> [
+				<div class="confirmButton button"> [Delete]
+				<div class="cancelButton button"> [Cancel]
 			]
 		]
-		<div id="deleteInfoDialogBackground" class="dialogBackground invisible"> [
-			<div id="deleteInfoDialog" class="dialog"> [
-				<div class="title"> [<!--Delete ... -->]
-				<div class="content"> [<!-- Do you really want to delete ...? -->]
-				<div class="buttonBar"> [
-					<div class="confirmButton button"> [Delete]
-					<div class="cancelButton button"> [Cancel]
-				]
+		<dialog id="deleteInfoDialog" class="dialog"> [
+			<div class="title"> [<!--Delete ... -->]
+			<div class="content"> [<!-- Do you really want to delete ...? -->]
+			<div class="buttonBar"> [
+				<div class="confirmButton button"> [Delete]
+				<div class="cancelButton button"> [Cancel]
 			]
 		]
 		<div style="display:none"> [

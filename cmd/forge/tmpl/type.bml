@@ -69,17 +69,15 @@
 				<div id="statusBar" style="display:flex;padding:0 0.5rem;align-items:center;background-color:white;height:1.5rem;border-top:1px solid #DDD;font-size:0.8rem;"> []
 			]
 		]
-		<div id="deleteDialogBackground" class="dialogBackground invisible"> [
-			<div id="deleteDialog" class="dialog"> [
-				<div class="title"> [Delete Entry]
-				<div class="content"> [
-					<div class="line"> [Do you really want to delete <div id="deleteName" class="red inline"> [] <div id="deleteCategory" class="inline"> []?]
-					<div id="deleteAlso" class="line"> [It will also delete properties from <div id="deleteEntryType" class="red inline"> [] entries.]
-				]
-				<div class="buttonBar"> [
-					<div class="confirmButton button" > [Delete]
-					<div class="cancelButton button"> [Cancel]
-				]
+		<dialog id="deleteDialog" class="dialog"> [
+			<div class="title"> [Delete Entry]
+			<div class="content"> [
+				<div class="line"> [Do you really want to delete <div id="deleteName" class="red inline"> [] <div id="deleteCategory" class="inline"> []?]
+				<div id="deleteAlso" class="line"> [It will also delete properties from <div id="deleteEntryType" class="red inline"> [] entries.]
+			]
+			<div class="buttonBar"> [
+				<div class="confirmButton button"> [Delete]
+				<div class="cancelButton button"> [Cancel]
 			]
 		]
 	]
@@ -184,25 +182,24 @@
 	color: #A22;
 }
 
-.dialogBackground {
-	position: absolute;
-	width: 100%;
-	height: 100%;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	background-color: rgba(255,255,255,0.4);
-}
-
 .dialog {
-	display: flex;
-	flex-direction: column;
+	padding: 0;
 	border-radius: 3px;
 	width: 24rem;
 	min-height: 16rem;
 	border: 1px solid #CCC;
+	outline: none;
 	box-shadow: 0 0 30px rgba(128,128,128,0.3);
 	background-color: #F8F8F8;
+}
+
+.dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.dialog::backdrop {
+	background-color: rgba(255,255,255,0.4);
 }
 
 .dialog .title {
@@ -351,17 +348,9 @@ window.onload = function() {
 			openDeleteDialog(action, type, ctg, name);
 		}
 	}
-	document.onkeydown = function(event) {
-		if (event.key == "Escape") {
-			let bg = document.querySelector("#deleteDialogBackground");
-			bg.classList.add("invisible");
-		}
-	}
 }
 
 function openDeleteDialog(action, type, ctg, name) {
-	// The dialog itself is not hidden but the parent sets the visibility.
-	let bg = document.querySelector("#deleteDialogBackground");
 	let dlg = document.querySelector("#deleteDialog");
 	dlg.querySelector("#deleteEntryType").innerText = type;
 	dlg.querySelector("#deleteCategory").innerText = ctg;
@@ -372,12 +361,12 @@ function openDeleteDialog(action, type, ctg, name) {
 	} else {
 		also.classList.remove("invisible");
 	}
-	bg.classList.remove("invisible");
+	dlg.showModal();
 	// cancel or confirm delete
 	dlg.querySelector(".cancelButton").onclick = function() {
-		bg.classList.add("invisible");
+		dlg.close();
 	}
-	document.querySelector(".confirmButton").onclick = function() {
+	dlg.querySelector(".confirmButton").onclick = function() {
 		let req = new XMLHttpRequest();
 		let formData = new FormData();
 		formData.append("entry_type", type);
@@ -386,7 +375,7 @@ function openDeleteDialog(action, type, ctg, name) {
 		postForge(action, formData, function(_, err) {
 			if (err) {
 				printErrorStatus(err);
-				bg.classList.add("invisible");
+				dlg.close();
 				return;
 			}
 			location.reload();

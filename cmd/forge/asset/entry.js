@@ -9,7 +9,7 @@ window.onload = function() {
 		let startedInPropertyPopup = mousedownInPropertyPopup;
 		mousedownInPropertyPopup = false;
 		let inEditMode = document.querySelector(".subEntryArea").classList.contains("editMode");
-		if (event.target.closest(".dialogBackground")) {
+		if (event.target.closest("dialog")) {
 			return;
 		}
 		if (event.target.classList.contains("copyCurrentPathButton")) {
@@ -551,14 +551,12 @@ window.onload = function() {
 		if (event.repeat) {
 			return;
 		}
+		if (document.querySelector("dialog[open]")) {
+			return;
+		}
 		let ctrlPressed = event.ctrlKey || event.metaKey;
 		if (event.code == "Escape") {
 			// Will close floating UIs first, if any exists.
-			let bg = document.querySelector(".dialogBackground");
-			if (!bg.classList.contains("invisible")) {
-				bg.classList.add("invisible");
-				return;
-			}
 			let hide = false;
 			if (closePropertyPopup()) {
 				hide = true;
@@ -1565,11 +1563,10 @@ window.onload = function() {
 				let ctg = info.dataset.category;
 				dlg.querySelector(".title").innerText = "Delete " + ctg.charAt(0).toUpperCase() + ctg.substring(1);
 				dlg.querySelector(".content").innerText = "Do you really want to delete '" + info.dataset.name + "' " + info.dataset.category + "?"
-				let bg = document.querySelector("#deleteInfoDialogBackground");
-				bg.classList.remove("invisible");
+				dlg.showModal();
 				let cancelBtn = dlg.querySelector(".cancelButton");
 				cancelBtn.onclick = function() {
-					bg.classList.add("invisible");
+					dlg.close();
 				}
 				let confirmBtn = dlg.querySelector(".confirmButton");
 				confirmBtn.onclick = function() {
@@ -1580,6 +1577,7 @@ window.onload = function() {
 					postForge(api, data, function(_, err) {
 						if (err) {
 							printErrorStatus(err);
+							dlg.close();
 							return;
 						}
 						location.reload();
@@ -2528,8 +2526,10 @@ function openDeleteEntryDialog(paths) {
 		printErrorStatus("no entry paths to delete");
 		return;
 	}
-	let bg = document.querySelector("#deleteEntryDialogBackground");
 	let dlg = document.querySelector("#deleteEntryDialog");
+	if (dlg.open) {
+		return;
+	}
 	let proms = [];
 	for (let path of paths) {
 		let p = new Promise((resolve, reject) => {
@@ -2555,15 +2555,16 @@ function openDeleteEntryDialog(paths) {
 			content += "\n" + v;
 		}
 		dlg.querySelector(".content").innerText = content;
-		bg.classList.remove("invisible");
+		if (!dlg.open) {
+			dlg.showModal();
+		}
 	}).catch(function(err) {
 		printErrorStatus(err);
 		return;
 	})
 	let cancelBtn = dlg.querySelector(".cancelButton");
-	cancelBtn.onclick = function(ev) {
-		ev.stopPropagation();
-		bg.classList.add("invisible");
+	cancelBtn.onclick = function() {
+		dlg.close();
 	}
 	let confirmBtn = dlg.querySelector(".confirmButton");
 	confirmBtn.onclick = function() {
@@ -2575,6 +2576,7 @@ function openDeleteEntryDialog(paths) {
 		postForge("/api/delete-entry", data, function(_, err) {
 			if (err) {
 				printErrorStatus(err);
+				dlg.close();
 				return;
 			}
 			location.reload();
