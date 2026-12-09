@@ -1,11 +1,11 @@
 "use strict";
 
-window.onload = function() {
+window.onload = () => {
 	let mousedownInPropertyPopup = false;
-	document.onmousedown = function(event) {
+	document.onmousedown = (event) => {
 		mousedownInPropertyPopup = event.target.closest("#updatePropertyPopup") != null;
 	}
-	document.onclick = function(event) {
+	document.onclick = (event) => {
 		const startedInPropertyPopup = mousedownInPropertyPopup;
 		mousedownInPropertyPopup = false;
 		const inEditMode = document.querySelector(".subEntryArea").classList.contains("editMode");
@@ -15,10 +15,10 @@ window.onload = function() {
 		if (event.target.classList.contains("copyCurrentPathButton")) {
 			const dirEntry = event.target.closest(".dirEntry");
 			const ptxt = dirEntry.dataset.entryPath;
-			const succeeded = function() {
+			const succeeded = () => {
 				printStatus("entry path copied: " + ptxt);
 			}
-			const failed = function() {
+			const failed = () => {
 				printStatus("failed to copy entry path");
 			}
 			navigator.clipboard.writeText(ptxt).then(succeeded, failed);
@@ -31,10 +31,10 @@ window.onload = function() {
 			if (ptxt.startsWith(main.dataset.copyPathRemapFrom)) {
 				ptxt = ptxt.replace(main.dataset.copyPathRemapFrom, main.dataset.copyPathRemapTo);
 			}
-			const succeeded = function() {
+			const succeeded = () => {
 				printStatus("path copied: " + ptxt);
 			}
-			const failed = function() {
+			const failed = () => {
 				printStatus("failed to copy path");
 			}
 			navigator.clipboard.writeText(ptxt).then(succeeded, failed);
@@ -114,7 +114,7 @@ window.onload = function() {
 			const data = new FormData();
 			data.append("update_entry_page_hide_side_menu", 1);
 			data.append("hide", hide);
-			postForge("/api/update-user-setting", data, function(_, err) {
+			postForge("/api/update-user-setting", data, (_, err) => {
 				if (err) {
 					printErrorStatus(err);
 					return;
@@ -255,7 +255,7 @@ window.onload = function() {
 				const data = new FormData();
 				data.append("update_search_view", "1");
 				data.append("view", opt.dataset.value);
-				postForge("/api/update-user-setting", data, function(_, err) {
+				postForge("/api/update-user-setting", data, (_, err) => {
 					if (err) {
 						printErrorStatus(err);
 						return;
@@ -291,7 +291,7 @@ window.onload = function() {
 				const data = new FormData();
 				data.append("update_entry_page_expand_property", "1");
 				data.append("expand", opt.dataset.expand);
-				postForge("/api/update-user-setting", data, function(_, err) {
+				postForge("/api/update-user-setting", data, (_, err) => {
 					if (err) {
 						printErrorStatus(err);
 						return;
@@ -325,7 +325,7 @@ window.onload = function() {
 			const data = new FormData();
 			data.append("update_entry_page_show_hidden_property", "1");
 			data.append("show_hidden", bottom.dataset.showHidden);
-			postForge("/api/update-user-setting", data, function(_, err) {
+			postForge("/api/update-user-setting", data, (_, err) => {
 				if (err) {
 					printErrorStatus(err);
 					return;
@@ -379,7 +379,7 @@ window.onload = function() {
 		if (handle != null) {
 			hide = true;
 			const mainDiv = document.querySelector(".main");
-			const fn = function() {
+			const fn = () => {
 				if (handle.classList.contains("statusSelector")) {
 					const sel = handle;
 					const thisEnt = sel.closest(".entry");
@@ -436,7 +436,7 @@ window.onload = function() {
 						}
 						data.append("name", "status");
 						data.append("value", item.dataset.value);
-						postForge("/api/update-property", data, function(_, err) {
+						postForge("/api/update-property", data, (_, err) => {
 							if (err) {
 								printErrorStatus(err);
 								return;
@@ -547,7 +547,7 @@ window.onload = function() {
 			scrollToTop.classList.remove("reveal");
 		}
 	}
-	document.onkeydown = function(event) {
+	document.onkeydown = (event) => {
 		if (event.repeat) {
 			return;
 		}
@@ -753,7 +753,7 @@ window.onload = function() {
 			return;
 		}
 	}
-	document.onchange = function(event) {
+	document.onchange = (event) => {
 		if (event.target.closest(".propertyPickerName")) {
 			const popup = event.target.closest("#updatePropertyPopup");
 			const nameInput = popup.querySelector(".propertyPickerName");
@@ -775,7 +775,7 @@ window.onload = function() {
 			data.append("update_picked_property", "1");
 			data.append("entry_type", entType);
 			data.append("picked_property", prop);
-			postForge("/api/update-user-setting", data, function(_, err) {
+			postForge("/api/update-user-setting", data, (_, err) => {
 				if (err) {
 					printErrorStatus(err);
 					return;
@@ -790,7 +790,7 @@ window.onload = function() {
 			const data = new FormData();
 			data.append("update_entry_group_by", "1");
 			data.append("group_by", opt.value);
-			postForge("/api/update-user-setting", data, function(_, err) {
+			postForge("/api/update-user-setting", data, (_, err) => {
 				if (err) {
 					printErrorStatus(err);
 					return;
@@ -800,7 +800,7 @@ window.onload = function() {
 			return;
 		}
 	}
-	document.oninput = function(event) {
+	document.oninput = (event) => {
 		if (event.target.closest(".propertyPickerValue")) {
 			const popup = event.target.closest("#updatePropertyPopup");
 			const nameInput = popup.querySelector(".propertyPickerName");
@@ -811,17 +811,17 @@ window.onload = function() {
 		}
 	}
 	const searchTypeSelect = document.querySelector("#searchTypeSelect");
-	searchTypeSelect.onchange = function() {
+	searchTypeSelect.onchange = () => {
 		searchTypeSelect.classList.remove("notEffected");
 	}
 	const searchForm = document.querySelector("#searchForm");
-	searchForm.onsubmit = function(event) {
+	searchForm.onsubmit = (event) => {
 		// it will be handled by searchInput.onkeydown;
 		event.preventDefault();
 		return false;
 	}
 	const searchInput = document.querySelector("#searchInput");
-	searchInput.onkeydown = function(event) {
+	searchInput.onkeydown = (event) => {
 		if (event.code != "Enter" && event.code != "NumpadEnter") {
 			return;
 		}
@@ -851,14 +851,14 @@ window.onload = function() {
 		return;
 	}
 	const searchButton = document.querySelector("#searchButton");
-	searchButton.onclick = function(event) {
+	searchButton.onclick = (event) => {
 		const formData = new FormData(searchForm);
 		const query = formData.get("search");
 		goSearch(query);
 		return;
 	}
 	const addQuickSearchForm = document.querySelector("#addQuickSearchForm");
-	addQuickSearchForm.onsubmit = function(event) {
+	addQuickSearchForm.onsubmit = (event) => {
 		const searchFormData = new FormData(searchForm);
 		const searchFormParam = new URLSearchParams(searchFormData);
 		const query = searchFormParam.get("search");
@@ -875,7 +875,7 @@ window.onload = function() {
 		const data = new FormData(addQuickSearchForm);
 		data.set("update_quick_search", "1");
 		data.set("quick_search_value", searchFormParam.toString());
-		postForge("/api/update-user-setting", data, function(_, err) {
+		postForge("/api/update-user-setting", data, (_, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -890,19 +890,19 @@ window.onload = function() {
 	}
 	const addExcelFile = document.getElementById("addExcelFile");
 	if (addExcelFile != null) {
-		addExcelFile.onchange = function() {
+		addExcelFile.onchange = () => {
 			const addExcelForm = document.getElementById("addExcelForm");
 			submitForm(addExcelForm);
 		}
 	}
 	const updateExcelFile = document.getElementById("updateExcelFile");
 	if (updateExcelFile != null) {
-		updateExcelFile.onchange = function() {
+		updateExcelFile.onchange = () => {
 			const updateExcelForm = document.getElementById("updateExcelForm");
 			submitForm(updateExcelForm);
 		}
 	}
-	const excelDateString = function(d) {
+	const excelDateString = (d) => {
 		function pad(n) {
 			if (n < 10) {
 				return "0" + n.toString();
@@ -914,10 +914,10 @@ window.onload = function() {
 		const date = ymd + "T" + hms;
 		return date;
 	}
-	const handleDownloadExcel = function(req, name) {
+	const handleDownloadExcel = (req, name) => {
 		if (req.status != 200) {
 			const r = new FileReader();
-			r.onload = function() {
+			r.onload = () => {
 				printErrorStatus(r.result);
 			}
 			r.readAsText(req.response);
@@ -937,13 +937,13 @@ window.onload = function() {
 		a.href = downloadURL;
 		a.download = name;
 		a.click();
-		setTimeout(function() {
+		setTimeout(() => {
 			URL.revokeObjectURL(downloadURL);
 		}, 100)
 	}
 	const downloadAsExcelButton = document.getElementById("downloadAsExcelButton");
 	if (downloadAsExcelButton != null) {
-		downloadAsExcelButton.onclick = function() {
+		downloadAsExcelButton.onclick = () => {
 			let editMode = false;
 			const subEntArea = document.querySelector(".subEntryArea");
 			if (subEntArea.classList.contains("editMode")) {
@@ -977,7 +977,7 @@ window.onload = function() {
 			req.responseType = "blob";
 			req.open("post", "/download-as-excel");
 			req.send(formData);
-			req.onload = function() {
+			req.onload = () => {
 				let suffix = ""
 				if (editMode) {
 					suffix = "-selected";
@@ -986,14 +986,14 @@ window.onload = function() {
 				const name = "forge-" + excelDateString(d) + suffix + ".xlsx";
 				handleDownloadExcel(req, name);
 			}
-			req.onerror = function(err) {
+			req.onerror = (err) => {
 				printErrorStatus("network error occurred. please check whether the server is down.");
 			}
 		}
 	}
 	const backupAsExcelButton = document.getElementById("backupAsExcelButton");
 	if (backupAsExcelButton != null) {
-		backupAsExcelButton.onclick = function() {
+		backupAsExcelButton.onclick = () => {
 			const dirEntry = document.querySelector(".dirEntry");
 			if (!dirEntry) {
 				console.log("no directory entry exists to archive")
@@ -1005,19 +1005,19 @@ window.onload = function() {
 			req.responseType = "blob";
 			req.open("post", "/backup-as-excel");
 			req.send(formData);
-			req.onload = function() {
+			req.onload = () => {
 				const d = new Date();
 				const name = "forge-" + excelDateString(d) + "-backup" + ".xlsx";
 				handleDownloadExcel(req, name);
 			}
-			req.onerror = function(err) {
+			req.onerror = (err) => {
 				printErrorStatus("network error occurred. please check whether the server is down.");
 			}
 		}
 	}
 	const pinnedPaths = document.getElementsByClassName("pinnedPathLink");
 	for (const pp of pinnedPaths) {
-		pp.onclick = function(event) {
+		pp.onclick = (event) => {
 			window.location.href = pp.dataset.path;
 		}
 		bindReorderDrag(
@@ -1025,7 +1025,7 @@ window.onload = function() {
 			"pinnedPathLink",
 			"pinnedPathDropZone",
 			"pinnedPathDeleteButton",
-			function(event, item, paths) {
+			(event, item, paths) => {
 				for (const p of paths) {
 					if (p == item) {
 						continue;
@@ -1041,14 +1041,14 @@ window.onload = function() {
 					}
 				}
 			},
-			function(at) {
+			(at) => {
 				updatePinnedPath(pp.dataset.path, at);
 			},
 		);
 	}
 	const quickSearches = document.getElementsByClassName("quickSearchLink");
 	for (const qs of quickSearches) {
-		qs.onclick = function(event) {
+		qs.onclick = (event) => {
 			// for historical reason, the data encoded as uri string
 			const p = new URLSearchParams(qs.dataset.search);
 			let query = "";
@@ -1075,7 +1075,7 @@ window.onload = function() {
 			"quickSearchLink",
 			"quickSearchDropZone",
 			"quickSearchDeleteButton",
-			function(event, item, searches) {
+			(event, item, searches) => {
 				for (const s of searches) {
 					if (s == item) {
 						continue;
@@ -1099,14 +1099,14 @@ window.onload = function() {
 					}
 				}
 			},
-			function(at) {
+			(at) => {
 				updateQuickSearch(qs.dataset.key, at, false);
 			},
 		);
 	}
 	const subEntArea = document.querySelector(".subEntryArea");
 	for (const dot of document.getElementsByClassName("summaryDot")) {
-		dot.onclick = function(event) {
+		dot.onclick = (event) => {
 			// go to the entry the dot is indicating.
 			// *unless* user want to edit the entry in the current page.
 			if (event.altKey || event.ctrlKey || event.metaKey) {
@@ -1123,7 +1123,7 @@ window.onload = function() {
 	let mousedownId = 0;
 	const subEntries = document.getElementsByClassName("subEntry");
 	for (const ent of subEntries) {
-		ent.onmousedown = function(event) {
+		ent.onmousedown = (event) => {
 			if (event.button != 0) {
 				// not a left mouse button
 				return;
@@ -1173,12 +1173,12 @@ window.onload = function() {
 			const y1 = event.clientY;
 			let x2 = x1;
 			let y2 = y1;
-			ent.onmousemove = function(ev) {
+			ent.onmousemove = (ev) => {
 				x2 = ev.clientX;
 				y2 = ev.clientY;
 			}
-			setTimeout(function() {
-				ent.onmousemove = function() {}
+			setTimeout(() => {
+				ent.onmousemove = () => {}
 				if (!matchMousedownId(id)) {
 					return;
 				};
@@ -1190,11 +1190,11 @@ window.onload = function() {
 				printStatus("edit mode");
 			}, 500)
 		}
-		ent.onmouseup = function(event) {
+		ent.onmouseup = (event) => {
 			// Mouse would be up-ed inside of ".statusDot, .infoTitle, .assigneeInput". It is ok.
 			mousedownId = 0;
 		}
-		ent.onclick = function(event) {
+		ent.onclick = (event) => {
 			if (event.target.closest("a")) {
 				// it will go to other page. keep this state.
 				return;
@@ -1279,12 +1279,12 @@ window.onload = function() {
 		}
 	}
 	const pickedPropertyInput = document.querySelector(".propertyPickerValue");
-	pickedPropertyInput.onmousedown = function(event) {
+	pickedPropertyInput.onmousedown = (event) => {
 		const rect = pickedPropertyInput.getBoundingClientRect();
 		pickedPropertyInput.dataset.width = rect.width + "px";
 		pickedPropertyInput.dataset.height = rect.height + "px";
 	}
-	pickedPropertyInput.onmouseup = function(event) {
+	pickedPropertyInput.onmouseup = (event) => {
 		const rect = pickedPropertyInput.getBoundingClientRect();
 		const width = rect.width + "px";
 		const height = rect.height + "px";
@@ -1299,7 +1299,7 @@ window.onload = function() {
 		const data = new FormData();
 		data.append("update_picked_property_input_size", size);
 		data.append("size", size);
-		postForge("/api/update-user-setting", data, function(_, err) {
+		postForge("/api/update-user-setting", data, (_, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -1309,7 +1309,7 @@ window.onload = function() {
 	const statusLabelers = document.getElementsByClassName("statusLabeler");
 	for (const labeler of statusLabelers) {
 		const label = document.getElementById("statusLabel");
-		labeler.onmouseenter = function(event) {
+		labeler.onmouseenter = (event) => {
 			labeler.appendChild(label);
 			label.innerText = labeler.dataset.value || "(none)";
 			label.classList.remove("nodisplay");
@@ -1318,27 +1318,27 @@ window.onload = function() {
 			label.style.left = String(offset.left - 4) + "px";
 			label.style.top = String(offset.top - label.offsetHeight - 3) + "px";
 		}
-		labeler.onmouseleave = function(event) {
+		labeler.onmouseleave = (event) => {
 			label.classList.add("nodisplay");
 		}
 	}
 	const thumbs = document.getElementsByClassName('thumbnail');
 	for (const thumb of thumbs) {
-		thumb.onmouseenter = function(event) {
+		thumb.onmouseenter = (event) => {
 			thumb.appendChild(document.getElementById("updateThumbnailButton"));
 			thumb.appendChild(document.getElementById("deleteThumbnailButton"));
 		}
-		thumb.ondragover = function(event) {
+		thumb.ondragover = (event) => {
 			event.stopPropagation();
 			event.preventDefault();
 			thumb.classList.add("prepareDrop");
 		}
-		thumb.ondragleave = function(event) {
+		thumb.ondragleave = (event) => {
 			event.stopPropagation();
 			event.preventDefault();
 			thumb.classList.remove("prepareDrop");
 		}
-		thumb.ondrop = function(event) {
+		thumb.ondrop = (event) => {
 			event.stopPropagation();
 			event.preventDefault();
 			const thumbInput = document.getElementById("updateThumbnailInput");
@@ -1348,14 +1348,14 @@ window.onload = function() {
 		}
 	}
 	const thumbInput = document.getElementById("updateThumbnailInput");
-	thumbInput.onchange = function(event) {
+	thumbInput.onchange = (event) => {
 		event.stopPropagation();
 		event.preventDefault();
 		const thumb = thumbInput.closest(".thumbnail");
 		updateThumbnail(thumb);
 	}
 	const delThumbButton = document.getElementById("deleteThumbnailButton");
-	delThumbButton.onclick = function(event) {
+	delThumbButton.onclick = (event) => {
 		event.stopPropagation();
 		event.preventDefault();
 		const thumb = delThumbButton.closest(".thumbnail");
@@ -1370,13 +1370,13 @@ window.onload = function() {
 		input.innerText = called;
 		input.value = called;
 		input.dataset.oldValue = called;
-		input.onfocus = function(event) {
+		input.onfocus = (event) => {
 			const editMode = subEntArea.classList.contains("editMode");
 			if (!editMode) {
 				input.blur();
 			}
 		}
-		autoComplete(input, AllUserLabels, AllUserNames, function(value) {
+		autoComplete(input, AllUserLabels, AllUserNames, (value) => {
 			const thisEnt = input.closest(".subEntry");
 			const entPath = thisEnt.dataset.entryPath;
 			let selectedEnts = selectedEntries();
@@ -1399,7 +1399,7 @@ window.onload = function() {
 			}
 			data.append("name", "assignee");
 			data.append("value", value);
-			postForge("/api/update-property", data, function(_, err) {
+			postForge("/api/update-property", data, (_, err) => {
 				if (err) {
 					printErrorStatus(err);
 					return;
@@ -1417,7 +1417,7 @@ window.onload = function() {
 	}
 	const grandSubAdderInputs = document.querySelectorAll(".grandSubAdderInput");
 	for (const input of grandSubAdderInputs) {
-		input.onkeydown = function(event) {
+		input.onkeydown = (event) => {
 			if (event.key == "Enter") {
 				event.preventDefault();
 				const thisEnt = event.target.closest(".subEntry");
@@ -1455,7 +1455,7 @@ window.onload = function() {
 					data.append("path", paths[i]);
 					data.append("type", types[i]);
 				}
-				postForge("/api/add-entry", data, function(_, err) {
+				postForge("/api/add-entry", data, (_, err) => {
 					if (err) {
 						printErrorStatus("cannot add entry: " + err);
 						return;
@@ -1467,7 +1467,7 @@ window.onload = function() {
 						const parent = toks.join("/");
 						d.append("path", path);
 					}
-					postForge("/api/get-entries", d, function(ents, err) {
+					postForge("/api/get-entries", d, (ents, err) => {
 						if (err) {
 							printErrorStatus("cannot get entry: " + err);
 							return;
@@ -1519,13 +1519,13 @@ window.onload = function() {
 	const infoSelectors = document.getElementsByClassName("infoSelector");
 	for (const s of infoSelectors) {
 		const tgl = s.closest(".infoCategoryToggle");
-		s.onclick = function() {
+		s.onclick = () => {
 			showCategoryInfos(tgl.dataset.category);
 		}
 	}
 	const infoContextMenuLoaders = document.getElementsByClassName("infoContextMenuLoader");
 	for (const loader of infoContextMenuLoaders) {
-		loader.onclick = function(event) {
+		loader.onclick = (event) => {
 			event.stopPropagation();
 			event.preventDefault();
 			const ent = loader.closest(".entry");
@@ -1555,7 +1555,7 @@ window.onload = function() {
 			if (info.dataset.category == "environ" && info.dataset.entryPath != ent.dataset.entryPath) {
 				infoDelete.classList.add("nodisplay");
 			}
-			infoDelete.onclick = function(ev) {
+			infoDelete.onclick = (ev) => {
 				ev.preventDefault();
 				const dlg = document.querySelector("#deleteInfoDialog");
 				const ctg = info.dataset.category;
@@ -1563,16 +1563,16 @@ window.onload = function() {
 				dlg.querySelector(".content").innerText = "Do you really want to delete '" + info.dataset.name + "' " + info.dataset.category + "?"
 				dlg.showModal();
 				const cancelBtn = dlg.querySelector(".cancelButton");
-				cancelBtn.onclick = function() {
+				cancelBtn.onclick = () => {
 					dlg.close();
 				}
 				const confirmBtn = dlg.querySelector(".confirmButton");
-				confirmBtn.onclick = function() {
+				confirmBtn.onclick = () => {
 					const api = "/api/delete-" + info.dataset.category;
 					const data = new FormData();
 					data.append("path", info.dataset.entryPath);
 					data.append("name", info.dataset.name);
-					postForge(api, data, function(_, err) {
+					postForge(api, data, (_, err) => {
 						if (err) {
 							printErrorStatus(err);
 							dlg.close();
@@ -1592,7 +1592,7 @@ window.onload = function() {
 	}
 	const addSubEntForms = document.querySelectorAll(".addSubEntryForm");
 	for (const form of addSubEntForms) {
-		form.onsubmit = function() {
+		form.onsubmit = () => {
 			const value = form.name.value.trim();
 			if (value == "") {
 				printErrorStatus("nothing to submit");
@@ -1610,7 +1610,7 @@ window.onload = function() {
 				data.append("path", path);
 				data.append("type", type);
 			}
-			postForge("/api/add-entry", data, function(_, err) {
+			postForge("/api/add-entry", data, (_, err) => {
 				if (err) {
 					printErrorStatus(err);
 					return;
@@ -1635,15 +1635,15 @@ window.onload = function() {
 		}
 	}
 	const scrollToTop = document.querySelector("#scrollToTop");
-	scrollToTop.onmouseenter = function() {
+	scrollToTop.onmouseenter = () => {
 		scrollToTop.classList.add("reveal");
 		scrollToTop.style.opacity = 1;
 	}
-	scrollToTop.onmouseleave = function() {
+	scrollToTop.onmouseleave = () => {
 		scrollToTop.classList.remove("reveal");
 		scrollToTop.style.opacity = scrollToTopOpacity();
 	}
-	window.onscroll = function(event) {
+	window.onscroll = (event) => {
 		if (scrollToTop.classList.contains("reveal")) {
 			scrollToTop.style.opacity = 1;
 		} else {
@@ -1660,7 +1660,7 @@ window.onload = function() {
 	}
 	const subEntryInfoTops = document.querySelectorAll(".subEntryInfoTop");
 	for (const top of subEntryInfoTops) {
-		top.onmouseenter = function(event) {
+		top.onmouseenter = (event) => {
 			top.appendChild(document.getElementById("infoHistoryLink"));
 		}
 	}
@@ -1670,7 +1670,7 @@ function loadLinkedEntryStatus(linkSelector, dotSelector) {
 	for (const link of document.querySelectorAll(linkSelector)) {
 		getEntry(
 			link.dataset.entryPath,
-			function(ent) {
+			(ent) => {
 				const dot = link.querySelector(dotSelector);
 				dot.dataset.entryType = ent.Type;
 				const status = ent.Property["status"];
@@ -1678,7 +1678,7 @@ function loadLinkedEntryStatus(linkSelector, dotSelector) {
 					dot.dataset.value = status.Value;
 				}
 			},
-			function(err) {
+			(err) => {
 				link.classList.add("fail");
 				link.title = err;
 			},
@@ -1691,10 +1691,10 @@ const EntryCache = {};
 // getEntry fetches an entry once per path and passes the cached result to callers.
 function getEntry(path, onget, onfail) {
 	if (!EntryCache[path]) {
-		EntryCache[path] = new Promise(function(resolve, reject) {
+		EntryCache[path] = new Promise((resolve, reject) => {
 			const data = new FormData();
 			data.append("path", path);
-			postForge("/api/get-entry", data, function(ent, err) {
+			postForge("/api/get-entry", data, (ent, err) => {
 				if (err) {
 					reject(err);
 					return;
@@ -1717,7 +1717,7 @@ function getProperties(paths, prop, onget) {
 		data.append("name", prop);
 	}
 	data.append("generous", "1");
-	postForge("/api/get-properties", data, function(props, err) {
+	postForge("/api/get-properties", data, (props, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -1733,7 +1733,7 @@ function writeCopiedText(text, label, countInfo, highlightElem) {
 	if (show.length > 50) {
 		show = show.slice(0, 50) + "...";
 	}
-	const onwrite = function() {
+	const onwrite = () => {
 		if (countInfo) {
 			printStatus(label + " copied from " + countInfo + " entries: " + show);
 		} else {
@@ -1741,12 +1741,12 @@ function writeCopiedText(text, label, countInfo, highlightElem) {
 		}
 		if (highlightElem) {
 			highlightElem.classList.add("highlight");
-			setTimeout(function() {
+			setTimeout(() => {
 				highlightElem.classList.remove("highlight");
 			}, 500);
 		}
 	};
-	const onfail = function() {
+	const onfail = () => {
 		printErrorStatus("failed to copy data");
 	};
 	navigator.clipboard.writeText(text).then(onwrite, onfail);
@@ -1765,8 +1765,8 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 		}
 		paths.push(path);
 	}
-	getProperties(paths, prop, function(props) {
-		const text = props.map(function(p) { return p.Eval; }).join("\n");
+	getProperties(paths, prop, (props) => {
+		const text = props.map((p) => p.Eval).join("\n");
 		let label = prop;
 		if (sub != "") {
 			label = sub + " " + prop;
@@ -1801,7 +1801,7 @@ function copyFromPropertyPicker(copyable) {
 		const api = ctg == "environ" ? "/api/entry-environs" : "/api/entry-access-list";
 		const data = new FormData();
 		data.append("path", entPath);
-		postForge(api, data, function(items, err) {
+		postForge(api, data, (items, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -1840,7 +1840,7 @@ function copyFromInfo(info, copyable) {
 		const data = new FormData();
 		data.append("path", info.dataset.entryPath);
 		data.append("name", prop);
-		postForge("/api/get-" + ctg, data, function(res, err) {
+		postForge("/api/get-" + ctg, data, (res, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -1862,7 +1862,7 @@ function scrollToTopOpacity() {
 	return op * 0.1;
 }
 
-window.onpageshow = function() {
+window.onpageshow = () => {
 	const thumbnailImgs = document.getElementsByClassName("thumbnailImg");
 	for (const img of thumbnailImgs) {
 		if ((window.getComputedStyle(img).visibility == "visible") && (img.naturalWidth == 0)) {
@@ -1882,7 +1882,7 @@ function submitForm(form) {
 	const req = new XMLHttpRequest();
 	req.open(form.method, form.action);
 	req.send(new FormData(form));
-	req.onload = function() {
+	req.onload = () => {
 		if (req.status == 200) {
 			location.reload();
 		} else {
@@ -1894,7 +1894,7 @@ function submitForm(form) {
 			}
 		}
 	}
-	req.onerror = function(err) {
+	req.onerror = (err) => {
 		printErrorStatus("network error occurred. please check whether the server is down.");
 	}
 }
@@ -1992,7 +1992,7 @@ function removeDragDropEvents(el) {
 }
 
 function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSave) {
-	const findItemIndex = function(items) {
+	const findItemIndex = (items) => {
 		for (let i = 0; i < items.length; i++) {
 			if (items[i] == item) {
 				return i;
@@ -2000,19 +2000,19 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 		}
 		return -1;
 	}
-	item.ondragstart = function(event) {
+	item.ondragstart = (event) => {
 		event.dataTransfer.effectAllowed = "move";
 		const zone = document.getElementById(zoneId);
-		zone.ondragover = function(event) {
+		zone.ondragover = (event) => {
 			event.preventDefault();
 			event.dataTransfer.dropEffect = "move";
 			moveOnDragOver(event, item, document.getElementsByClassName(itemClass));
 		}
-		zone.ondragleave = function(event) {
+		zone.ondragleave = (event) => {
 			event.preventDefault();
 			event.dataTransfer.dropEffect = "none";
 		}
-		zone.ondrop = function(event) {
+		zone.ondrop = (event) => {
 			const at = findItemIndex(document.getElementsByClassName(itemClass));
 			if (at == -1) {
 				console.log("unable to find drop target from " + itemClass);
@@ -2022,28 +2022,28 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 		}
 		const del = document.getElementById(delBtnId);
 		del.classList.remove("nodisplay");
-		del.ondragenter = function(ev) {
+		del.ondragenter = (ev) => {
 			ev.preventDefault();
 			ev.dataTransfer.dropEffect = "move";
 			del.classList.add("prepareDrop");
 		}
-		del.ondragover = function(ev) {
+		del.ondragover = (ev) => {
 			ev.preventDefault();
 			ev.dataTransfer.dropEffect = "move";
 			del.classList.add("prepareDrop");
 		}
-		del.ondragleave = function(ev) {
+		del.ondragleave = (ev) => {
 			ev.preventDefault();
 			ev.dataTransfer.dropEffect = "none";
 			del.classList.remove("prepareDrop");
 		}
-		del.ondrop = function(ev) {
+		del.ondrop = (ev) => {
 			ev.preventDefault();
 			ev.stopPropagation();
 			onSave(-1);
 		}
 	}
-	item.ondragend = function(event) {
+	item.ondragend = (event) => {
 		const zone = document.getElementById(zoneId);
 		removeDragDropEvents(zone);
 		const del = document.getElementById(delBtnId);
@@ -2079,7 +2079,7 @@ function updatePinnedPath(path, at) {
 	data.append("update_pinned_path", "1");
 	data.append("pinned_path", path);
 	data.append("pinned_path_at", at);
-	postForge("/api/update-user-setting", data, function(_, err) {
+	postForge("/api/update-user-setting", data, (_, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -2096,7 +2096,7 @@ function updateQuickSearch(path, at, override) {
 	if (override) {
 		data.append("quick_search_override", "1");
 	}
-	postForge("/api/update-user-setting", data, function(_, err) {
+	postForge("/api/update-user-setting", data, (_, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -2120,7 +2120,7 @@ function toggleRenameInput() {
 function renameEntry(form) {
 	const api = form.action;
 	const data = new FormData(form)
-	postForge(api, data, function(_, err) {
+	postForge(api, data, (_, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -2151,7 +2151,7 @@ function updateThumbnail(thumb) {
 	const entryPath = thumb.closest(".entry").dataset.entryPath;
 	data.append("path", entryPath);
 	data.append("file", input.files[0]);
-	postForge(action, data, function(_, err) {
+	postForge(action, data, (_, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -2168,7 +2168,7 @@ function deleteThumbnail(thumb) {
 	const entryPath = thumb.closest(".entry").dataset.entryPath;
 	const data = new FormData();
 	data.append("path", entryPath);
-	postForge("/api/delete-thumbnail", data, function(_, err) {
+	postForge("/api/delete-thumbnail", data, (_, err) => {
 		if (err) {
 			thumb.parentElement.style.border = "1px solid #D72";
 			printErrorStatus(err);
@@ -2228,7 +2228,7 @@ function updateFromPropertyPicker() {
 			data.append("path", path);
 		}
 		data.append("value", valueInput.value);
-		postForge(api, data, function(_, err) {
+		postForge(api, data, (_, err) => {
 			if (err) {
 				nameInput.dataset.error = "1";
 				printErrorStatus(err);
@@ -2256,7 +2256,7 @@ function updateFromPropertyPicker() {
 		// update should add the info to the entry in that case.
 		url = "/api/add-or-update-" + ctg;
 	}
-	postForge(url, data, function(_, err) {
+	postForge(url, data, (_, err) => {
 		if (err) {
 			nameInput.dataset.error = "1";
 			printErrorStatus(err);
@@ -2272,7 +2272,7 @@ function updateFromPropertyPicker() {
 					refreshPaths.push(path);
 				}
 			}
-			getProperties(refreshPaths, prop, function(props) {
+			getProperties(refreshPaths, prop, (props) => {
 				for (const p of props) {
 					refreshInfoValue(p.Path, ctg, prop, p);
 				}
@@ -2286,7 +2286,7 @@ function updateFromPropertyPicker() {
 					const data = new FormData();
 					data.append("path", dirPath);
 					data.append("name", prop);
-					postForge("/api/get-" + ctg, data, function(p, err) {
+					postForge("/api/get-" + ctg, data, (p, err) => {
 						if (err) {
 							printErrorStatus(err);
 							return;
@@ -2497,7 +2497,7 @@ function showCategoryInfos(ctg) {
 	const data = new FormData();
 	data.append("update_entry_page_selected_category", "1")
 	data.append("category", ctg)
-	postForge("/api/update-user-setting", data, function(_, err) {
+	postForge("/api/update-user-setting", data, (_, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -2535,7 +2535,7 @@ function openDeleteEntryDialog(paths) {
 		const p = new Promise((resolve, reject) => {
 			const data = new FormData();
 			data.append("path", path);
-			postForge("/api/count-all-sub-entries", data, function(num, err) {
+			postForge("/api/count-all-sub-entries", data, (num, err) => {
 				if (err) {
 					reject(err);
 					return;
@@ -2545,7 +2545,7 @@ function openDeleteEntryDialog(paths) {
 		});
 		proms.push(p);
 	}
-	Promise.all(proms).then(function(values) {
+	Promise.all(proms).then((values) => {
 		let ents = "1 selected entry";
 		if (paths.length > 1) {
 			ents = String(paths.length) + " selected entries";
@@ -2558,22 +2558,22 @@ function openDeleteEntryDialog(paths) {
 		if (!dlg.open) {
 			dlg.showModal();
 		}
-	}).catch(function(err) {
+	}).catch((err) => {
 		printErrorStatus(err);
 		return;
 	})
 	const cancelBtn = dlg.querySelector(".cancelButton");
-	cancelBtn.onclick = function() {
+	cancelBtn.onclick = () => {
 		dlg.close();
 	}
 	const confirmBtn = dlg.querySelector(".confirmButton");
-	confirmBtn.onclick = function() {
+	confirmBtn.onclick = () => {
 		const data = new FormData();
 		for (const path of paths) {
 			data.append("path", path);
 		}
 		data.append("recursive", "1");
-		postForge("/api/delete-entry", data, function(_, err) {
+		postForge("/api/delete-entry", data, (_, err) => {
 			if (err) {
 				printErrorStatus(err);
 				dlg.close();
@@ -2687,7 +2687,7 @@ function toggleUpdatePropertyPopup(sel) {
 	}
 	if (onWriting || forceProp) {
 		const pickerValue = popup.querySelector(".propertyPickerValue");
-		setTimeout(function() {
+		setTimeout(() => {
 			pickerValue.focus();
 		}, 0);
 	}
@@ -2726,7 +2726,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 	// Turn off browser's default autocomplete behavior.
 	input.setAttribute("autocomplete", "off");
 	let focus = -1;
-	const oninput = function(event) {
+	const oninput = (event) => {
 		let search = input.value;
 		if (input.contentEditable == "true") {
 			search = input.innerText.trim();
@@ -2768,7 +2768,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 		}
 	}
 	// Don't set input.onkeydown, it will swipe default (typing characters) behavior of input.
-	const onkeydown = function(event) {
+	const onkeydown = (event) => {
 		if (input.contentEditable == "true") {
 			if (event.key == "Enter") {
 				event.preventDefault();
@@ -2826,7 +2826,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 			focus = -1;
 		}
 	}
-	const onkeyup = function(event) {
+	const onkeyup = (event) => {
 		const menu = document.getElementById("userAutoCompleteMenu");
 		if (input.value == "") {
 			menu.replaceChildren();
@@ -2893,7 +2893,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	if (popup.dataset.sub != "") {
 		path += "/" + popup.dataset.sub
 	}
-	const updateInputs = function(type, value) {
+	const updateInputs = (type, value) => {
 		if (cleanAutoComplete != null) {
 			cleanAutoComplete();
 			cleanAutoComplete = null;
@@ -2906,7 +2906,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	if (ctg == "environ") {
 		const data = new FormData();
 		data.append("path", path)
-		postForge("/api/entry-environs", data, function(envs, err) {
+		postForge("/api/entry-environs", data, (envs, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -2923,7 +2923,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	} else if (ctg == "access") {
 		const data = new FormData();
 		data.append("path", path);
-		postForge("/api/entry-access-list", data, function(accs, err) {
+		postForge("/api/entry-access-list", data, (accs, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -2941,7 +2941,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	} else if (prop == "*environ") {
 		const data = new FormData();
 		data.append("path", path)
-		postForge("/api/entry-environs", data, function(envs, err) {
+		postForge("/api/entry-environs", data, (envs, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -2962,7 +2962,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	} else if (prop == "*access") {
 		const data = new FormData();
 		data.append("path", path);
-		postForge("/api/entry-access-list", data, function(accs, err) {
+		postForge("/api/entry-access-list", data, (accs, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
@@ -2984,14 +2984,14 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		const data = new FormData();
 		data.append("path", path)
 		data.append("name", prop)
-		postForge("/api/get-property", data, function(p, err) {
+		postForge("/api/get-property", data, (p, err) => {
 			if (err) {
 				printErrorStatus(err);
 				return;
 			}
 			updateInputs(p.Type, p.Value);
 			if (nameInput.dataset.type == "user") {
-				cleanAutoComplete = autoComplete(valueInput, AllUserLabels, AllUserNames, function(value) {
+				cleanAutoComplete = autoComplete(valueInput, AllUserLabels, AllUserNames, (value) => {
 					valueInput.value = value;
 					updateFromPropertyPicker();
 				});

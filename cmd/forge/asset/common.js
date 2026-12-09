@@ -19,7 +19,7 @@ function clearStatus() {
 function submitAPI(form) {
 	const api = form.action;
 	const data = new FormData(form)
-	postForge(api, data, function(_, err) {
+	postForge(api, data, (_, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
@@ -33,10 +33,10 @@ function postForge(api, data, handler) {
 	const r = new XMLHttpRequest();
 	r.open("post", api);
 	r.send(data);
-	r.onerror = function() {
+	r.onerror = () => {
 		handler(null, "network error occurred. please check whether the server is down.");
 	}
-	r.onload = function() {
+	r.onload = () => {
 		let j;
 		try {
 			j = JSON.parse(r.responseText);
