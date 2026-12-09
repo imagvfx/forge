@@ -28,7 +28,7 @@ a:hover {
 	display: flex;
 }
 
-// left and right is a pair used in main class.
+/* left and right is a pair used in main class. */
 .left {
 }
 
@@ -38,7 +38,7 @@ a:hover {
 	flex-direction: column;
 }
 
-// one is used alone in main class.
+/* one is used alone in main class. */
 .one {
 	padding: 1rem;
 	flex: 1;
@@ -46,11 +46,11 @@ a:hover {
 }
 
 .invisible {
-	visibility: hidden !important
+	visibility: hidden !important;
 }
 
 .nodisplay {
-	display: none !important
+	display: none !important;
 }
 
 @media (max-width: 769px) {
@@ -59,7 +59,7 @@ a:hover {
 	}
 }
 
-// all documents should have #statusBar
+/* all documents should have #statusBar */
 #statusBar.error {
 	color: #A22;
 }

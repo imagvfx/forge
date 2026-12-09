@@ -1,4 +1,4 @@
-// html { filter: grayscale(100%) }
+/* html { filter: grayscale(100%) } */
 
 [contenteditable="true"]:empty:before {
 	content: attr(placeholder);
@@ -254,7 +254,7 @@
 .dirEntryInfos {
 	flex: 1;
 	display: flex;
-	gap: 1.2rem;;
+	gap: 1.2rem;
 	flex-wrap: wrap;
 	height: min-content;
 	padding-left: 0.8rem;
@@ -288,7 +288,7 @@
 	color: #CCCCCC;
 	border-radius: 3px;
 	justify-content: end;
-	// background-image will be filled on each of the elements.
+	/* background-image will be filled on each of the elements. */
 	background-color: #F4F4F4;
 	background-size: contain;
    background-repeat: no-repeat;
@@ -305,7 +305,7 @@
 }
 
 .thumbnail .thumbnailImg {
-	visibility: hidden;;
+	visibility: hidden;
 }
 
 .thumbnail:is(.exists, .inherited) .thumbnailImg {
@@ -529,7 +529,7 @@
 	margin: 0;
 	height: 1.3rem;
 	font-size: 0.8rem;
-	padding: 0.05rem 0.3rem;;
+	padding: 0.05rem 0.3rem;
 	-webkit-padding: 0 0.3rem;
 	border: 1px solid #DDD;
 	border-radius: 2px;
@@ -551,7 +551,7 @@
 	background-position: center center;
 	background-size: 0.5rem 0.5rem;
 	-webkit-appearance: none;
-	border: 1px solid #DDD
+	border: 1px solid #DDD;
 }
 
 #sort_desc_cb:not(:checked) {
@@ -927,8 +927,8 @@
 	font-weight: bold;
 	border: 1px solid #FFF0;
 	font-size: 0.65rem;
-	// Due to the font-size difference, I had to manually match it's height to
-	// .subEntryInfo.infoTitle with padding.
+	/* Due to the font-size difference, I had to manually match it's height to
+	   .subEntryInfo.infoTitle with padding. */
 	padding: 0.15rem 0.2rem 0rem 0.2rem;
 	cursor: pointer;
 }
@@ -1484,7 +1484,7 @@
 	padding: 0.5rem;
 	border-radius: 2px 2px 0 0;
 	background-color: #A22;
-	color: white;"
+	color: white;
 }
 
 .dialog .content {
@@ -1726,7 +1726,7 @@
 	position: relative;
 	width: min-content;
 	height: min-content;
-	// min-width: 12rem;
+	/* min-width: 12rem; */
 	border: 1px solid #AAAAAA;
 	border-radius: 4px;
 	background-color: #E0E0E0;
