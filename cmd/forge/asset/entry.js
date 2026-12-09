@@ -1376,9 +1376,7 @@ window.onload = function() {
 				input.blur();
 			}
 		}
-		let menuAt = getOffset(input);
-		menuAt.top += input.getBoundingClientRect().height + 4;
-		autoComplete(input, AllUserLabels, AllUserNames, menuAt, function(value) {
+		autoComplete(input, AllUserLabels, AllUserNames, function(value) {
 			let thisEnt = input.closest(".subEntry");
 			let entPath = thisEnt.dataset.entryPath;
 			let selectedEnts = selectedEntries();
@@ -2704,7 +2702,7 @@ function toggleUpdatePropertyPopup(sel) {
 // It takes oncomplete function as an argument that will be called with user selected value.
 // It will give oncomplete raw input value when it cannot find any item with the value.
 // it returns clean function which unbind handlers for autoComplete of the input.
-function autoComplete(input, labels, vals, menuAt, oncomplete) {
+function autoComplete(input, labels, vals, oncomplete) {
 	// Turn off browser's default autocomplete behavior.
 	input.setAttribute("autocomplete", "off");
 	let focus = -1;
@@ -2720,6 +2718,8 @@ function autoComplete(input, labels, vals, menuAt, oncomplete) {
 		let lsearch = search.toLowerCase();
 		// reset focus on further input.
 		focus = -1;
+		let menuAt = getOffset(input);
+		menuAt.top += input.getBoundingClientRect().height + 4;
 		let menu = document.getElementById("userAutoCompleteMenu");
 		menu.classList.add("invisible");
 		menu.style.left = String(menuAt.left) + "px";
@@ -2971,9 +2971,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 			}
 			updateInputs(p.Type, p.Value);
 			if (nameInput.dataset.type == "user") {
-				let menuAt = getOffset(valueInput);
-				menuAt.top += valueInput.getBoundingClientRect().height + 4;
-				cleanAutoComplete = autoComplete(valueInput, AllUserLabels, AllUserNames, menuAt, function(value) {
+				cleanAutoComplete = autoComplete(valueInput, AllUserLabels, AllUserNames, function(value) {
 					valueInput.value = value;
 					updateFromPropertyPicker();
 				});
