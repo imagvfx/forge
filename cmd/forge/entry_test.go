@@ -1110,3 +1110,39 @@ func TestEnvironSearch(t *testing.T) {
 		}
 	}
 }
+
+func TestDeleteEntryTypeInUse(t *testing.T) {
+	db, server, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Exec(`PRAGMA foreign_keys = OFF;`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntryType(adminContext(), "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj", "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.DeleteEntryType(adminContext(), "show")
+	if err == nil {
+		t.Fatal("expected error deleting entry type in use")
+	}
+	err = server.DeleteEntryRecursive(adminContext(), "/proj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.DeleteEntryType(adminContext(), "show")
+	if err != nil {
+		t.Fatalf("delete unused entry type: %v", err)
+	}
+}

@@ -332,6 +332,19 @@ func deleteEntryType(tx *sql.Tx, ctx context.Context, name string) error {
 	if name == "" {
 		return fmt.Errorf("entry type name not specified")
 	}
+	var count int
+	err := tx.QueryRowContext(ctx, `
+		SELECT COUNT(*)
+		FROM entries
+		JOIN entry_types ON entries.type_id = entry_types.id
+		WHERE entry_types.name=?
+	`, name).Scan(&count)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("entry type %q is used by %d entries", name, count)
+	}
 	result, err := tx.ExecContext(ctx, `
 		DELETE FROM entry_types
 		WHERE name=?
