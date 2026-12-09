@@ -2264,17 +2264,33 @@ function updateFromPropertyPicker() {
 		}
 		nameInput.dataset.error = "";
 		nameInput.dataset.modified = "";
+		let refreshPaths = [];
 		for (let path of paths) {
-			let data = new FormData();
-			data.append("path", path);
-			data.append("name", prop);
-			postForge("/api/get-"+ctg, data, function(p, err) {
-				if (err) {
-					printErrorStatus(err);
-					return;
+			if (document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${prop}']`)) {
+				refreshPaths.push(path);
+			}
+		}
+		// Only property has a batch API.
+		// Environ and access only appear on dirEntry, so at most one request runs here.
+		if (ctg == "property") {
+			getProperties(refreshPaths, prop, function(props) {
+				for (let p of props) {
+					refreshInfoValue(p.Path, ctg, prop, p);
 				}
-				refreshInfoValue(path, ctg, prop, p);
 			});
+		} else {
+			for (let path of refreshPaths) {
+				let data = new FormData();
+				data.append("path", path);
+				data.append("name", prop);
+				postForge("/api/get-" + ctg, data, function(p, err) {
+					if (err) {
+						printErrorStatus(err);
+						return;
+					}
+					refreshInfoValue(path, ctg, prop, p);
+				});
+			}
 		}
 		if (popupHandle.classList.contains("infoTitle")) {
 			popup.classList.remove("expose");
