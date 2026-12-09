@@ -7,3 +7,4 @@ This repository is already used in production.
 - Use `./forge.sh` to test, build, and start the server. It loads optional
   local environment variables from `forge.env` (such as `FORGE_HOST`,
   `FORGE_DOMAIN`, `FORGE_DEV_USER`, and `FORGE_ADDR`).
+- Use `biome lint` to lint JS, CSS, and JSON files after editing them.
