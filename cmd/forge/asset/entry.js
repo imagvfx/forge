@@ -1,6 +1,7 @@
 "use strict";
 
 window.onload = () => {
+	const propertyPopupTrigger = ".statusDot, .subEntry, .infoTitle";
 	let mousedownInPropertyPopup = false;
 	document.onmousedown = (event) => {
 		mousedownInPropertyPopup = event.target.closest("#updatePropertyPopup") != null;
@@ -374,13 +375,13 @@ window.onload = () => {
 			}
 		}
 		let hide = false;
-		const handle = event.target.closest(".statusDot, .subEntry, .infoTitle, #updatePropertyPopup");
-		if (handle != null) {
+		const trigger = event.target.closest(propertyPopupTrigger);
+		const popup = event.target.closest("#updatePropertyPopup");
+		if (trigger != null || popup != null) {
 			hide = true;
 			const fn = () => {
-				if (handle.id != "updatePropertyPopup") {
-					const sel = handle;
-					const thisEnt = sel.closest(".dirEntry, .entry");
+				if (trigger != null) {
+					const thisEnt = trigger.closest(".dirEntry, .entry");
 					if (thisEnt.classList.contains("entry")) {
 						const editMode = subEntArea.classList.contains("editMode");
 						if (!editMode) {
@@ -395,14 +396,13 @@ window.onload = () => {
 							}
 						}
 					}
-					const err = toggleUpdatePropertyPopup(sel);
+					const err = toggleUpdatePropertyPopup(trigger);
 					if (err) {
 						printErrorStatus(err);
 						return;
 					}
 				} else {
 					// an element inside of #updatePropertyPopup clicked
-					const popup = handle;
 					const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
 					const item = event.target.closest(".selectStatusMenuItem");
 					if (item != null) {
@@ -1204,7 +1204,7 @@ window.onload = () => {
 				// but entry selection is separate from that.
 				return;
 			}
-			if (event.target.closest(".statusDot, .subEntry, .subEntryAdderLoader, .subEntryAdder, .infoTitle, .assigneeInput, .pathText, .thumbnailViewExpander") != null) {
+			if (event.target.closest(`${propertyPopupTrigger}, .subEntryAdderLoader, .subEntryAdder, .assigneeInput, .pathText, .thumbnailViewExpander`) != null) {
 				return;
 			}
 			if (!alreadyHandled && subEntArea.classList.contains("editMode")) {
