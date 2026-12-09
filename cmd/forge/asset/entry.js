@@ -1164,7 +1164,7 @@ window.onload = () => {
 				return mousedownId == n
 			}
 			function distance(dx, dy) {
-				return Math.sqrt(Math.pow(dx, 2) + Math.pow(dy, 2))
+				return Math.sqrt(dx ** 2 + dy ** 2)
 			}
 			// ids aren't usually typed as float, but it's ok here.
 			mousedownId = Math.random();
@@ -1673,7 +1673,7 @@ function loadLinkedEntryStatus(linkSelector, dotSelector) {
 			(ent) => {
 				const dot = link.querySelector(dotSelector);
 				dot.dataset.entryType = ent.Type;
-				const status = ent.Property["status"];
+				const status = ent.Property.status;
 				if (status) {
 					dot.dataset.value = status.Value;
 				}
@@ -1872,7 +1872,7 @@ window.onpageshow = () => {
 			// as we arrive this page with browser's previous button.
 			// Interestingly the "?t=curent-time" part are gone (at least) in firefox.
 			// It makes the browser uses the old 'not found' cache.
-			img.src = `${img.src.split("?")[0]}?t=${new Date().getTime()}`;
+			img.src = `${img.src.split("?")[0]}?t=${Date.now()}`;
 		}
 	}
 }
@@ -2058,7 +2058,7 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 			console.log(`unable to find drop target from ${itemClass}`);
 			return;
 		}
-		const origIdx = parseInt(item.dataset.idx);
+		const origIdx = parseInt(item.dataset.idx, 10);
 		if (curIdx == origIdx) {
 			return;
 		}
@@ -2131,7 +2131,7 @@ function renameEntry(form) {
 }
 
 function updateThumbnail(thumb) {
-	const now = new Date().getTime();
+	const now = Date.now();
 	if (thumb.dataset.lastUpload) {
 		// Prevent Safari from firing this event twice.
 		// TODO: resolve the base problem
@@ -2157,7 +2157,7 @@ function updateThumbnail(thumb) {
 			return;
 		}
 		const img = thumb.querySelector(".thumbnailImg");
-		img.src = `/thumbnail${entryPath}?t=${new Date().getTime()}`;
+		img.src = `/thumbnail${entryPath}?t=${Date.now()}`;
 		thumb.classList.remove("inherited");
 		thumb.classList.add("exists");
 		printStatus("done");
@@ -2406,7 +2406,7 @@ function refreshInfoValue(path, ctg, name, p) {
 				output += `<span class='convToCalled' data-user='${escapeHTML(who)}'>${escapeHTML(CalledByName[who] ?? who)}</span> `
 				try {
 					const d = new Date(when);
-					if (isNaN(d.getTime())) {
+					if (Number.isNaN(d.getTime())) {
 						throw new Error("invalid chat data: c");
 					}
 					const year = d.getFullYear();
