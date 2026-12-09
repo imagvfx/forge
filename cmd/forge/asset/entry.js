@@ -1688,42 +1688,24 @@ function loadLinkedEntryStatus(linkSelector, dotSelector) {
 	}
 }
 
-let EntryCache = {}
+let EntryCache = {};
 
-function getCachedEntry(path, onget, attempt) {
-	if (attempt >= 5) {
-		return;
-	}
-	let ent = EntryCache[path];
-	if (ent) {
-		onget(ent);
-		return;
-	}
-	setTimeout(function() { getCachedEntry(path, onget, attempt+1) }, 200);
-}
-
+// getEntry fetches an entry once per path and passes the cached result to callers.
 function getEntry(path, onget, onfail) {
-	let ent = EntryCache[path];
-	if (ent === null) {
-		// checking the entry, but not quite complete yet.
-		setTimeout(function() { getCachedEntry(path, onget, 0) }, 200);
+	if (!EntryCache[path]) {
+		EntryCache[path] = new Promise(function(resolve, reject) {
+			let data = new FormData();
+			data.append("path", path);
+			postForge("/api/get-entry", data, function(ent, err) {
+				if (err) {
+					reject(err);
+					return;
+				}
+				resolve(ent);
+			});
+		});
 	}
-	if (ent) {
-		onget(ent);
-		return;
-	}
-	EntryCache[path] = null; // mark as the entry is on checking.
-	let r = new XMLHttpRequest();
-	let data = new FormData();
-	data.append("path", path);
-	postForge("/api/get-entry", data, function(ent, err) {
-		if (err) {
-			onfail(err);
-			return;
-		}
-		EntryCache[path] = ent;
-		onget(ent);
-	});
+	EntryCache[path].then(onget, onfail);
 }
 
 function getProperties(paths, prop, onget) {
