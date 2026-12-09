@@ -485,9 +485,9 @@ window.onload = () => {
 		if (dueLabel != null && !(event.altKey || event.metaKey) && !inEditMode) {
 			const due = dueLabel.dataset.due;
 			let ent = dueLabel.closest(".entry");
-			const gs = dueLabel.closest(".grandSub");
+			const gs = dueLabel.closest(".subEntryItem");
 			if (gs) {
-				ent = gs.querySelector(".grandSubEntry");
+				ent = gs.querySelector(".subEntry");
 			}
 			const entType = ent.dataset.entryType;
 			goSearch(`type=${entType} due=${due}`);
@@ -507,25 +507,25 @@ window.onload = () => {
 				active.classList.remove("active");
 			}
 		}
-		if (event.target.closest(".grandSubAdderLoader")) {
-			const grandSubAdding = document.querySelector(".grandSubArea.adding");
-			if (grandSubAdding != null) {
-				grandSubAdding.classList.remove("adding");
+		if (event.target.closest(".subEntryAdderLoader")) {
+			const subEntryAdding = document.querySelector(".subEntryArea.adding");
+			if (subEntryAdding != null) {
+				subEntryAdding.classList.remove("adding");
 			}
 			const subEnt = event.target.closest(".entry");
 			if (selectedEntries().length != 0 && !subEnt.classList.contains("selected")) {
 				subEnt.classList.add("selected");
 				printSelectionStatus();
 			}
-			const area = event.target.closest(".grandSubArea");
+			const area = event.target.closest(".subEntryArea");
 			area.classList.add("adding");
-			const input = area.querySelector(".grandSubAdderInput");
+			const input = area.querySelector(".subEntryAdderInput");
 			// move cursor to end of input content
 			const sel = window.getSelection();
 		    sel.selectAllChildren(input);
 		    sel.collapseToEnd();
-		} else if (event.target.closest(".grandSubAdder") == null) {
-			if (cancelGrandSubAdding()) {
+		} else if (event.target.closest(".subEntryAdder") == null) {
+			if (cancelSubEntryAdding()) {
 				hide = true;
 			}
 		}
@@ -563,7 +563,7 @@ window.onload = () => {
 			if (closeInfoContextMenu()) {
 				hide = true;
 			}
-			if (cancelGrandSubAdding()) {
+			if (cancelSubEntryAdding()) {
 				hide = true;
 			}
 			if (hide) {
@@ -1196,7 +1196,7 @@ window.onload = () => {
 			}
 			if (
 				document.querySelector("#updatePropertyPopup.expose") ||
-				document.querySelector(".grandSubArea.adding")
+				document.querySelector(".subEntryArea.adding")
 			) {
 				// close those first.
 				// a bit clunky where most logic is on document.onclick,
@@ -1408,8 +1408,8 @@ window.onload = () => {
 			});
 		});
 	}
-	const grandSubAdderInputs = document.querySelectorAll(".grandSubAdderInput");
-	for (const input of grandSubAdderInputs) {
+	const subEntryAdderInputs = document.querySelectorAll(".subEntryAdderInput");
+	for (const input of subEntryAdderInputs) {
 		input.onkeydown = (event) => {
 			if (event.key == "Enter") {
 				event.preventDefault();
@@ -1426,7 +1426,7 @@ window.onload = () => {
 				const paths = [];
 				const types = [];
 				for (const sel of selected) {
-					if (sel.querySelector(`.grandSubEntry[data-sub="${sub}"]`)) {
+					if (sel.querySelector(`.subEntry[data-sub="${sub}"]`)) {
 						// The parent already has entry we want to create.
 						continue;
 					}
@@ -1474,30 +1474,30 @@ window.onload = () => {
 							}
 							const prop = ent.Property;
 							const tmpl = document.createElement("template");
-							tmpl.innerHTML = `<div class="summaryDot statusLabeler statusSelector grandSubEntry"></div>`;
-							const gsub = tmpl.content.firstChild;
-							gsub.textContent = sub;
-							gsub.dataset.sub = sub;
-							gsub.dataset.entryType = ent.Type;
-							gsub.dataset.value = "";
+							tmpl.innerHTML = `<div class="summaryDot statusLabeler statusSelector subEntry"></div>`;
+							const subEntry = tmpl.content.firstChild;
+							subEntry.textContent = sub;
+							subEntry.dataset.sub = sub;
+							subEntry.dataset.entryType = ent.Type;
+							subEntry.dataset.value = "";
 							if (prop.status) {
-								gsub.dataset.value = prop.status.Value;
+								subEntry.dataset.value = prop.status.Value;
 							}
-							// temporary border for letting user notice new gsub entries. (until reload page)
-							gsub.classList.add("newGrandSub");
+							// temporary border for letting user notice new subEntry entries. (until reload page)
+							subEntry.classList.add("newSubEntry");
 							const subEnt = document.querySelector(`.entry[data-entry-path="${parent}"]`);
 							if (!subEnt) {
 								// this could happen when user created non-direct child. eg. fx/main
 								// TODO: handle this gracefully
 								continue;
 							}
-							const gsubEnts = subEnt.querySelector(`.grandSubEntries`);
-							gsubEnts.append(gsub);
-							// TODO: hover on the new gsub entries doesn't work
+							const subEnts = subEnt.querySelector(`.subEntries`);
+							subEnts.append(subEntry);
+							// TODO: hover on the new subEntry entries doesn't work
 						}
-						const gsubArea = thisEnt.querySelector(".grandSubArea");
-						gsubArea.classList.remove("adding");
-						const adderInput = thisEnt.querySelector(".grandSubAdderInput");
+						const subArea = thisEnt.querySelector(".subEntryArea");
+						subArea.classList.remove("adding");
+						const adderInput = thisEnt.querySelector(".subEntryAdderInput");
 						adderInput.innerHTML = "";
 						printStatus("done");
 					});
@@ -1748,7 +1748,7 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 	for (const ent of targetEnts) {
 		let path = ent.dataset.entryPath;
 		if (sub != "") {
-			if (ent.querySelector(`.grandSubEntry[data-sub="${sub}"]`) == null) {
+			if (ent.querySelector(`.subEntry[data-sub="${sub}"]`) == null) {
 				continue;
 			}
 			path += `/${sub}`;
@@ -2199,7 +2199,7 @@ function updateFromPropertyPicker() {
 	for (const ent of selEnts) {
 		let path = ent.dataset.entryPath;
 		if (sub != "") {
-			if (ent.querySelector(`.grandSubEntry[data-sub="${sub}"]`) == null) {
+			if (ent.querySelector(`.subEntry[data-sub="${sub}"]`) == null) {
 				continue
 			}
 			path += `/${sub}`;
@@ -2604,9 +2604,9 @@ function toggleUpdatePropertyPopup(sel) {
 		const entPath = selEnt.dataset.entryPath;
 		let ent = selEnt;
 		let sub = "";
-		const grandSubEnt = sel.closest(".grandSubEntry");
-		if (grandSubEnt) {
-			ent = grandSubEnt;
+		const subEnt = sel.closest(".subEntry");
+		if (subEnt) {
+			ent = subEnt;
 			sub = ent.dataset.sub;
 		}
 		let ctg = "property";
@@ -3016,14 +3016,14 @@ function closeInfoContextMenu() {
 	return true;
 }
 
-function cancelGrandSubAdding() {
-	const grandSubAdding = document.querySelector(".grandSubArea.adding");
-	if (grandSubAdding == null) {
+function cancelSubEntryAdding() {
+	const subEntryAdding = document.querySelector(".subEntryArea.adding");
+	if (subEntryAdding == null) {
 		return false;
 	}
-	const editable = grandSubAdding.querySelector(".grandSubAdderInput");
+	const editable = subEntryAdding.querySelector(".subEntryAdderInput");
 	editable.textContent = "";
-	grandSubAdding.classList.remove("adding");
+	subEntryAdding.classList.remove("adding");
 	return true;
 }
 

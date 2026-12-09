@@ -1184,7 +1184,7 @@
 	background-color: var(--status-color-60, #DDD9);
 }
 
-.summaryDot.newGrandSub {
+.summaryDot.newSubEntry {
 	border: 1px solid #f84;
 }
 
@@ -1196,7 +1196,7 @@
 	content: "@";
 }
 
-.nonDirect .summaryDot.grandSubEntry {
+.nonDirect .summaryDot.subEntry {
 	border-radius: 6px;
 	padding: 0.1rem 0.25rem;
 	font-size: 0.5rem;
@@ -1219,11 +1219,11 @@
 	height: 0;
 }
 
-.grandSubArea {
+.subEntryArea {
    flex: 1;
 }
 
-.grandSubEntries {
+.subEntries {
 	display: flex;
 	flex-wrap: wrap;
 	font-size: 0.6rem;
@@ -1233,39 +1233,39 @@
 	flex-direction: column;
 }
 
-.grandSub {
+.subEntryItem {
 	display: flex;
 	align-items: center;
 	gap: 0.15rem 0;
 	flex-wrap: wrap;
 }
 
-.grandSub.nonDirect {
+.subEntryItem.nonDirect {
 	margin-top: 0.15rem;
 }
 
-.grandSubEntry.highlight {
+.subEntry.highlight {
 	outline: 1px solid var(--color-highlight);
 }
 
-.grandSub.nonDirect::before {
+.subEntryItem.nonDirect::before {
 	color: var(--color-border);
 	content: "L";
 }
 
-.entryArea:not(.editMode) .grandSubAdderLoader {
+.entryArea:not(.editMode) .subEntryAdderLoader {
 	visibility: hidden;
 }
 
-.grandSubArea:not(:hover) .grandSubAdderLoader {
+.subEntryArea:not(:hover) .subEntryAdderLoader {
 	visibility: hidden;
 }
 
-.grandSubAdderLoader {
+.subEntryAdderLoader {
 	margin-left: 0.1rem;
 }
 
-.grandSubAdderLoader:not(:hover) {
+.subEntryAdderLoader:not(:hover) {
 	cursor: pointer;
 	background-color: transparent;
 	outline: 1px solid #E0E0E0;
@@ -1273,29 +1273,29 @@
 	color: var(--color-border);
 }
 
-.grandSubAdderLoader:hover {
+.subEntryAdderLoader:hover {
 	cursor: pointer;
 }
 
-.grandSubArea.adding .grandSubAdderLoader {
+.subEntryArea.adding .subEntryAdderLoader {
 	display: none;
 }
 
-.grandSubEntries:not(.addable) .grandSubAdderLoader {
+.subEntries:not(.addable) .subEntryAdderLoader {
 	display: none;
 }
 
-.grandSubAdder {
+.subEntryAdder {
 	width: auto;
 	display: flex;
 	gap: 0.2rem;
 }
 
-.grandSubAdderInput {
+.subEntryAdderInput {
 	flex: 1;
 }
 
-.grandSubArea:not(.adding) .grandSubAdder {
+.subEntryArea:not(.adding) .subEntryAdder {
 	display: none;
 }
 
@@ -1543,7 +1543,7 @@
 	text-decoration: 2px underline #ffbbbb;
 }
 
-.gsInfo {
+.subEntryInfo {
 	flex: 1;
 	justify-content: space-between;
 	align-items: center;

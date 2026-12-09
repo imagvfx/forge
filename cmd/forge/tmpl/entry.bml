@@ -424,7 +424,7 @@
 												{{end}}
 											]
 											{{if index $.ShowGrandSub $ent.Type}}
-											<div class="grandSubArea"> [
+											<div class="subEntryArea"> [
 												{{if index $.SummaryGrandSub $ent.Type}}
 												{{$summary := statusSummary (index $.GrandSubEntGroups $ent.Path)}}
 												{{range $subType, $sum := $summary}}
@@ -448,7 +448,7 @@
 												]
 												{{end}}
 												{{else}}
-												<div class="grandSubEntries {{if and $possibleSubTypes (not (has $possibleSubTypes ","))}}addable{{end}}"> [
+												<div class="subEntries {{if and $possibleSubTypes (not (has $possibleSubTypes ","))}}addable{{end}}"> [
 													{{range $gsGroups := (index $.GrandSubEntGroups $ent.Path)}}
 													{{range $i, $gs := $gsGroups}}
 														{{$gsPath := slice $gs.Path (inc (len $ent.Path)) (len $gs.Path)}}
@@ -459,7 +459,7 @@
 														{{$direct = false}}
 														{{$gsName = slice $gsPath $idx (len $gsPath)}}
 														{{end}}
-														<div class="grandSub {{if not $direct}}nonDirect{{end}}"> [
+														<div class="subEntryItem {{if not $direct}}nonDirect{{end}}"> [
 														{{$assignee := ""}}{{$called := ""}}
 														{{with $p := index $gs.Property "assignee"}}{{$assignee = $p.Value}}{{$called = $p.Eval}}{{end}}
 														{{$status := ""}}{{with $p := index $gs.Property "status"}}{{$status = $p.Value}}{{end}}
@@ -468,10 +468,10 @@
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector grandSubEntry copyable" data-copy-key="{{$gsPath}} path" data-entry-path="{{$gs.Path}}" data-sub="{{$gsPath}}" data-entry-type="{{$gs.Type}}" data-value="{{$status}}"> [
+														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector subEntry copyable" data-copy-key="{{$gsPath}} path" data-entry-path="{{$gs.Path}}" data-sub="{{$gsPath}}" data-entry-type="{{$gs.Type}}" data-value="{{$status}}"> [
 															{{$gsName}}
 														]
-														<div class="gsInfo"> [
+														<div class="subEntryInfo"> [
 															<div class="assigneeLabel  {{if eq $.User.Name $assignee}}my{{end}}" data-assignee="{{$assignee}}"> [{{$called}}]
 															{{with $p := index $gs.Property "reviewer"}}{{if $p.Value}}<div class="reviewerLabel" data-reviewer="{{$p.Value}}"> [▸ {{$p.Eval}}]{{end}}{{end}}
 															<div class="flexSpacer"> []
@@ -483,9 +483,9 @@
 													{{end}}
 													{{end}}
 												]
-												<div class="summaryDot grandSubAdderLoader"> [+]
-												<div class="summaryDot grandSubAdder"> [
-													<div class="grandSubAdderInput" contenteditable="true"> []
+												<div class="summaryDot subEntryAdderLoader"> [+]
+												<div class="summaryDot subEntryAdder"> [
+													<div class="subEntryAdderInput" contenteditable="true"> []
 													<div> [+]
 												]
 												{{end}}
