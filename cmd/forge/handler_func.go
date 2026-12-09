@@ -53,7 +53,7 @@ var pageHandlerFuncs = template.FuncMap{
 	"formatTime": func(t time.Time) string {
 		return t.Format(time.RFC3339)
 	},
-	"subEntryName": func(name string) template.HTML {
+	"entryName": func(name string) template.HTML {
 		// wrap entry name after underscore or before camel cases
 		wasUnder := false
 		wasUpper := false
@@ -297,7 +297,7 @@ var pageHandlerFuncs = template.FuncMap{
 	"dir":  filepath.Dir,
 	"base": filepath.Base,
 	"statusSummary": func(entGroups [][]*forge.Entry) map[string]map[string]int {
-		// to know what is entGroups, see grandSubEntGroups
+		// to know what is entGroups, see subEntryGroups
 		summary := make(map[string]map[string]int) // map[entryType][status]occurence
 		for _, ents := range entGroups {
 			for _, ent := range ents {

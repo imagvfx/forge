@@ -500,13 +500,13 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			}
 		}
 	}
-	subEntryTags := make(map[string][]string)
+	entryTags := make(map[string][]string)
 	for t, val := range tag {
-		subEntryTags[t] = make([]string, 0, len(val))
+		entryTags[t] = make([]string, 0, len(val))
 		for v := range val {
-			subEntryTags[t] = append(subEntryTags[t], v)
+			entryTags[t] = append(entryTags[t], v)
 		}
-		sort.Strings(subEntryTags[t])
+		sort.Strings(entryTags[t])
 	}
 	// Sort sub entries.
 	entrySortProp := make(map[string]string)
@@ -679,11 +679,11 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 	}
 	sortProps(dirEntryHiddenProps)
-	// Get grand sub entries if needed.
-	grandSubEntGroups := make(map[string][][]*forge.Entry)
-	grandSubTypes := make(map[string][]string)
-	showGrandSub := make(map[string]bool)
-	summaryGrandSub := make(map[string]bool)
+	// Get sub entries if needed.
+	subEntryGroups := make(map[string][][]*forge.Entry)
+	subEntryTypes := make(map[string][]string)
+	showSubEntry := make(map[string]bool)
+	summarySubEntry := make(map[string]bool)
 	validTypes, err := h.server.FindEntryTypes(ctx)
 	if err != nil {
 		return err
@@ -693,7 +693,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		validType[typ] = true
 	}
 	for _, sub := range subEnts {
-		_, ok := grandSubTypes[sub.Type]
+		_, ok := subEntryTypes[sub.Type]
 		if ok {
 			continue
 		}
@@ -706,8 +706,8 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			}
 			continue
 		}
-		showGrandSub[sub.Type] = true
-		grandSubTypes[sub.Type] = strings.Fields(subtypes.Value)
+		showSubEntry[sub.Type] = true
+		subEntryTypes[sub.Type] = strings.Fields(subtypes.Value)
 		// summary_sub_entries needs expose_sub_entries to effect
 		_, err = h.server.GetGlobal(ctx, sub.Type, "summary_sub_entries")
 		if err != nil {
@@ -717,22 +717,22 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			}
 			continue
 		}
-		summaryGrandSub[sub.Type] = true
+		summarySubEntry[sub.Type] = true
 	}
-	grandSubEnts := make(map[*forge.Entry][]*forge.Entry)
+	subEntriesByParent := make(map[*forge.Entry][]*forge.Entry)
 	for _, sub := range subEnts {
-		typs, ok := grandSubTypes[sub.Type]
+		typs, ok := subEntryTypes[sub.Type]
 		if !ok {
 			continue
 		}
-		gsubEnts := make([]*forge.Entry, 0)
+		subEntList := make([]*forge.Entry, 0)
 		if len(typs) == 0 {
 			// get direct children
-			gsub, err := h.server.SubEntries(ctx, sub.Path)
+			subs, err := h.server.SubEntries(ctx, sub.Path)
 			if err != nil {
 				return err
 			}
-			gsubEnts = gsub
+			subEntList = subs
 		} else {
 			// find grand children of the type recursively
 			valids := []string{}
@@ -742,28 +742,28 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				}
 				valids = append(valids, typ)
 			}
-			gsub, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPath: &sub.Path, Types: valids})
+			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPath: &sub.Path, Types: valids})
 			if err != nil {
 				return err
 			}
-			gsubEnts = append(gsubEnts, gsub...)
+			subEntList = append(subEntList, subs...)
 		}
-		grandSubEnts[sub] = gsubEnts
+		subEntriesByParent[sub] = subEntList
 	}
-	for sub, gsubEnts := range grandSubEnts {
-		sortEntries(gsubEnts)
+	for sub, subEntList := range subEntriesByParent {
+		sortEntries(subEntList)
 		entryOrder := make(map[string]int)
-		for i, gsub := range gsubEnts {
-			entryOrder[gsub.Path] = i
+		for i, subEnt := range subEntList {
+			entryOrder[subEnt.Path] = i
 		}
 		toks := make(map[string][]string)
-		for _, gsub := range gsubEnts {
-			remain := gsub.Path[len(sub.Path)+1:]
-			toks[gsub.Path] = strings.Split(remain, "/")
+		for _, subEnt := range subEntList {
+			remain := subEnt.Path[len(sub.Path)+1:]
+			toks[subEnt.Path] = strings.Split(remain, "/")
 		}
-		sort.Slice(gsubEnts, func(i, j int) bool {
-			a := gsubEnts[i]
-			b := gsubEnts[j]
+		sort.Slice(subEntList, func(i, j int) bool {
+			a := subEntList[i]
+			b := subEntList[j]
 			n := len(toks[a.Path])
 			if len(toks[b.Path]) < n {
 				n = len(toks[b.Path])
@@ -785,23 +785,23 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		groups := make([][]*forge.Entry, 0)
 		oldg := ""
 		grp := make([]*forge.Entry, 0)
-		for _, gsub := range gsubEnts {
-			remain := gsub.Path[len(sub.Path)+1:]
+		for _, subEnt := range subEntList {
+			remain := subEnt.Path[len(sub.Path)+1:]
 			g, _, _ := strings.Cut(remain, "/")
 			if g != oldg && len(grp) != 0 {
 				groups = append(groups, grp)
 				grp = make([]*forge.Entry, 0)
 			}
-			grp = append(grp, gsub)
+			grp = append(grp, subEnt)
 			oldg = g
 		}
 		if len(grp) != 0 {
 			groups = append(groups, grp)
 		}
-		grandSubEntGroups[sub.Path] = groups
+		subEntryGroups[sub.Path] = groups
 	}
 	endStatus := make(map[string]map[string]bool)
-	for typ, gtyps := range grandSubTypes {
+	for typ, gtyps := range subEntryTypes {
 		// TODO: weird way to get all sub types, fix when we have a global one.
 		typs := gtyps
 		typs = append(typs, typ)
@@ -935,25 +935,25 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		UserWritable             bool
 		UserSetting              *forge.UserSetting
 		PageSetting              *forge.UserDataSection
-		Entry                    *forge.Entry
+		DirEntry                 *forge.Entry
 		EntryByPath              map[string]*forge.Entry
 		PrevEntry                *forge.Entry
 		NextEntry                *forge.Entry
-		EntryPinned              bool
+		DirEntryPinned           bool
 		SearchEntryType          string
 		Search                   string
 		QueryHasType             bool
 		ResultsFromSearch        bool
 		GroupByOverride          string
 		GroupByProp              string
-		SubEntriesByTypeByGroup  map[string]map[string][]*forge.Entry
+		EntriesByTypeByGroup     map[string]map[string][]*forge.Entry
 		StatusSummary            map[string]map[string]*statusCount
 		EndStatus                map[string]map[string]bool
 		Searches                 [][][2]string // [at][][name, query]
-		SubEntryTags             map[string][]string
-		ShowGrandSub             map[string]bool
-		SummaryGrandSub          map[string]bool
-		GrandSubEntGroups        map[string][][]*forge.Entry
+		EntryTags                map[string][]string
+		ShowSubEntry             map[string]bool
+		SummarySubEntry          map[string]bool
+		SubEntryGroups           map[string][][]*forge.Entry
 		DirEntryHiddenProperties []string
 		HiddenProperties         map[string][]string
 		PropertyFilters          map[string][]string
@@ -971,25 +971,25 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		UserWritable:             userWritable,
 		UserSetting:              setting,
 		PageSetting:              pageSetting,
-		Entry:                    ent,
+		DirEntry:                 ent,
 		EntryByPath:              entryByPath,
 		PrevEntry:                prevEntry,
 		NextEntry:                nextEntry,
-		EntryPinned:              entryPinned,
+		DirEntryPinned:           entryPinned,
 		SearchEntryType:          searchEntryType,
 		Search:                   search,
 		QueryHasType:             queryHasType,
 		ResultsFromSearch:        resultsFromSearch,
 		GroupByOverride:          groupByOverride,
 		GroupByProp:              groupByProp,
-		SubEntriesByTypeByGroup:  subEntsByTypeByGroup,
+		EntriesByTypeByGroup:     subEntsByTypeByGroup,
 		StatusSummary:            statusSummary,
 		EndStatus:                endStatus,
 		Searches:                 searches,
-		SubEntryTags:             subEntryTags,
-		ShowGrandSub:             showGrandSub,
-		SummaryGrandSub:          summaryGrandSub,
-		GrandSubEntGroups:        grandSubEntGroups,
+		EntryTags:                entryTags,
+		ShowSubEntry:             showSubEntry,
+		SummarySubEntry:          summarySubEntry,
+		SubEntryGroups:           subEntryGroups,
 		DirEntryHiddenProperties: dirEntryHiddenProps,
 		HiddenProperties:         hiddenProps,
 		PropertyFilters:          propFilters,

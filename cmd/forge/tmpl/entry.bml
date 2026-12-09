@@ -40,10 +40,10 @@
 			]
 			<div class="right"> [
 				<!-- Search Related -->
-				<div id="searchArea" data-search-from="/{{topName $.Entry.Path}}"> [
+				<div id="searchArea" data-search-from="/{{topName $.DirEntry.Path}}"> [
 					<div style="flex-basis:24rem;flex-grow:5;"> [
 					<div style="font-size:2rem"> [
-						<a href="/{{topName $.Entry.Path}}"> [<b> [{{topName $.Entry.Path}}]]
+						<a href="/{{topName $.DirEntry.Path}}"> [<b> [{{topName $.DirEntry.Path}}]]
 					]
 					<!-- Quick Search -->
 					<div id="quickSearch"> [
@@ -60,7 +60,7 @@
 					]
 					<!-- Search Box -->
 					<div style="flex-basis:24rem;flex-grow:1;display:flex;flex-direction:column;"> [
-						<form id="searchForm" action="/{{topName $.Entry.Path}}"> [
+						<form id="searchForm" action="/{{topName $.DirEntry.Path}}"> [
 							<select id="searchTypeSelect" name="search_entry_type" class="{{if $.QueryHasType}}notEffected{{end}}"> [
 								<option value=""> [(any)]
 								{{range $t := $.BaseEntryTypes}}
@@ -98,47 +98,47 @@
 				]
 				{{if not $.ResultsFromSearch}}
 				<!-- This Entry -->
-				<div class="dirEntry copyable" data-entry-path="{{$.Entry.Path}}" data-entry-type="{{$.Entry.Type}}" data-copy-key="path"> [
+				<div class="dirEntry copyable" data-entry-path="{{$.DirEntry.Path}}" data-entry-type="{{$.DirEntry.Type}}" data-copy-key="path"> [
 					<div class="dirEntryTop"> [
-						{{$propFilters := index $.PropertyFilters $.Entry.Type}}
-						{{$s := index $.Entry.Property "status"}}
-						<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$.Entry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
+						{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
+						{{$s := index $.DirEntry.Property "status"}}
+						<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
 						<div class="dirEntryTitle"> [
-							{{pathLinks $.Entry.Path}}
-							{{if recent $.Entry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
+							{{pathLinks $.DirEntry.Path}}
+							{{if recent $.DirEntry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 							<div class="recentlyUpdatedDot forEntry"> []
 							{{end}}
 							<div class="copyCurrentPathButton"> []
 						]
-						{{if $.Entry.Archived}}
+						{{if $.DirEntry.Archived}}
 						<div class="archivedLabel"> [Archived]
 						{{end}}
 						<div class="flexSpacer"> []
 						<div class="dirEntryFunctions"> [
 							<form action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
 								<input name="update_pinned_path" type="hidden" value="1"> []
-								<input name="pinned_path" type="hidden" value="{{$.Entry.Path}}">
-								<input name="pinned_path_at" type="hidden" value="{{if $.EntryPinned}}-1{{else}}{{len $.UserSetting.PinnedPaths}}{{end}}"> []
+								<input name="pinned_path" type="hidden" value="{{$.DirEntry.Path}}">
+								<input name="pinned_path_at" type="hidden" value="{{if $.DirEntryPinned}}-1{{else}}{{len $.UserSetting.PinnedPaths}}{{end}}"> []
 								<button id="updatePinnedPathButton" hidden> []
-								<label for="updatePinnedPathButton"> [{{if $.EntryPinned}}Unpin{{else}}Pin{{end}}]
+								<label for="updatePinnedPathButton"> [{{if $.DirEntryPinned}}Unpin{{else}}Pin{{end}}]
 							]
 							<form action="/api/rename-entry" method="post" onSubmit="return renameEntry(this);"> [
-								<input name="path" type="hidden" value="{{$.Entry.Path}}"> []
-								<input id="renameInput" class="nodisplay" name="new-name" type="text" value="{{$.Entry.Name}}"> []
+								<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
+								<input id="renameInput" class="nodisplay" name="new-name" type="text" value="{{$.DirEntry.Name}}"> []
 							]
 							<label id="rename-display-toggle" class="item-box" onclick="toggleRenameInput()"> [Rename]
 							{{if $.UserWritable}}
-							{{if $.Entry.Archived}}
+							{{if $.DirEntry.Archived}}
 							<form action="/api/unarchive-entry" method="post" onSubmit="return submitAPI(this);"> [
 								<input name="unarchive_entry" type="hidden" value="1"> []
-								<input name="path" type="hidden" value="{{$.Entry.Path}}"> []
+								<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
 								<button id="unarchiveEntryButton" hidden> []
 								<label for="unarchiveEntryButton"> [Unarchive]
 							]
 							{{else}}
 							<form action="/api/archive-entry" method="post" onSubmit="return submitAPI(this);"> [
 								<input name="archive_entry" type="hidden" value="1"> []
-								<input name="path" type="hidden" value="{{$.Entry.Path}}"> []
+								<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
 								<button id="archiveEntryButton" hidden> []
 								<label for="archiveEntryButton"> [Archive]
 							]
@@ -149,8 +149,8 @@
 					]
 					<div class="dirEntryBottom" data-selected-category="{{$.UserSetting.EntryPageSelectedCategory}}" data-show-hidden="{{$.UserSetting.EntryPageShowHiddenProperty}}"> [
 						<div class="dirEntryThumbnailContainer"> [
-							{{$thumbnailPath := index $.ThumbnailPath $.Entry.Path}}
-							<a class="thumbnail {{if $.Entry.HasThumbnail}}exists{{else if $thumbnailPath}}inherited{{end}}"> [
+							{{$thumbnailPath := index $.ThumbnailPath $.DirEntry.Path}}
+							<a class="thumbnail {{if $.DirEntry.HasThumbnail}}exists{{else if $thumbnailPath}}inherited{{end}}"> [
 								<img class="thumbnailImg" src="/thumbnail{{$thumbnailPath}}" loading="lazy"> []
 							]
 						]
@@ -171,9 +171,9 @@
 						]
 						<!-- Property / Environ / Access Items -->
 						<div class="dirEntryInfos"> [
-							{{$propFilters := index $.PropertyFilters $.Entry.Type}}
+							{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 							{{range $name := $propFilters}}
-							{{with $p := index $.Entry.Property $name}}
+							{{with $p := index $.DirEntry.Property $name}}
 							<div class="dirEntryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
 								<div class="infoTop copyable"> [
 									<div class="infoTitle statusSelector"> [
@@ -190,7 +190,7 @@
 							{{end}}
 							{{end}}
 							{{range $name := $.DirEntryHiddenProperties}}
-							{{with $p := index $.Entry.Property $name}}
+							{{with $p := index $.DirEntry.Property $name}}
 							<div class="dirEntryInfo info hiddenProperty" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
 								<div class="infoTop copyable"> [
 									<div class="infoTitle statusSelector"> [
@@ -210,7 +210,7 @@
 							{{range $e := $.Environs}}
 							<div class="dirEntryInfo info" data-category="environ" data-entry-path="{{$e.EntryPath}}" data-name="{{$e.Name}}"> [
 								<div class="infoTop copyable"> [
-									{{if eq $e.EntryPath $.Entry.Path}}
+									{{if eq $e.EntryPath $.DirEntry.Path}}
 									<img class="overrideInfoIcon" src="/asset/override.svg">[]
 									{{end}}
 									<div class="infoTitle statusSelector" title="defined at {{$e.EntryPath}}"> [
@@ -229,7 +229,7 @@
 							{{range $a := $.AccessList}}
 							<div class="dirEntryInfo info" data-category="access" data-entry-path="{{$a.EntryPath}}" data-name="{{$a.Name}}"> [
 								<div class="infoTop copyable"> [
-									{{if eq $a.EntryPath $.Entry.Path}}
+									{{if eq $a.EntryPath $.DirEntry.Path}}
 									<img class="overrideInfoIcon" src="/asset/override.svg">[]
 									{{end}}
 									<div class="infoTitle statusSelector" title="defined at {{$a.EntryPath}}"> [
@@ -266,7 +266,7 @@
 					]
 					<div class="statusSummary" data-selected="" data-selected-entry-type="" data-selected-status=""> [
 						{{$nTotal := 0}}
-						{{range $entType, $entsByGroup := $.SubEntriesByTypeByGroup}}
+						{{range $entType, $entsByGroup := $.EntriesByTypeByGroup}}
 						{{$nInType := 0}}
 						{{range $ents := $entsByGroup}}
 						{{$nInType = add $nInType (len $ents)}}
@@ -302,7 +302,7 @@
 						{{end}}
 					]
 					<div class="entryTags"> [
-						{{range $t, $vals := $.SubEntryTags}}
+						{{range $t, $vals := $.EntryTags}}
 						{{if $vals}}
 						<div style="display:flex;flex-wrap:wrap;justify-content:end;"> [
 							<div class="flexSpacer"> []
@@ -316,20 +316,20 @@
 					<div class="entryFunctions"> [
 						<div class="flexSpacer"> []
 						<form id="addExcelForm" action="/api/bulk-update" method="post" enctype="multipart/form-data" onSubmit="return submitAPI(this);"> [
-							<input name="path" type="hidden" value="{{$.Entry.Path}}"> []
+							<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
 							<input name="add" type="hidden" value="1"> []
 							<input id="addExcelFile" class="nodisplay" name="file" type="file" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"> []
 							<label id="forAddExcelFile" for="addExcelFile"> [Add]
 						]
 						<form id="updateExcelForm" action="/api/bulk-update" method="post" enctype="multipart/form-data" onSubmit="return submitAPI(this);"> [
-							<input name="path" type="hidden" value="{{$.Entry.Path}}"> []
+							<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
 							<input id="updateExcelFile" class="nodisplay" name="file" type="file" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"> []
 							<label id="forUpdateExcelFile" for="updateExcelFile"> [Update]
 						]
 						<div id="downloadAsExcelButton"> [Download]
 					]
 					{{$i := 0}}
-					{{range $entType, $entsByGroup := $.SubEntriesByTypeByGroup}}
+					{{range $entType, $entsByGroup := $.EntriesByTypeByGroup}}
 					<div class="entryListForType" data-entry-type="{{$entType}}"> [
 						<div class="entryTypeBar"> [
 							{{$nInType := 0}}
@@ -341,7 +341,7 @@
 								<b class="entryTypeCount"> [({{$nInType}})]
 							]
 							<!-- Add Entry -->
-							<form class="addEntryForm" data-parent="{{$.Entry.Path}}" data-type="{{$entType}}" action="/api/add-entry" method="POST" onSubmit="return submitAPI(this);"> [
+							<form class="addEntryForm" data-parent="{{$.DirEntry.Path}}" data-type="{{$entType}}" action="/api/add-entry" method="POST" onSubmit="return submitAPI(this);"> [
 								<input name="name" placeholder="name" {{if $.ResultsFromSearch}}disabled{{end}}> []
 								<button {{if $.ResultsFromSearch}}disabled{{end}}> [+]
 							]
@@ -371,20 +371,20 @@
 								<button> [Sort]
 							]
 						]
-						{{range $group, $subEntries := $entsByGroup}}
-						{{if $subEntries}}
+						{{range $group, $entries := $entsByGroup}}
+						{{if $entries}}
 						<div class="entryListContainer" {{with and $.ResultsFromSearch $.GroupByProp}}data-hide="1"{{end}}> [
 							{{if and $.ResultsFromSearch $.GroupByProp}}
 							<div class="entryGroup"> [
 								<img class="entryListExpander" src="/asset/down-arrow.svg" title="shift+click to collapse/expand all"> []
 								<div class="groupByLabel"> [{{$.GroupByProp}}: {{$group}}]
-								<div class="entryGroupCount"> [({{len $subEntries}})]
+								<div class="entryGroupCount"> [({{len $entries}})]
 							]
 							{{end}}
 							<!-- Entries -->
 							<div class="entryList"> [
 								{{$propFilters := index $.PropertyFilters $entType}}
-								{{range $k, $ent := $subEntries}}
+								{{range $k, $ent := $entries}}
 								{{$possibleSubTypes := ""}}
 								{{with $t := index $ent.Property ".sub_entry_types"}}
 								{{$possibleSubTypes = trim $t.Value}}
@@ -392,13 +392,13 @@
 								<div class="entry copyable {{if eq $.UserSetting.SearchView ""}}expanded{{end}}" data-copy-key="path" data-entry-path="{{$ent.Path}}" data-entry-type="{{$ent.Type}}" data-possible-sub-types={{$possibleSubTypes}}> [
 									{{if and $.ResultsFromSearch (ne $.UserSetting.EntryGroupBy "parent")}}
 									{{$parent := dir $ent.Path}}
-									<a class="parentLink" href="{{$parent}}"> [{{trimPrefix $parent (addString $.Entry.Path "/")}}]
+									<a class="parentLink" href="{{$parent}}"> [{{trimPrefix $parent (addString $.DirEntry.Path "/")}}]
 									{{end}}
 									<div class="entryTop"> [
 										{{$s := index $ent.Property "status"}}
 										{{$ts := index $ent.Property "temp_status"}}
 										<div class="statusDot statusSelector statusLabeler" data-sub="" data-entry-type="{{$entType}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
-										<a class="entryName" href="{{$ent.Path}}"> [{{subEntryName $ent.Name}}]
+										<a class="entryName" href="{{$ent.Path}}"> [{{entryName $ent.Name}}]
 										{{if recent $ent.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 										<div class="recentlyUpdatedDot forEntry"> []
 										{{end}}
@@ -423,10 +423,10 @@
 												{{with $p := index $ent.Property "due"}}{{if $p.Value}}<div class="dueLabel" data-due="{{$p.Value}}" title="{{$p.Value}}"> []{{end}}{{end}}
 												{{end}}
 											]
-											{{if index $.ShowGrandSub $ent.Type}}
+											{{if index $.ShowSubEntry $ent.Type}}
 											<div class="subEntryArea"> [
-												{{if index $.SummaryGrandSub $ent.Type}}
-												{{$summary := statusSummary (index $.GrandSubEntGroups $ent.Path)}}
+												{{if index $.SummarySubEntry $ent.Type}}
+												{{$summary := statusSummary (index $.SubEntryGroups $ent.Path)}}
 												{{range $subType, $sum := $summary}}
 												{{$total := 0}}
 												<div class="statusGroup sub"> [
@@ -449,33 +449,33 @@
 												{{end}}
 												{{else}}
 												<div class="subEntries {{if and $possibleSubTypes (not (has $possibleSubTypes ","))}}addable{{end}}"> [
-													{{range $gsGroups := (index $.GrandSubEntGroups $ent.Path)}}
-													{{range $i, $gs := $gsGroups}}
-														{{$gsPath := slice $gs.Path (inc (len $ent.Path)) (len $gs.Path)}}
-														{{$idx := strIndex $gsPath "/"}}
+													{{range $subGroups := (index $.SubEntryGroups $ent.Path)}}
+													{{range $i, $sub := $subGroups}}
+														{{$subPath := slice $sub.Path (inc (len $ent.Path)) (len $sub.Path)}}
+														{{$idx := strIndex $subPath "/"}}
 														{{$direct := true}}
-														{{$gsName := $gsPath}}
+														{{$subName := $subPath}}
 														{{if ne $idx -1}}
 														{{$direct = false}}
-														{{$gsName = slice $gsPath $idx (len $gsPath)}}
+														{{$subName = slice $subPath $idx (len $subPath)}}
 														{{end}}
 														<div class="subEntryItem {{if not $direct}}nonDirect{{end}}"> [
 														{{$assignee := ""}}{{$called := ""}}
-														{{with $p := index $gs.Property "assignee"}}{{$assignee = $p.Value}}{{$called = $p.Eval}}{{end}}
-														{{$status := ""}}{{with $p := index $gs.Property "status"}}{{$status = $p.Value}}{{end}}
-														{{$reviewer := ""}}{{with $p := index $gs.Property "reviewer"}}{{$reviewer = $p.Eval}}{{end}}
-														{{$due := ""}}{{with $p:= index $gs.Property "due"}}{{$due = $p.Value}}{{end}}
+														{{with $p := index $sub.Property "assignee"}}{{$assignee = $p.Value}}{{$called = $p.Eval}}{{end}}
+														{{$status := ""}}{{with $p := index $sub.Property "status"}}{{$status = $p.Value}}{{end}}
+														{{$reviewer := ""}}{{with $p := index $sub.Property "reviewer"}}{{$reviewer = $p.Eval}}{{end}}
+														{{$due := ""}}{{with $p:= index $sub.Property "due"}}{{$due = $p.Value}}{{end}}
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector subEntry copyable" data-copy-key="{{$gsPath}} path" data-entry-path="{{$gs.Path}}" data-sub="{{$gsPath}}" data-entry-type="{{$gs.Type}}" data-value="{{$status}}"> [
-															{{$gsName}}
+														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
+															{{$subName}}
 														]
 														<div class="subEntryInfo"> [
 															<div class="assigneeLabel  {{if eq $.User.Name $assignee}}my{{end}}" data-assignee="{{$assignee}}"> [{{$called}}]
-															{{with $p := index $gs.Property "reviewer"}}{{if $p.Value}}<div class="reviewerLabel" data-reviewer="{{$p.Value}}"> [▸ {{$p.Eval}}]{{end}}{{end}}
+															{{with $p := index $sub.Property "reviewer"}}{{if $p.Value}}<div class="reviewerLabel" data-reviewer="{{$p.Value}}"> [▸ {{$p.Eval}}]{{end}}{{end}}
 															<div class="flexSpacer"> []
-															{{if not (index $.EndStatus $gs.Type $status)}}
+															{{if not (index $.EndStatus $sub.Type $status)}}
 															<div class="dueLabel" data-due="{{$due}}" title="{{$due}}"> []
 															{{end}}
 														]
