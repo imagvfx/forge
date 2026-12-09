@@ -471,7 +471,7 @@
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
+														<div class="subEntry {{if eq $.User.Name $assignee}}my{{end}} copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
 															{{$subName}}
 														]
 														{{if or $assignee $reviewer $due}}
@@ -485,8 +485,8 @@
 													{{end}}
 													{{end}}
 												]
-												<div class="summaryDot subEntryAdderLoader"> [+]
-												<div class="summaryDot subEntryAdder"> [
+												<div class="subEntryAdderLoader"> [+]
+												<div class="subEntryAdder"> [
 													<div class="subEntryAdderInput" contenteditable="true"> []
 													<div> [+]
 												]

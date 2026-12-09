@@ -1101,7 +1101,7 @@ window.onload = () => {
 		);
 	}
 	const subEntArea = document.querySelector(".entryArea");
-	for (const dot of document.getElementsByClassName("summaryDot")) {
+	for (const dot of document.getElementsByClassName("subEntry")) {
 		dot.onclick = (event) => {
 			// go to the entry the dot is indicating.
 			// *unless* user want to edit the entry in the current page.
@@ -1204,7 +1204,7 @@ window.onload = () => {
 				// but entry selection is separate from that.
 				return;
 			}
-			if (event.target.closest(".statusDot, .summaryDot, .infoTitle, .assigneeInput, .pathText, .thumbnailViewExpander") != null) {
+			if (event.target.closest(".statusDot, .subEntry, .subEntryAdderLoader, .subEntryAdder, .infoTitle, .assigneeInput, .pathText, .thumbnailViewExpander") != null) {
 				return;
 			}
 			if (!alreadyHandled && subEntArea.classList.contains("editMode")) {
@@ -1475,7 +1475,7 @@ window.onload = () => {
 							}
 							const prop = ent.Property;
 							const tmpl = document.createElement("template");
-							tmpl.innerHTML = `<div class="summaryDot subEntry"></div>`;
+							tmpl.innerHTML = `<div class="subEntry"></div>`;
 							const subEntry = tmpl.content.firstChild;
 							subEntry.textContent = sub;
 							subEntry.dataset.sub = sub;

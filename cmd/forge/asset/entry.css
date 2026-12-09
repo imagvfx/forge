@@ -1167,7 +1167,9 @@
 	border: 1px solid var(--status-color, var(--color-border));
 }
 
-.summaryDot {
+.subEntry,
+.subEntryAdderLoader,
+.subEntryAdder {
 	width: fit-content;
 	height: auto;
 	border-radius: 7px;
@@ -1180,23 +1182,23 @@
 	user-select: none;
 }
 
-.summaryDot[data-entry-type][data-value]:not([data-value=""]) {
+.subEntry[data-entry-type][data-value]:not([data-value=""]) {
 	background-color: var(--status-color-60, #DDD9);
 }
 
-.summaryDot.newSubEntry {
+.subEntry.newSubEntry {
 	border: 1px solid #f84;
 }
 
-.entryArea:not(.editMode) .summaryDot {
-   cursor: pointer;
+.entryArea:not(.editMode) .subEntry {
+	cursor: pointer;
 }
 
-.summaryDot.my:before {
+.subEntry.my:before {
 	content: "@";
 }
 
-.nonDirect .summaryDot.subEntry {
+.nonDirect .subEntry {
 	border-radius: 6px;
 	padding: 0.1rem 0.25rem;
 	font-size: 0.5rem;
@@ -1851,7 +1853,7 @@
 	z-index: 1;
 }
 
-.summaryDot > #statusLabel{
+.subEntry > #statusLabel {
 	font-size: 0.6rem;
 }
 
