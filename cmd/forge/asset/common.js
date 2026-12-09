@@ -3,13 +3,13 @@
 function printStatus(s) {
 	let statusBar = document.getElementById("statusBar");
 	statusBar.classList.remove("error");
-	statusBar.innerHTML = s;
+	statusBar.textContent = s;
 }
 
 function printErrorStatus(e) {
 	let statusBar = document.getElementById("statusBar");
 	statusBar.classList.add("error");
-	statusBar.innerHTML = e;
+	statusBar.textContent = e;
 }
 
 function clearStatus() {
