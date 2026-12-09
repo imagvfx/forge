@@ -418,7 +418,6 @@
 												{{with $p := index $ent.Property "reviewer"}}{{if $p.Value}}<div class="reviewerLabel" data-reviewer="{{$p.Value}}"> [▸ {{$p.Eval}}]{{end}}{{end}}
 												{{with $p := index $ent.Property "undistort_resolution"}}{{if $p.Value}}<span class="undistortInfo" title="undistorted"> []{{end}}{{end}}
 												{{$status := ""}}{{with $p := index $ent.Property "status"}}{{$status = $p.Value}}{{end}}
-												<div class="flexSpacer"> []
 												{{if not (index $.EndStatus $ent.Type $status)}}
 												{{with $p := index $ent.Property "due"}}{{if $p.Value}}<div class="dueLabel" data-due="{{$p.Value}}" title="{{$p.Value}}"> []{{end}}{{end}}
 												{{end}}
@@ -463,22 +462,25 @@
 														{{$assignee := ""}}{{$called := ""}}
 														{{with $p := index $sub.Property "assignee"}}{{$assignee = $p.Value}}{{$called = $p.Eval}}{{end}}
 														{{$status := ""}}{{with $p := index $sub.Property "status"}}{{$status = $p.Value}}{{end}}
-														{{$reviewer := ""}}{{with $p := index $sub.Property "reviewer"}}{{$reviewer = $p.Eval}}{{end}}
-														{{$due := ""}}{{with $p:= index $sub.Property "due"}}{{$due = $p.Value}}{{end}}
+														{{$reviewer := ""}}{{$reviewerCalled := ""}}
+														{{with $p := index $sub.Property "reviewer"}}{{$reviewer = $p.Value}}{{$reviewerCalled = $p.Eval}}{{end}}
+														{{$due := ""}}
+														{{if not (index $.EndStatus $sub.Type $status)}}
+														{{with $p := index $sub.Property "due"}}{{$due = $p.Value}}{{end}}
+														{{end}}
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
 														<div class="summaryDot {{if eq $.User.Name $assignee}}my{{end}} statusLabeler statusSelector subEntry copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
 															{{$subName}}
 														]
+														{{if or $assignee $reviewer $due}}
 														<div class="subEntryInfo"> [
-															<div class="assigneeLabel  {{if eq $.User.Name $assignee}}my{{end}}" data-assignee="{{$assignee}}"> [{{$called}}]
-															{{with $p := index $sub.Property "reviewer"}}{{if $p.Value}}<div class="reviewerLabel" data-reviewer="{{$p.Value}}"> [▸ {{$p.Eval}}]{{end}}{{end}}
-															<div class="flexSpacer"> []
-															{{if not (index $.EndStatus $sub.Type $status)}}
-															<div class="dueLabel" data-due="{{$due}}" title="{{$due}}"> []
-															{{end}}
+															{{if $assignee}}<div class="assigneeLabel {{if eq $.User.Name $assignee}}my{{end}}"> [{{$called}}]{{end}}
+															{{if $reviewer}}<div class="reviewerLabel" data-reviewer="{{$reviewer}}"> [▸ {{$reviewerCalled}}]{{end}}
+															{{if $due}}<div class="dueLabel" data-due="{{$due}}" title="{{$due}}"> []{{end}}
 														]
+														{{end}}
 														]
 													{{end}}
 													{{end}}
