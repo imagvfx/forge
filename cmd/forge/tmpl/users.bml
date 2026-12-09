@@ -3,59 +3,7 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
-	]
-	<body> [
-		{{template "nav.bml" $}}
-		<div class="main"> [
-			<div class="one {{if $.EditMode}}editMode{{end}}"> [
-				{{if $.UserIsAdmin}}
-				<div class="editModeDiv"> [<div class="editModeButton"> [edit]]
-				{{end}}
-				<div class="users"> [
-				<h1> [
-					Users
-				]
-				<form id="addUserForm" class="onlyEditMode" onsubmit="return false" method="post" action="/api/add-user"> [
-					<input name="user" type="text" size="6" style="width:7.5rem" placeholder="user" value=""> []
-					<input name="called" type="text" size="6" style="width:7.5rem" placeholder="called" value=""> []
-					<button> [Add]
-				]
-				{{range $u := $.Users}}
-				<div class="user" data-user="{{$u.Name}}"> [
-					<div> [<span class="userID"> [{{$u.Name}}]]
-					<div> [<span class="userCalled onlyViewMode"> [- {{$u.Called}}]]
-					<form class="updateUserCalledForm onlyEditMode" onsubmit="return false" method="post" action="/api/update-user-called"> [
-						<input name="user" type="hidden" size="6" style="width:7.5rem" placeholder="user" value="{{$u.Name}}"> []
-						<input name="called" type="text" size="6" style="width:7.5rem" placeholder="called" value="{{$u.Called}}"> []
-					]
-					{{if $.UserIsAdmin}}
-					<div class="disableButton button"> [Disable]
-					{{end}}
-				]
-				{{end}}
-				]
-				{{if $.UserIsAdmin}}
-				<div class="disabledUsers"> [
-				<h1> [
-					Disabled Users
-				]
-				{{range $u := $.DisabledUsers}}
-				<div class="user" data-user="{{$u.Name}}"> [
-					<div> [<span class="userID"> [{{$u.Name}}] - {{$u.Called}}]
-					<div class="enableButton button"> [Enable]
-				]
-				{{end}}
-				]
-				{{end}}
-			]
-			<div id="footer"> [
-				<div id="statusBar"> []
-			]
-		]
-	]
-]
-
-<style> [```
+		<style> [```
 .editModeDiv {
 	display: flex;
 	justify-content: end;
@@ -148,8 +96,58 @@
 	background-color: #fff;
 	border: 1px solid #444;
 }
-
-```]
+		```]
+	]
+	<body> [
+		{{template "nav.bml" $}}
+		<div class="main"> [
+			<div class="one {{if $.EditMode}}editMode{{end}}"> [
+				{{if $.UserIsAdmin}}
+				<div class="editModeDiv"> [<div class="editModeButton"> [edit]]
+				{{end}}
+				<div class="users"> [
+				<h1> [
+					Users
+				]
+				<form id="addUserForm" class="onlyEditMode" onsubmit="return false" method="post" action="/api/add-user"> [
+					<input name="user" type="text" size="6" style="width:7.5rem" placeholder="user" value=""> []
+					<input name="called" type="text" size="6" style="width:7.5rem" placeholder="called" value=""> []
+					<button> [Add]
+				]
+				{{range $u := $.Users}}
+				<div class="user" data-user="{{$u.Name}}"> [
+					<div> [<span class="userID"> [{{$u.Name}}]]
+					<div> [<span class="userCalled onlyViewMode"> [- {{$u.Called}}]]
+					<form class="updateUserCalledForm onlyEditMode" onsubmit="return false" method="post" action="/api/update-user-called"> [
+						<input name="user" type="hidden" size="6" style="width:7.5rem" placeholder="user" value="{{$u.Name}}"> []
+						<input name="called" type="text" size="6" style="width:7.5rem" placeholder="called" value="{{$u.Called}}"> []
+					]
+					{{if $.UserIsAdmin}}
+					<div class="disableButton button"> [Disable]
+					{{end}}
+				]
+				{{end}}
+				]
+				{{if $.UserIsAdmin}}
+				<div class="disabledUsers"> [
+				<h1> [
+					Disabled Users
+				]
+				{{range $u := $.DisabledUsers}}
+				<div class="user" data-user="{{$u.Name}}"> [
+					<div> [<span class="userID"> [{{$u.Name}}] - {{$u.Called}}]
+					<div class="enableButton button"> [Enable]
+				]
+				{{end}}
+				]
+				{{end}}
+			]
+			<div id="footer"> [
+				<div id="statusBar"> []
+			]
+		]
+	]
+]
 
 <script> [```
 "use strict";

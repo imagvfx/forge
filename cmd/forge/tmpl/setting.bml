@@ -3,6 +3,29 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
+		<style> [`
+.inputLabel {
+	width: 12rem;
+	box-sizing: border-box;
+}
+.input {
+	margin-left: 1rem;
+	width: 20rem;
+	box-sizing: border-box;
+}
+.halfInput {
+	margin-left: 1rem;
+	width: 9.5rem;
+	box-sizing: border-box;
+}
+.button {
+	margin-left: 1rem;
+	box-sizing: border-box;
+}
+#addUserDataSectionInput {
+	display: block;
+}
+		`]
 	]
 	<body> [
 		{{template "nav.bml" $}}
@@ -70,27 +93,3 @@
 		]
 	]
 ]
-
-<style> [`
-.inputLabel {
-	width: 12rem;
-	box-sizing: border-box;
-}
-.input {
-	margin-left: 1rem;
-	width: 20rem;
-	box-sizing: border-box;
-}
-.halfInput {
-	margin-left: 1rem;
-	width: 9.5rem;
-	box-sizing: border-box;
-}
-.button {
-	margin-left: 1rem;
-	box-sizing: border-box;
-}
-#addUserDataSectionInput {
-	display: block;
-}
-`]

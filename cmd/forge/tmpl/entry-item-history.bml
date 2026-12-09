@@ -2,6 +2,15 @@
 <html> [
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
+		<style> [```
+pre {
+	white-space: pre-wrap;
+}
+
+.property {
+	max-width: 60rem;
+}
+		```]
 	]
 	<body> [
 		{{template "nav.bml" $}}
@@ -38,15 +47,6 @@
 	]
 ]
 
-<style> [```
-pre {
-	white-space: pre-wrap;
-}
-
-.property {
-	max-width: 60rem;
-}
-```]
 <script> [```
 "use strict";
 

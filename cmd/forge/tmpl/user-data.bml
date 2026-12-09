@@ -3,39 +3,7 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
-	]
-	<body> [
-		{{template "nav.bml" $}}
-		<div class="main"> [
-			<div class="one"> [
-				<div id="section" data-section="{{$.Section.Section}}"> [
-					<h1 class="sectionTitle"> [User Data / {{$.Section.Section}}]
-					<a id="deleteSectionButton"> [delete]
-				]
-				<div id="userDataAdder"> [
-					<input id="addKeyInput" placeholder="add key" autocomplete="off"> []
-				]
-				{{range $key, $value := $.Section.Data}}
-				<div class="userData"> [
-					<div class="keySection"> [
-						<button class="deleteDataButton" data-key="{{$key}}"> [<hr>]
-						<div class="dataKey"> [{{$key}}]
-					]
-					<div class="valueSection"> [
-						<textarea class="dataEdit" data-key="{{$key}}" autocomplete="off"> [{{$value}}]
-						<button class="updateDataButton" data-key="{{$key}}"> [Update]
-					]
-				]
-				{{end}}
-			]
-			<div id="footer"> [
-				<div id="statusBar"> []
-			]
-		]
-	]
-]
-
-<style> [`
+		<style> [`
 textarea {
 	font-size: 0.9rem;
 }
@@ -114,7 +82,38 @@ textarea {
 	height: 1.5rem;
 	margin: 0.1rem;
 }
-`]
+		`]
+	]
+	<body> [
+		{{template "nav.bml" $}}
+		<div class="main"> [
+			<div class="one"> [
+				<div id="section" data-section="{{$.Section.Section}}"> [
+					<h1 class="sectionTitle"> [User Data / {{$.Section.Section}}]
+					<a id="deleteSectionButton"> [delete]
+				]
+				<div id="userDataAdder"> [
+					<input id="addKeyInput" placeholder="add key" autocomplete="off"> []
+				]
+				{{range $key, $value := $.Section.Data}}
+				<div class="userData"> [
+					<div class="keySection"> [
+						<button class="deleteDataButton" data-key="{{$key}}"> [<hr>]
+						<div class="dataKey"> [{{$key}}]
+					]
+					<div class="valueSection"> [
+						<textarea class="dataEdit" data-key="{{$key}}" autocomplete="off"> [{{$value}}]
+						<button class="updateDataButton" data-key="{{$key}}"> [Update]
+					]
+				]
+				{{end}}
+			]
+			<div id="footer"> [
+				<div id="statusBar"> []
+			]
+		]
+	]
+]
 
 <script> [`
 "use strict";

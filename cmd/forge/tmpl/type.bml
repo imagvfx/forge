@@ -3,87 +3,7 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
-	]
-	<body> [
-		{{template "nav.bml" $}}
-		<div class="main"> [
-			<div class="one"> [
-				{{range $t := $.EntryTypes}}
-				<div class="entryType"> [
-					<div style="margin-bottom:1rem;display:flex;gap:0.3rem;"> [
-						<div class="entryTypeName"> [{{$t.Name}}]
-						<div data-entry-type="{{$t.Name}}" class="entryTypeDeleteButton"> [-]
-					]
-					<div class="subGroup"> [
-						<form class="addForm" action="/api/add-default" method="post"> [
-							<input readonly name="entry_type" type="hidden" value="{{$t.Name}}"> []
-							<select name="category" style="width:6rem;"> [
-								<option value="property"> [property]
-								<option value="environ"> [environ]
-								<option value="access"> [access]
-								<option value="sub_entry"> [sub entry]
-								{{if not (has $t.Name ".")}}
-								<!-- global only has meaning to base types -->
-								<option value="global"> [global]
-								{{end}}
-							]
-							<input name="name" type="text" value="" placeholder="name" style="width:10rem;"> []
-							<input name="type" type="text" value="" placeholder="type" style="width:8rem;"> []
-							<input name="value" type="text" value="" placeholder="value" style="width:32rem;"> []
-							<button type="submit"> [Add]
-						]
-						<div style="height:0.5rem"> []
-						{{range $d := $t.Defaults}}
-						<div class="modifyForms"> [
-							<button class="deleteButton" data-action="/api/delete-default" data-entry-type="{{$t.Name}}" data-category="{{$d.Category}}" data-name="{{$d.Name}}"> [-]
-							<form class="updateForm" action="/api/update-default" method="post"> [
-								<input hidden name="entry_type" value="{{$t.Name}}"> []
-								<input readonly class="firstVisible" name="category" type="text" value="{{$d.Category}}" style="width:6rem;"> []
-								<input readonly name="name" type="hidden" value="{{$d.Name}}"> []
-								<input name="new_name" type="text" value="{{$d.Name}}" style="width:10rem;"> []
-								<input name="type" type="text" value="{{$d.Type}}" style="width:8rem;"> []
-								<textarea class="valueEdit lastVisible" name="value" type="text"> [{{$d.Value}}]
-								<button hidden type="submit"> [Set]
-							]
-						]
-						{{end}}
-						{{range $g := $t.Globals}}
-						<div class="modifyForms"> [
-							<button class="deleteButton" data-action="/api/delete-global" data-entry-type="{{$t.Name}}" data-category="global" data-name="{{$g.Name}}"> [-]
-							<form class="updateForm" action="/api/update-global" method="post"> [
-								<input readonly name="entry_type" type="hidden" value="{{$t.Name}}"> []
-								<input readonly class="firstVisible" name="category" type="text" value="global" style="width:6rem;"> []
-								<input name="name" type="hidden" value="{{$g.Name}}"> []
-								<input readonly name="new_name" type="text" value="{{$g.Name}}" style="width:10rem;"> []
-								<input name="type" type="text" value="{{$g.Type}}" style="width:8rem;"> []
-								<textarea class="valueEdit lastVisible" name="value" type="text"> [{{$g.Value}}]
-								<button hidden type="submit"> [Set]
-							]
-						]
-						{{end}}
-					]
-				]
-				{{end}}
-			]
-			<div id="footer"> [
-				<div id="statusBar"> []
-			]
-		]
-		<dialog id="deleteDialog" class="dialog"> [
-			<div class="title"> [Delete Entry]
-			<div class="content"> [
-				<div class="line"> [Do you really want to delete <div id="deleteName" class="red inline"> [] <div id="deleteCategory" class="inline"> []?]
-				<div id="deleteAlso" class="line"> [It will also delete properties from <div id="deleteEntryType" class="red inline"> [] entries.]
-			]
-			<div class="buttonBar"> [
-				<div class="confirmButton button"> [Delete]
-				<div class="cancelButton button"> [Cancel]
-			]
-		]
-	]
-]
-
-<style> [`
+		<style> [`
 .entryType {
 	margin-bottom: 2rem;
 }
@@ -189,7 +109,86 @@
 .inline {
 	display: inline-block;
 }
-`]
+		`]
+	]
+	<body> [
+		{{template "nav.bml" $}}
+		<div class="main"> [
+			<div class="one"> [
+				{{range $t := $.EntryTypes}}
+				<div class="entryType"> [
+					<div style="margin-bottom:1rem;display:flex;gap:0.3rem;"> [
+						<div class="entryTypeName"> [{{$t.Name}}]
+						<div data-entry-type="{{$t.Name}}" class="entryTypeDeleteButton"> [-]
+					]
+					<div class="subGroup"> [
+						<form class="addForm" action="/api/add-default" method="post"> [
+							<input readonly name="entry_type" type="hidden" value="{{$t.Name}}"> []
+							<select name="category" style="width:6rem;"> [
+								<option value="property"> [property]
+								<option value="environ"> [environ]
+								<option value="access"> [access]
+								<option value="sub_entry"> [sub entry]
+								{{if not (has $t.Name ".")}}
+								<!-- global only has meaning to base types -->
+								<option value="global"> [global]
+								{{end}}
+							]
+							<input name="name" type="text" value="" placeholder="name" style="width:10rem;"> []
+							<input name="type" type="text" value="" placeholder="type" style="width:8rem;"> []
+							<input name="value" type="text" value="" placeholder="value" style="width:32rem;"> []
+							<button type="submit"> [Add]
+						]
+						<div style="height:0.5rem"> []
+						{{range $d := $t.Defaults}}
+						<div class="modifyForms"> [
+							<button class="deleteButton" data-action="/api/delete-default" data-entry-type="{{$t.Name}}" data-category="{{$d.Category}}" data-name="{{$d.Name}}"> [-]
+							<form class="updateForm" action="/api/update-default" method="post"> [
+								<input hidden name="entry_type" value="{{$t.Name}}"> []
+								<input readonly class="firstVisible" name="category" type="text" value="{{$d.Category}}" style="width:6rem;"> []
+								<input readonly name="name" type="hidden" value="{{$d.Name}}"> []
+								<input name="new_name" type="text" value="{{$d.Name}}" style="width:10rem;"> []
+								<input name="type" type="text" value="{{$d.Type}}" style="width:8rem;"> []
+								<textarea class="valueEdit lastVisible" name="value" type="text"> [{{$d.Value}}]
+								<button hidden type="submit"> [Set]
+							]
+						]
+						{{end}}
+						{{range $g := $t.Globals}}
+						<div class="modifyForms"> [
+							<button class="deleteButton" data-action="/api/delete-global" data-entry-type="{{$t.Name}}" data-category="global" data-name="{{$g.Name}}"> [-]
+							<form class="updateForm" action="/api/update-global" method="post"> [
+								<input readonly name="entry_type" type="hidden" value="{{$t.Name}}"> []
+								<input readonly class="firstVisible" name="category" type="text" value="global" style="width:6rem;"> []
+								<input name="name" type="hidden" value="{{$g.Name}}"> []
+								<input readonly name="new_name" type="text" value="{{$g.Name}}" style="width:10rem;"> []
+								<input name="type" type="text" value="{{$g.Type}}" style="width:8rem;"> []
+								<textarea class="valueEdit lastVisible" name="value" type="text"> [{{$g.Value}}]
+								<button hidden type="submit"> [Set]
+							]
+						]
+						{{end}}
+					]
+				]
+				{{end}}
+			]
+			<div id="footer"> [
+				<div id="statusBar"> []
+			]
+		]
+		<dialog id="deleteDialog" class="dialog"> [
+			<div class="title"> [Delete Entry]
+			<div class="content"> [
+				<div class="line"> [Do you really want to delete <div id="deleteName" class="red inline"> [] <div id="deleteCategory" class="inline"> []?]
+				<div id="deleteAlso" class="line"> [It will also delete properties from <div id="deleteEntryType" class="red inline"> [] entries.]
+			]
+			<div class="buttonBar"> [
+				<div class="confirmButton button"> [Delete]
+				<div class="cancelButton button"> [Cancel]
+			]
+		]
+	]
+]
 
 <script> [`
 "use strict";

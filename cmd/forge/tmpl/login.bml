@@ -2,17 +2,7 @@
 <html> [
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
-	]
-	<body> [
-		<div class="main"> [
-			<div class="one" style="display:flex;align-items:center;justify-content:center;"> [
-				<a id="googleSignInButton" href="https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id={{$.OIDC.ClientID}}&scope=openid%20email%20profile&redirect_uri={{$.OIDC.RedirectURI}}&state={{$.OIDCState}}&nonce={{$.OIDCNonce}}&hd={{$.OIDC.HostDomain}}"> []
-			]
-		]
-	]
-]
-
-<style> [`
+		<style> [`
 #googleSignInButton {
 	width: 191px;
 	height: 46px;
@@ -25,4 +15,13 @@
 	background: url("/asset/btn_google_signin_pressed.png");
 	background-size: cover;
 }
-`]
+		`]
+	]
+	<body> [
+		<div class="main"> [
+			<div class="one" style="display:flex;align-items:center;justify-content:center;"> [
+				<a id="googleSignInButton" href="https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id={{$.OIDC.ClientID}}&scope=openid%20email%20profile&redirect_uri={{$.OIDC.RedirectURI}}&state={{$.OIDCState}}&nonce={{$.OIDCNonce}}&hd={{$.OIDC.HostDomain}}"> []
+			]
+		]
+	]
+]

@@ -3,6 +3,16 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
+		<style> [`
+.group {
+	margin-bottom: 2rem;
+}
+
+.title {
+	font-size: 1.6rem;
+	margin-bottom: 1rem;
+}
+		`]
 	]
 	<body> [
 		{{template "nav.bml" $}}
@@ -37,14 +47,3 @@
 		]
 	]
 ]
-
-<style> [`
-.group {
-	margin-bottom: 2rem;
-}
-
-.title {
-	font-size: 1.6rem;
-	margin-bottom: 1rem;
-}
-`]
