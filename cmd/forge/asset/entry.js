@@ -380,7 +380,7 @@ window.onload = () => {
 			const fn = () => {
 				if (handle.classList.contains("statusSelector")) {
 					const sel = handle;
-					const thisEnt = sel.closest(".entry");
+					const thisEnt = sel.closest(".dirEntry, .entry");
 					if (thisEnt.classList.contains("subEntry")) {
 						const editMode = subEntArea.classList.contains("editMode");
 						if (!editMode) {
@@ -403,7 +403,7 @@ window.onload = () => {
 				} else {
 					// an element inside of #updatePropertyPopup clicked
 					const popup = handle;
-					const thisEnt = document.querySelector(`.entry[data-entry-path="${popup.dataset.entryPath}"]`);
+					const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
 					const item = event.target.closest(".selectStatusMenuItem");
 					if (item != null) {
 						// change status when user clicked .selectStatusMenuItem
@@ -1518,7 +1518,7 @@ window.onload = () => {
 		loader.onclick = (event) => {
 			event.stopPropagation();
 			event.preventDefault();
-			const ent = loader.closest(".entry");
+			const ent = loader.closest(".dirEntry, .entry");
 			const info = loader.closest(".info");
 			if (info == null) {
 				console.log("info not found");
@@ -1805,7 +1805,7 @@ function copyFromPropertyPicker(copyable) {
 		});
 		return;
 	}
-	const thisEnt = document.querySelector(`.entry[data-entry-path="${entPath}"]`);
+	const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${entPath}"]`);
 	let targetEnts = [thisEnt];
 	if (!thisEnt.classList.contains("dirEntry")) {
 		const sel = selectedEntries();
@@ -2138,7 +2138,7 @@ function updateThumbnail(thumb) {
 	}
 	const input = document.getElementById("updateThumbnailInput");
 	const data = new FormData();
-	const entryPath = thumb.closest(".entry").dataset.entryPath;
+	const entryPath = thumb.closest(".dirEntry, .entry").dataset.entryPath;
 	data.append("path", entryPath);
 	data.append("file", input.files[0]);
 	postForge(action, data, (_, err) => {
@@ -2155,7 +2155,7 @@ function updateThumbnail(thumb) {
 }
 
 function deleteThumbnail(thumb) {
-	const entryPath = thumb.closest(".entry").dataset.entryPath;
+	const entryPath = thumb.closest(".dirEntry, .entry").dataset.entryPath;
 	const data = new FormData();
 	data.append("path", entryPath);
 	postForge("/api/delete-thumbnail", data, (_, err) => {
@@ -2191,7 +2191,7 @@ function updateFromPropertyPicker() {
 	const sub = popup.dataset.sub;
 	let selEnts = selectedEntries();
 	if (selEnts.length == 0) {
-		const thisEnt = document.querySelector(`.entry[data-entry-path="${popup.dataset.entryPath}"]`);
+		const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
 		selEnts = [thisEnt];
 	}
 
@@ -2464,7 +2464,7 @@ function refreshInfoValue(path, ctg, name, p) {
 	const day = 24 * 60 * 60 * 1000;
 	if (delta <= day) {
 		const infoTitle = infoElem.querySelector(".infoTitle");
-		const subEntryTop = infoElem.closest(".entry").querySelector(".subEntryTop");
+		const subEntryTop = infoElem.closest(".dirEntry, .entry").querySelector(".subEntryTop");
 		for (const dotParent of [infoTitle, subEntryTop]) {
 			let d = dotParent.querySelector(".recentlyUpdatedDot");
 			if (!d) {
@@ -2600,7 +2600,7 @@ function toggleUpdatePropertyPopup(sel) {
 		}
 		sel.classList.add("popupHandle");
 		sel.classList.add("lastPopupHandle");
-		const selEnt = sel.closest(".entry");
+		const selEnt = sel.closest(".dirEntry, .entry");
 		const entPath = selEnt.dataset.entryPath;
 		let ent = selEnt;
 		let sub = "";

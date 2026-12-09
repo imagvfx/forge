@@ -98,7 +98,7 @@
 				]
 				{{if not $.ResultsFromSearch}}
 				<!-- This Entry -->
-				<div class="dirEntry entry copyable" data-entry-path="{{$.Entry.Path}}" data-entry-type="{{$.Entry.Type}}" data-copy-key="path"> [
+				<div class="dirEntry copyable" data-entry-path="{{$.Entry.Path}}" data-entry-type="{{$.Entry.Type}}" data-copy-key="path"> [
 					<div class="dirEntryTop"> [
 						{{$propFilters := index $.PropertyFilters $.Entry.Type}}
 						{{$s := index $.Entry.Property "status"}}
