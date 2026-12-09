@@ -210,7 +210,7 @@ window.onload = () => {
 					}
 					const count = cnt.querySelector(".subEntryListFromCount");
 					if (count) {
-						count.innerText = `(${String(n)})`;
+						count.textContent = `(${String(n)})`;
 					}
 					if (n == 0) {
 						cnt.classList.add("hidden");
@@ -221,7 +221,7 @@ window.onload = () => {
 				const bar = forType.querySelector(".subEntryTypeBar");
 				const typeCount = bar.querySelector(".subEntryTypeCount");
 				if (typeCount) {
-					typeCount.innerText = `(${String(nTotal)})`;
+					typeCount.textContent = `(${String(nTotal)})`;
 				}
 				if (nTotal == 0) {
 					bar.style.display = "none";
@@ -1311,7 +1311,7 @@ window.onload = () => {
 		const label = document.getElementById("statusLabel");
 		labeler.onmouseenter = (event) => {
 			labeler.appendChild(label);
-			label.innerText = labeler.dataset.value || "(none)";
+			label.textContent = labeler.dataset.value || "(none)";
 			label.classList.remove("nodisplay");
 			const right = labeler.closest(".right");
 			const offset = offsetFrom(labeler, right);
@@ -1367,7 +1367,7 @@ window.onload = () => {
 		if (!called) {
 			called = "";
 		}
-		input.innerText = called;
+		input.textContent = called;
 		input.value = called;
 		input.dataset.oldValue = called;
 		input.onfocus = (event) => {
@@ -1409,7 +1409,7 @@ window.onload = () => {
 					const inp = ent.getElementsByClassName("assigneeInput")[0];
 					inp.dataset.oldValue = called;
 					inp.value = called;
-					inp.innerText = called;
+					inp.textContent = called;
 				}
 				printStatus("done");
 			});
@@ -1486,7 +1486,7 @@ window.onload = () => {
 							const tmpl = document.createElement("template");
 							tmpl.innerHTML = `<div class="summaryDot statusLabeler statusSelector grandSubEntry"></div>`;
 							const gsub = tmpl.content.firstChild;
-							gsub.innerText = sub;
+							gsub.textContent = sub;
 							gsub.dataset.sub = sub;
 							gsub.dataset.entryType = ent.Type;
 							gsub.dataset.value = "";
@@ -1559,8 +1559,8 @@ window.onload = () => {
 				ev.preventDefault();
 				const dlg = document.querySelector("#deleteInfoDialog");
 				const ctg = info.dataset.category;
-				dlg.querySelector(".title").innerText = `Delete ${ctg.charAt(0).toUpperCase()}${ctg.substring(1)}`;
-				dlg.querySelector(".content").innerText = `Do you really want to delete '${info.dataset.name}' ${info.dataset.category}?`
+				dlg.querySelector(".title").textContent = `Delete ${ctg.charAt(0).toUpperCase()}${ctg.substring(1)}`;
+				dlg.querySelector(".content").textContent = `Do you really want to delete '${info.dataset.name}' ${info.dataset.category}?`
 				dlg.showModal();
 				const cancelBtn = dlg.querySelector(".cancelButton");
 				cancelBtn.onclick = () => {
@@ -1631,7 +1631,7 @@ window.onload = () => {
 			if (n <= 3) {
 				el.classList.add("dueComming");
 			}
-			el.innerText = ddayForm(n);
+			el.textContent = ddayForm(n);
 		}
 	}
 	const scrollToTop = document.querySelector("#scrollToTop");
@@ -1656,7 +1656,7 @@ window.onload = () => {
 	const convToCalleds = document.querySelectorAll(".convToCalled");
 	for (const conv of convToCalleds) {
 		const called = CalledByName[conv.dataset.user]
-		conv.innerText = called;
+		conv.textContent = called;
 	}
 	const subEntryInfoTops = document.querySelectorAll(".subEntryInfoTop");
 	for (const top of subEntryInfoTops) {
@@ -2361,7 +2361,7 @@ function refreshInfoValue(path, ctg, name, p) {
 			div.classList.add("searchLink");
 			div.dataset.searchFrom = p.Path;
 			div.dataset.searchQuery = query;
-			div.innerText = name;
+			div.textContent = name;
 			valueElem.appendChild(div);
 		}
 	} else if (p.Type == "chat") {
@@ -2452,7 +2452,7 @@ function refreshInfoValue(path, ctg, name, p) {
 			if (line.startsWith("/")) {
 				div.classList.add("pathText");
 			} else if (line.startsWith("https://")) {
-				div.innerText = "";
+				div.textContent = "";
 				div.classList.add("externalLinkContainer");
 				const icon = document.createElement("div");
 				icon.classList.add("externalLinkIcon");
@@ -2461,7 +2461,7 @@ function refreshInfoValue(path, ctg, name, p) {
 				a.classList.add("externalLink");
 				a.href = line;
 				a.target = "_blank"; // open a new tab
-				a.innerText = line.slice(8);
+				a.textContent = line.slice(8);
 				div.appendChild(a);
 			}
 			valueElem.appendChild(div);
@@ -2554,7 +2554,9 @@ function openDeleteEntryDialog(paths) {
 		for (const v of values) {
 			content += `\n${v}`;
 		}
-		dlg.querySelector(".content").innerText = content;
+		const contentEl = dlg.querySelector(".content");
+		contentEl.style.whiteSpace = "pre-line";
+		contentEl.textContent = content;
 		if (!dlg.open) {
 			dlg.showModal();
 		}
@@ -2656,7 +2658,7 @@ function toggleUpdatePropertyPopup(sel) {
 						t = "(none)";
 						val.style.color = "#888888";
 					}
-					val.innerText = t;
+					val.textContent = t;
 					item.appendChild(dot);
 					item.appendChild(val);
 					menu.appendChild(item);
@@ -2676,7 +2678,7 @@ function toggleUpdatePropertyPopup(sel) {
 			const opt = document.createElement("option");
 			opt.value = p;
 			const t = p || ">";
-			opt.innerText = t;
+			opt.textContent = t;
 			if (p == prop) {
 				opt.selected = true;
 			}
@@ -2729,7 +2731,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 	const oninput = (event) => {
 		let search = input.value;
 		if (input.contentEditable == "true") {
-			search = input.innerText.trim();
+			search = input.textContent.trim();
 			input.value = search;
 		}
 		if (search == "") {
@@ -3058,7 +3060,7 @@ function stepOutEditMode(blurActive) {
 			const edit = document.activeElement;
 			if (edit.contentEditable == "true") {
 				edit.blur();
-				edit.innerText = edit.dataset.oldValue;
+				edit.textContent = edit.dataset.oldValue;
 			}
 		}
 		printStatus("normal mode");
