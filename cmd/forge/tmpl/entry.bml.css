@@ -347,11 +347,11 @@
 	opacity: 0.8;
 }
 
-.thumbnail.prepareDrop .updateThumbnailButton {
+.thumbnail.prepareDrop #updateThumbnailButton {
 	visibility: visible !important;
 }
 
-.thumbnail.prepareDrop .deleteThumbnailButton {
+.thumbnail.prepareDrop #deleteThumbnailButton {
 	visibility: hidden !important;
 }
 
@@ -937,15 +937,6 @@
 	color: #AAA;
 	text-decoration: none !important;
 	border: 1px solid #e8e8e8;
-}
-
-#subEntryArea.editMode .infoHistoryLink:hover {
-	background-color: #FAFAFA;
-	border: 1px solid #D0D0D0;
-}
-
-#subEntryInfo:not(:hover) .infoHistoryLink {
-	visibility: hidden;
 }
 
 .prevNextLink {
