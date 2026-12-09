@@ -65,8 +65,8 @@
 				]
 				{{end}}
 			]
-			<div id="footer" style="position:fixed;left:0;bottom:0;width:100%;"> [
-				<div id="statusBar" style="display:flex;padding:0 0.5rem;align-items:center;background-color:white;height:1.5rem;border-top:1px solid #DDD;font-size:0.8rem;"> []
+			<div id="footer"> [
+				<div id="statusBar"> []
 			]
 		]
 		<dialog id="deleteDialog" class="dialog"> [
@@ -176,10 +176,6 @@
 .editTypeButton {
 	color: #8888AA;
 	cursor: pointer;
-}
-
-#statusBar.error {
-	color: #A22;
 }
 
 .dialog {
