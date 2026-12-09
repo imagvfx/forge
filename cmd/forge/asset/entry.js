@@ -224,9 +224,9 @@ window.onload = () => {
 					typeCount.textContent = `(${String(nTotal)})`;
 				}
 				if (nTotal == 0) {
-					bar.style.display = "none";
+					bar.classList.add("nodisplay");
 				} else {
-					bar.style.removeProperty("display");
+					bar.classList.remove("nodisplay");
 				}
 			}
 			if (hadSelectedEntries) {
@@ -1484,7 +1484,7 @@ window.onload = () => {
 								gsub.dataset.value = prop.status.Value;
 							}
 							// temporary border for letting user notice new gsub entries. (until reload page)
-							gsub.style.border = "1px solid #f84";
+							gsub.classList.add("newGrandSub");
 							const subEnt = document.querySelector(`.subEntry[data-entry-path="${parent}"]`);
 							if (!subEnt) {
 								// this could happen when user created non-direct child. eg. fx/main
@@ -2160,7 +2160,7 @@ function deleteThumbnail(thumb) {
 	data.append("path", entryPath);
 	postForge("/api/delete-thumbnail", data, (_, err) => {
 		if (err) {
-			thumb.parentElement.style.border = "1px solid #D72";
+			thumb.parentElement.classList.add("deleteError");
 			printErrorStatus(err);
 		}
 		// the image is gone, reflect it to img tag (even if it will not visible).
@@ -2543,7 +2543,6 @@ function openDeleteEntryDialog(paths) {
 			content += `\n${v}`;
 		}
 		const contentEl = dlg.querySelector(".content");
-		contentEl.style.whiteSpace = "pre-line";
 		contentEl.textContent = content;
 		if (!dlg.open) {
 			dlg.showModal();
@@ -2644,7 +2643,6 @@ function toggleUpdatePropertyPopup(sel) {
 					let t = s;
 					if (s == "") {
 						t = "(none)";
-						val.style.color = "#888888";
 					}
 					val.textContent = t;
 					item.appendChild(dot);

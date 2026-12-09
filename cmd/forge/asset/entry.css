@@ -336,6 +336,10 @@
 	border-style: solid;
 }
 
+.deleteError {
+	border: 1px solid #D72;
+}
+
 .subEntry .thumbnail {
 	width: 128px;
 	height: 72px;
@@ -1182,7 +1186,10 @@
 
 .summaryDot[data-entry-type][data-value]:not([data-value=""]) {
 	background-color: var(--status-color-60, #DDD9);
-	border: none;
+}
+
+.summaryDot.newGrandSub {
+	border: 1px solid #f84;
 }
 
 .subEntryArea:not(.editMode) .summaryDot {
@@ -1523,6 +1530,10 @@
 
 .dialog {
 	height: 16rem;
+}
+
+#deleteEntryDialog .content {
+	white-space: pre-line;
 }
 
 .assigneeInput {
