@@ -851,14 +851,14 @@ window.onload = () => {
 		return;
 	}
 	const searchButton = document.querySelector("#searchButton");
-	searchButton.onclick = (event) => {
+	searchButton.onclick = () => {
 		const formData = new FormData(searchForm);
 		const query = formData.get("search");
 		goSearch(query);
 		return;
 	}
 	const addQuickSearchForm = document.querySelector("#addQuickSearchForm");
-	addQuickSearchForm.onsubmit = (event) => {
+	addQuickSearchForm.onsubmit = () => {
 		const searchFormData = new FormData(searchForm);
 		const searchFormParam = new URLSearchParams(searchFormData);
 		const query = searchFormParam.get("search");
@@ -986,7 +986,7 @@ window.onload = () => {
 				const name = `forge-${excelDateString(d)}${suffix}.xlsx`;
 				handleDownloadExcel(req, name);
 			}
-			req.onerror = (err) => {
+			req.onerror = () => {
 				printErrorStatus("network error occurred. please check whether the server is down.");
 			}
 		}
@@ -1010,14 +1010,14 @@ window.onload = () => {
 				const name = `forge-${excelDateString(d)}-backup.xlsx`;
 				handleDownloadExcel(req, name);
 			}
-			req.onerror = (err) => {
+			req.onerror = () => {
 				printErrorStatus("network error occurred. please check whether the server is down.");
 			}
 		}
 	}
 	const pinnedPaths = document.getElementsByClassName("pinnedPathLink");
 	for (const pp of pinnedPaths) {
-		pp.onclick = (event) => {
+		pp.onclick = () => {
 			window.location.href = pp.dataset.path;
 		}
 		bindReorderDrag(
@@ -1048,7 +1048,7 @@ window.onload = () => {
 	}
 	const quickSearches = document.getElementsByClassName("quickSearchLink");
 	for (const qs of quickSearches) {
-		qs.onclick = (event) => {
+		qs.onclick = () => {
 			// for historical reason, the data encoded as uri string
 			const p = new URLSearchParams(qs.dataset.search);
 			let query = "";
@@ -1190,7 +1190,7 @@ window.onload = () => {
 				printStatus("edit mode");
 			}, 500)
 		}
-		ent.onmouseup = (event) => {
+		ent.onmouseup = () => {
 			// Mouse would be up-ed inside of ".statusDot, .infoTitle, .assigneeInput". It is ok.
 			mousedownId = 0;
 		}
@@ -1279,12 +1279,12 @@ window.onload = () => {
 		}
 	}
 	const pickedPropertyInput = document.querySelector(".propertyPickerValue");
-	pickedPropertyInput.onmousedown = (event) => {
+	pickedPropertyInput.onmousedown = () => {
 		const rect = pickedPropertyInput.getBoundingClientRect();
 		pickedPropertyInput.dataset.width = `${rect.width}px`;
 		pickedPropertyInput.dataset.height = `${rect.height}px`;
 	}
-	pickedPropertyInput.onmouseup = (event) => {
+	pickedPropertyInput.onmouseup = () => {
 		const rect = pickedPropertyInput.getBoundingClientRect();
 		const width = `${rect.width}px`;
 		const height = `${rect.height}px`;
@@ -1309,7 +1309,7 @@ window.onload = () => {
 	const statusLabelers = document.getElementsByClassName("statusLabeler");
 	for (const labeler of statusLabelers) {
 		const label = document.getElementById("statusLabel");
-		labeler.onmouseenter = (event) => {
+		labeler.onmouseenter = () => {
 			labeler.appendChild(label);
 			label.textContent = labeler.dataset.value || "(none)";
 			label.classList.remove("nodisplay");
@@ -1318,13 +1318,13 @@ window.onload = () => {
 			label.style.left = `${String(offset.left - 4)}px`;
 			label.style.top = `${String(offset.top - label.offsetHeight - 3)}px`;
 		}
-		labeler.onmouseleave = (event) => {
+		labeler.onmouseleave = () => {
 			label.classList.add("nodisplay");
 		}
 	}
 	const thumbs = document.getElementsByClassName('thumbnail');
 	for (const thumb of thumbs) {
-		thumb.onmouseenter = (event) => {
+		thumb.onmouseenter = () => {
 			thumb.appendChild(document.getElementById("updateThumbnailButton"));
 			thumb.appendChild(document.getElementById("deleteThumbnailButton"));
 		}
@@ -1370,7 +1370,7 @@ window.onload = () => {
 		input.textContent = called;
 		input.value = called;
 		input.dataset.oldValue = called;
-		input.onfocus = (event) => {
+		input.onfocus = () => {
 			const editMode = subEntArea.classList.contains("editMode");
 			if (!editMode) {
 				input.blur();
@@ -1643,7 +1643,7 @@ window.onload = () => {
 		scrollToTop.classList.remove("reveal");
 		scrollToTop.style.opacity = scrollToTopOpacity();
 	}
-	window.onscroll = (event) => {
+	window.onscroll = () => {
 		if (scrollToTop.classList.contains("reveal")) {
 			scrollToTop.style.opacity = 1;
 		} else {
@@ -1660,7 +1660,7 @@ window.onload = () => {
 	}
 	const subEntryInfoTops = document.querySelectorAll(".subEntryInfoTop");
 	for (const top of subEntryInfoTops) {
-		top.onmouseenter = (event) => {
+		top.onmouseenter = () => {
 			top.appendChild(document.getElementById("infoHistoryLink"));
 		}
 	}
@@ -1894,7 +1894,7 @@ function submitForm(form) {
 			}
 		}
 	}
-	req.onerror = (err) => {
+	req.onerror = () => {
 		printErrorStatus("network error occurred. please check whether the server is down.");
 	}
 }
@@ -2012,7 +2012,7 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 			event.preventDefault();
 			event.dataTransfer.dropEffect = "none";
 		}
-		zone.ondrop = (event) => {
+		zone.ondrop = () => {
 			const at = findItemIndex(document.getElementsByClassName(itemClass));
 			if (at == -1) {
 				console.log(`unable to find drop target from ${itemClass}`);
@@ -2728,7 +2728,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 	// Turn off browser's default autocomplete behavior.
 	input.setAttribute("autocomplete", "off");
 	let focus = -1;
-	const oninput = (event) => {
+	const oninput = () => {
 		let search = input.value;
 		if (input.contentEditable == "true") {
 			search = input.textContent.trim();
@@ -2828,7 +2828,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 			focus = -1;
 		}
 	}
-	const onkeyup = (event) => {
+	const onkeyup = () => {
 		const menu = document.getElementById("userAutoCompleteMenu");
 		if (input.value == "") {
 			menu.replaceChildren();
