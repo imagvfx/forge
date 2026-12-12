@@ -43,12 +43,14 @@ each change keeps the page output the same.
 
 ## Browser Timing
 
-- Playwright for Python and its headless Chromium are installed in
+- Playwright for Python with headless Chromium and Firefox is installed in
   `~/.local/share/forge-bench`. Run scripts with
   `PLAYWRIGHT_BROWSERS_PATH=~/.local/share/forge-bench/browsers
   ~/.local/share/forge-bench/venv/bin/python <script>`.
 - Do not install another copy. If it is missing, recreate it there with
-  `uv venv` and `playwright install chromium-headless-shell`.
+  `uv venv` and `playwright install chromium-headless-shell firefox`.
+- Firefox is the main browser of the user, so check browser changes in
+  Firefox as well as Chromium.
 - Visit `/` first in each new context, then load the page and read the first
   contentful paint and `domContentLoadedEventEnd` from the performance API.
   Average three runs, each in a fresh context.
