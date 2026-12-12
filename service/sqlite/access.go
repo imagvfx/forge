@@ -232,19 +232,46 @@ func UserRead(db *sql.DB, ctx context.Context, path string) error {
 }
 
 func userRead(tx *sql.Tx, ctx context.Context, path string) error {
-	user := forge.UserNameFromContext(ctx)
-	enabled, err := userEnabled(tx, ctx, user)
-	if err != nil {
-		return err
+	return newAccessCache(ctx).read(tx, ctx, path)
+}
+
+// accessCache resolves the context user's access within a transaction.
+// It remembers each path's mode and the user's group memberships,
+// so entries under the same parent share the parent's result.
+type accessCache struct {
+	user    string
+	enabled bool
+	admin   *bool
+	modes   map[string]*string
+	member  map[string]bool
+}
+
+func newAccessCache(ctx context.Context) *accessCache {
+	return &accessCache{
+		user:   forge.UserNameFromContext(ctx),
+		modes:  make(map[string]*string),
+		member: make(map[string]bool),
 	}
-	if !enabled {
-		return fmt.Errorf("user disabled: %v", user)
+}
+
+// read returns nil if the user can read the path.
+// It returns forge.NotFound error if the user cannot.
+func (c *accessCache) read(tx *sql.Tx, ctx context.Context, path string) error {
+	if !c.enabled {
+		enabled, err := userEnabled(tx, ctx, c.user)
+		if err != nil {
+			return err
+		}
+		if !enabled {
+			return fmt.Errorf("user disabled: %v", c.user)
+		}
+		c.enabled = true
 	}
 	if path == "/" {
 		// Everyone should be able to access root.
 		return nil
 	}
-	mode, err := userAccessMode(tx, ctx, path)
+	mode, err := c.mode(tx, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -303,56 +330,93 @@ func userAccessMode(tx *sql.Tx, ctx context.Context, path string) (*string, erro
 	if user == "" {
 		return nil, forge.Unauthorized("context user unspecified")
 	}
-	yes, err := isAdmin(tx, ctx, user)
-	if err != nil {
-		return nil, err
+	return newAccessCache(ctx).mode(tx, ctx, path)
+}
+
+// mode returns the user's access mode for path, or nil when there is none.
+// Lower entry has precedence to higher entry,
+// so a path without its own rule for the user inherits the parent's mode.
+func (c *accessCache) mode(tx *sql.Tx, ctx context.Context, path string) (*string, error) {
+	if c.admin == nil {
+		yes, err := isAdmin(tx, ctx, c.user)
+		if err != nil {
+			return nil, err
+		}
+		c.admin = &yes
 	}
-	if yes {
+	if *c.admin {
 		// admins can read any entry.
 		rwMode := "rw"
 		return &rwMode, nil
 	}
-	for {
-		as, err := findAccessList(tx, ctx, forge.AccessFinder{EntryPath: &path})
+	m, ok := c.modes[path]
+	if ok {
+		return m, nil
+	}
+	m, found, err := c.localMode(tx, ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	if !found && path != "/" {
+		m, err = c.mode(tx, ctx, filepath.Dir(path))
 		if err != nil {
 			return nil, err
 		}
-		// Lower entry has precedence to higher entry.
-		// In a same entry, user accessor has precedence to group accessor.
-		for _, a := range as {
-			if a.Type == "user" && a.Name == user {
-				return &a.Value, nil
-			}
+	}
+	c.modes[path] = m
+	return m, nil
+}
+
+// localMode returns the user's mode from the rules set on path itself.
+// It reports false when none of the rules applies to the user.
+func (c *accessCache) localMode(tx *sql.Tx, ctx context.Context, path string) (*string, bool, error) {
+	as, err := findAccessList(tx, ctx, forge.AccessFinder{EntryPath: &path})
+	if err != nil {
+		return nil, false, err
+	}
+	// In a same entry, user accessor has precedence to group accessor.
+	for _, a := range as {
+		if a.Type == "user" && a.Name == c.user {
+			return &a.Value, true, nil
 		}
-		// a user can be a member of multiple groups,
-		// let's find most permissive
-		value := ""
-		for _, a := range as {
-			if a.Type == "user" {
+	}
+	// a user can be a member of multiple groups,
+	// let's find most permissive
+	value := ""
+	for _, a := range as {
+		if a.Type == "user" {
+			continue
+		}
+		// groups
+		yes, err := c.isMember(tx, ctx, a.Name)
+		if err != nil {
+			return nil, false, err
+		}
+		if yes {
+			if a.Value == "r" {
+				value = a.Value
 				continue
 			}
-			// groups
-			yes, err := isGroupMember(tx, ctx, a.Name, user)
-			if err != nil {
-				return nil, err
-			}
-			if yes {
-				if a.Value == "r" {
-					value = a.Value
-					continue
-				}
-				return &a.Value, nil
-			}
+			return &a.Value, true, nil
 		}
-		if value == "r" {
-			return &value, nil
-		}
-		if path == "/" {
-			break
-		}
-		path = filepath.Dir(path)
 	}
-	return nil, nil
+	if value == "r" {
+		return &value, true, nil
+	}
+	return nil, false, nil
+}
+
+func (c *accessCache) isMember(tx *sql.Tx, ctx context.Context, group string) (bool, error) {
+	yes, ok := c.member[group]
+	if ok {
+		return yes, nil
+	}
+	yes, err := isGroupMember(tx, ctx, group, c.user)
+	if err != nil {
+		return false, err
+	}
+	c.member[group] = yes
+	return yes, nil
 }
 
 func IsAdmin(db *sql.DB, ctx context.Context, user string) (bool, error) {

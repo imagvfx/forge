@@ -161,6 +161,7 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		return nil, fmt.Errorf("find entries: %w", err)
 	}
 	defer rows.Close()
+	access := newAccessCache(ctx)
 	ents := make([]*forge.Entry, 0)
 	for rows.Next() {
 		e := &forge.Entry{}
@@ -187,7 +188,7 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		if thumbID != nil {
 			e.HasThumbnail = true
 		}
-		err = userRead(tx, ctx, e.Path)
+		err = access.read(tx, ctx, e.Path)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {

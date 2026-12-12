@@ -701,6 +701,7 @@ func searchEntriesByPropertyValues(tx *sql.Tx, ctx context.Context, path, prop s
 }
 
 func entryRowsToEntries(tx *sql.Tx, ctx context.Context, rows *sql.Rows) ([]*forge.Entry, error) {
+	access := newAccessCache(ctx)
 	ents := make([]*forge.Entry, 0)
 	for rows.Next() {
 		e := &forge.Entry{}
@@ -727,7 +728,7 @@ func entryRowsToEntries(tx *sql.Tx, ctx context.Context, rows *sql.Rows) ([]*for
 		if thumbID != nil {
 			e.HasThumbnail = true
 		}
-		err = userRead(tx, ctx, e.Path)
+		err = access.read(tx, ctx, e.Path)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
