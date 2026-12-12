@@ -202,7 +202,7 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 	}
 	for _, e := range ents {
 		e.Property = make(map[string]*forge.Property)
-		props, err := entryPropertiesByID(tx, ctx, e.ID)
+		props, err := entryPropertiesByID(tx, ctx, e.ID, find.Properties)
 		if err != nil {
 			return nil, err
 		}

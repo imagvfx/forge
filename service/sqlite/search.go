@@ -742,7 +742,7 @@ func entryRowsToEntries(tx *sql.Tx, ctx context.Context, rows *sql.Rows) ([]*for
 	}
 	for _, e := range ents {
 		e.Property = make(map[string]*forge.Property)
-		props, err := entryPropertiesByID(tx, ctx, e.ID)
+		props, err := entryPropertiesByID(tx, ctx, e.ID, nil)
 		if err != nil {
 			return nil, err
 		}

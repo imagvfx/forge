@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -719,6 +720,13 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 		summarySubEntry[sub.Type] = true
 	}
+	// Sub entries only show these properties and sort by their sort property.
+	subProps := []string{"status", "assignee", "reviewer", "due"}
+	for _, prop := range entrySortProp {
+		if !slices.Contains(subProps, prop) {
+			subProps = append(subProps, prop)
+		}
+	}
 	subEntriesByParent := make(map[*forge.Entry][]*forge.Entry)
 	for _, sub := range subEnts {
 		typs, ok := subEntryTypes[sub.Type]
@@ -728,7 +736,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		subEntList := make([]*forge.Entry, 0)
 		if len(typs) == 0 {
 			// get direct children
-			subs, err := h.server.SubEntries(ctx, sub.Path)
+			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{ParentPath: &sub.Path, Properties: subProps})
 			if err != nil {
 				return err
 			}
@@ -742,7 +750,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				}
 				valids = append(valids, typ)
 			}
-			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPath: &sub.Path, Types: valids})
+			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPath: &sub.Path, Types: valids, Properties: subProps})
 			if err != nil {
 				return err
 			}

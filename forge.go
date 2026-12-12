@@ -54,7 +54,8 @@ type EntryFinder struct {
 	ChildPath    *string
 	Path         *string
 	Types        []string
-	Archived     bool // Don't set manually, it will be automatically set.
+	Properties   []string // Load only these properties when set.
+	Archived     bool     // Don't set manually, it will be automatically set.
 }
 
 type EntrySearcher struct {
@@ -202,6 +203,7 @@ type PropertyFinder struct {
 	EntryID   *int
 	EntryPath *string
 	Name      *string
+	Names     []string
 	DefaultID *int
 	// Materialized limits results to properties stored as rows.
 	Materialized bool
