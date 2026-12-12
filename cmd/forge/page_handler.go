@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/md5"
 	"encoding/base64"
@@ -1040,7 +1041,17 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		Users:                    users,
 		DisabledUsers:            disabledUsers,
 	}
-	err = Tmpl.ExecuteTemplate(w, "entry.bml", recipe)
+	// The page can be several megabytes, so compress it when possible.
+	var out io.Writer = w
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Add("Vary", "Accept-Encoding")
+		gz := gzip.NewWriter(w)
+		defer gz.Close()
+		out = gz
+	}
+	err = Tmpl.ExecuteTemplate(out, "entry.bml", recipe)
 	if err != nil {
 		return err
 	}
