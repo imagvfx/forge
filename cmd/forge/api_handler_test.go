@@ -2,12 +2,14 @@ package main
 
 import (
 	"errors"
+	"html/template"
 	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/imagvfx/forge"
+	"github.com/kybin/bml"
 )
 
 // TestHandleGetPropertiesGenerous checks that missing properties fail by default
@@ -85,5 +87,65 @@ func TestHandleGetPropertiesGenerous(t *testing.T) {
 	}
 	if ps[0].EntryPath != "/proj/s01" || ps[0].Eval != "ok" {
 		t.Fatalf("got %+v", ps[0])
+	}
+}
+
+// TestHandleRenderEntryProperties checks that only the requested properties
+// of each entry type are rendered.
+func TestHandleRenderEntryProperties(t *testing.T) {
+	Tmpl = template.Must(bml.ToHTMLTemplate(template.New("").Funcs(pageHandlerFuncs), "tmpl/*"))
+	db, server, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, typ := range []string{"show", "shot"} {
+		err = server.AddEntryType(adminContext(), typ)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"plate", "note"} {
+		err = server.AddDefault(adminContext(), "shot", "property", name, "text", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	err = server.AddEntry(adminContext(), "/proj", "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj/s01", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.UpdateProperty(adminContext(), "/proj/s01", "plate", "ok")
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := url.Values{
+		"path":       {"/proj/s01"},
+		"props.shot": {"plate"},
+	}
+	req, err := http.NewRequest(http.MethodPost, "/api/render-entry-properties", strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	api := &apiHandler{server: server}
+	got, err := api.handleRenderEntryProperties(adminContext(), nil, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := got.(map[string]string)["/proj/s01"]
+	if !strings.Contains(html, `data-name="plate"`) || !strings.Contains(html, "ok") {
+		t.Fatalf("plate not rendered: %s", html)
+	}
+	if strings.Contains(html, `data-name="note"`) {
+		t.Fatalf("note rendered: %s", html)
 	}
 }

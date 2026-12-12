@@ -215,6 +215,39 @@ func (h *apiHandler) handleGetEntries(ctx context.Context, w http.ResponseWriter
 	return ents, nil
 }
 
+// handleRenderEntryProperties renders the property block of each entry for the entry page.
+// The properties to show are sent for each entry type as "props.<type>".
+func (h *apiHandler) handleRenderEntryProperties(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	r.FormValue("")
+	entPaths := r.PostForm["path"]
+	if len(entPaths) == 0 {
+		return nil, fmt.Errorf("path not defined")
+	}
+	setting, err := h.server.GetUserSetting(ctx, forge.UserNameFromContext(ctx))
+	if err != nil {
+		return nil, err
+	}
+	html := make(map[string]string)
+	for _, pth := range entPaths {
+		ent, err := h.server.GetEntry(ctx, pth)
+		if err != nil {
+			return nil, err
+		}
+		recipe := entryPropertiesRecipe{
+			Entry:             ent,
+			Props:             r.PostForm["props."+ent.Type],
+			UpdateMarkerLasts: setting.UpdateMarkerLasts,
+		}
+		var b strings.Builder
+		err = Tmpl.ExecuteTemplate(&b, "entry-properties.bml", recipe)
+		if err != nil {
+			return nil, err
+		}
+		html[pth] = b.String()
+	}
+	return html, nil
+}
+
 func (h *apiHandler) handleAddEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	r.FormValue("") // To parse multipart form.
 	entPaths := r.PostForm["path"]
