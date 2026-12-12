@@ -1633,6 +1633,7 @@
 
 #userAutoCompleteMenu {
 	position: absolute;
+	z-index: 1;
 	width: 96px;
 	box-sizing: border-box;
 	display: flex;
