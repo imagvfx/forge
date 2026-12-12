@@ -1220,7 +1220,8 @@ func (h *pageHandler) handleThumbnail(ctx context.Context, w http.ResponseWriter
 		w.WriteHeader(http.StatusNotModified)
 		return nil
 	}
-	w.Header().Set("Content-Type", "image/png")
+	// Old thumbnails are png and new ones are webp.
+	w.Header().Set("Content-Type", http.DetectContentType(thumb.Data))
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("ETag", hash)
 	_, err = io.Copy(w, bytes.NewReader(thumb.Data))
