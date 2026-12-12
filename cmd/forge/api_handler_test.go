@@ -12,49 +12,51 @@ import (
 	"testing"
 
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/service/sqlite"
 )
 
 // TestHandleGetPropertiesGenerous checks that missing properties fail by default
 // and are skipped when generous is set.
 func TestHandleGetPropertiesGenerous(t *testing.T) {
-	db, server, err := testDB(t)
+	db, err := testDB(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "show")
+	err = sqlite.AddEntryType(db, adminContext(), "show")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "shot")
+	err = sqlite.AddEntryType(db, adminContext(), "shot")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "asset")
+	err = sqlite.AddEntryType(db, adminContext(), "asset")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddDefault(adminContext(), "shot", "property", "plate", "text", "")
+	err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: "shot", Category: "property", Name: "plate", Type: "text", Value: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj", "show")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj", Type: "show"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj/s01", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj/s01", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj/a01", "asset")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj/a01", Type: "asset"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.UpdateProperty(adminContext(), "/proj/s01", "plate", "ok")
+	plate := "ok"
+	err = sqlite.UpdateProperty(db, adminContext(), forge.PropertyUpdater{EntryPath: "/proj/s01", Name: "plate", Value: &plate})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,46 +97,47 @@ func TestHandleGetPropertiesGenerous(t *testing.T) {
 // TestHandleRenderInfoValues checks that each category renders its value
 // and that paths without the info are skipped.
 func TestHandleRenderInfoValues(t *testing.T) {
-	db, server, err := testDB(t)
+	db, err := testDB(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, typ := range []string{"show", "shot", "asset"} {
-		err = server.AddEntryType(adminContext(), typ)
+		err = sqlite.AddEntryType(db, adminContext(), typ)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	err = server.AddDefault(adminContext(), "shot", "property", "plate", "text", "")
+	err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: "shot", Category: "property", Name: "plate", Type: "text", Value: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj", "show")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj", Type: "show"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj/s01", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj/s01", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj/a01", "asset")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj/a01", Type: "asset"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.UpdateProperty(adminContext(), "/proj/s01", "plate", "/plate/path")
+	plate := "/plate/path"
+	err = sqlite.UpdateProperty(db, adminContext(), forge.PropertyUpdater{EntryPath: "/proj/s01", Name: "plate", Value: &plate})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEnviron(adminContext(), "/proj", "ROOT", "text", "a<b")
+	err = sqlite.AddEnviron(db, adminContext(), &forge.Property{EntryPath: "/proj", Name: "ROOT", Type: "text", Value: "a<b"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddAccess(adminContext(), "/proj", "admin@imagvfx.com", "rw")
+	err = sqlite.AddAccess(db, adminContext(), &forge.Access{EntryPath: "/proj", Name: "admin@imagvfx.com", Value: "rw"})
 	if err != nil {
 		t.Fatal(err)
 	}

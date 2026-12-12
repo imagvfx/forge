@@ -575,7 +575,7 @@ var chatTime = time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
 var chatID = 1 // will increment
 
 func TestEntries(t *testing.T) {
-	db, server, err := testDB(t)
+	db, err := testDB(t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -583,21 +583,21 @@ func TestEntries(t *testing.T) {
 	bgCtx := context.Background()
 	// first user who was added to the db becomes an admin
 	for _, user := range testAddUsers {
-		err = server.AddUser(bgCtx, &forge.User{Name: user.name})
+		err = sqlite.AddUser(db, bgCtx, &forge.User{Name: user.name})
 		if !equalError(user.wantErr, err) {
 			t.Fatalf("want err %q, got %q", errorString(user.wantErr), errorString(err))
 		}
 	}
 	for _, user := range testUpdateUserCalled {
 		ctx := userContext(user.name)
-		err = server.UpdateUserCalled(ctx, user.name, user.called)
+		err = sqlite.UpdateUser(db, ctx, forge.UserUpdater{Name: user.name, Called: &user.called})
 		if !equalError(user.updateErr, err) {
 			t.Fatalf("%v.called=%q update: want err %q, got %q", user.name, user.called, errorString(user.updateErr), errorString(err))
 		}
 		if user.updateErr != nil {
 			continue
 		}
-		u, err := server.GetUser(ctx, user.name)
+		u, err := sqlite.GetUser(db, ctx, user.name)
 		if !equalError(user.wantErr, err) {
 			t.Fatalf("%v.called=%q get: want err %q, got %q", user.name, user.called, errorString(user.wantErr), errorString(err))
 		}
@@ -610,14 +610,14 @@ func TestEntries(t *testing.T) {
 	}
 	for _, user := range testUpdateUserDisabled {
 		ctx := userContext(user.name)
-		err = server.UpdateUserDisabled(ctx, user.name, user.disabled)
+		err = sqlite.UpdateUser(db, ctx, forge.UserUpdater{Name: user.name, Disabled: &user.disabled})
 		if !equalError(user.wantErr, err) {
 			t.Fatalf("%v.disabled=%v update: want err %q, got %q", user.name, user.disabled, errorString(user.wantErr), errorString(err))
 		}
 		if user.wantErr != nil {
 			continue
 		}
-		u, err := server.GetUser(ctx, user.name)
+		u, err := sqlite.GetUser(db, ctx, user.name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -625,7 +625,7 @@ func TestEntries(t *testing.T) {
 			t.Fatalf("%v.disabled=%v: got %v", user.name, user.disabled, u.Disabled)
 		}
 	}
-	allUsers, err := server.AllUsers(adminContext())
+	allUsers, err := sqlite.FindUsers(db, adminContext(), forge.UserFinder{})
 	if err != nil {
 		t.Fatalf("all users: %v", err)
 	}
@@ -636,7 +636,7 @@ func TestEntries(t *testing.T) {
 	if !reflect.DeepEqual(gotAllUsers, testAllUsers) {
 		t.Fatalf("all users: want %q, got %q", testAllUsers, gotAllUsers)
 	}
-	activeUsers, err := server.ActiveUsers(adminContext())
+	activeUsers, err := sqlite.ActiveUsers(db, adminContext())
 	if err != nil {
 		t.Fatalf("active users: %v", err)
 	}
@@ -647,7 +647,7 @@ func TestEntries(t *testing.T) {
 	if !reflect.DeepEqual(gotActiveUsers, testActiveUsers) {
 		t.Fatalf("active users: want %q, got %q", testActiveUsers, gotActiveUsers)
 	}
-	disabledUsers, err := server.DisabledUsers(adminContext())
+	disabledUsers, err := sqlite.DisabledUsers(db, adminContext())
 	if err != nil {
 		t.Fatalf("disabled users: %v", err)
 	}
@@ -663,12 +663,12 @@ func TestEntries(t *testing.T) {
 		"writers": {"readwriter@imagvfx.com"},
 	}
 	for group, members := range groupMembers {
-		err = server.AddGroup(adminContext(), &forge.Group{Name: group})
+		err = sqlite.AddGroup(db, adminContext(), &forge.Group{Name: group})
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, member := range members {
-			err = server.AddGroupMember(adminContext(), group, member)
+			err = sqlite.AddGroupMember(db, adminContext(), &forge.Member{Group: group, Member: member})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -679,10 +679,10 @@ func TestEntries(t *testing.T) {
 		"writers": "rw",
 	}
 	for group, access := range access {
-		err = server.AddAccess(adminContext(), "/", group, access)
+		err = sqlite.AddAccess(db, adminContext(), &forge.Access{EntryPath: "/", Name: group, Value: access})
 	}
 	for _, typ := range testEntryTypes {
-		err := server.AddEntryType(adminContext(), typ.name)
+		err := sqlite.AddEntryType(db, adminContext(), typ.name)
 		if !equalError(typ.want, err) {
 			t.Fatalf("want err %q, got %q", errorString(typ.want), errorString(err))
 		}
@@ -690,16 +690,16 @@ func TestEntries(t *testing.T) {
 	for _, def := range testDefaults {
 		var err error
 		if def.ctg == "global" {
-			err = server.AddGlobal(adminContext(), def.typ, def.k, def.t, def.v)
+			err = sqlite.AddGlobal(db, adminContext(), &forge.Global{EntryType: def.typ, Name: def.k, Type: def.t, Value: def.v})
 		} else {
-			err = server.AddDefault(adminContext(), def.typ, def.ctg, def.k, def.t, def.v)
+			err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: def.typ, Category: def.ctg, Name: def.k, Type: def.t, Value: def.v})
 		}
 		if !equalError(def.want, err) {
 			t.Fatalf("want err %q, got %q", errorString(def.want), errorString(err))
 		}
 	}
 	for _, ent := range testEntries {
-		err := server.AddEntry(adminContext(), ent.path, ent.typ)
+		err := sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: ent.path, Type: ent.typ})
 		if !equalError(ent.want, err) {
 			t.Fatalf("want err %q, got %q", errorString(ent.want), errorString(err))
 		}
@@ -717,14 +717,14 @@ func TestEntries(t *testing.T) {
 			updCtx = forge.ContextWithContextID(updCtx, id)
 			updCtx = forge.ContextWithTime(updCtx, chatTime)
 		}
-		err := server.UpdateProperty(updCtx, prop.path, prop.k, prop.v)
+		err := sqlite.UpdateProperty(db, updCtx, forge.PropertyUpdater{EntryPath: prop.path, Name: prop.k, Value: &prop.v})
 		if !equalError(prop.want, err) {
 			t.Fatalf("want err %q, got %q", errorString(prop.want), errorString(err))
 		}
 		if prop.want != nil {
 			continue
 		}
-		got, err := server.GetProperty(updCtx, prop.path, prop.k)
+		got, err := sqlite.GetProperty(db, updCtx, prop.path, prop.k)
 		if err != nil {
 			t.Fatalf("couldn't get updated property: %v", err)
 		}
@@ -737,7 +737,7 @@ func TestEntries(t *testing.T) {
 	for _, rename := range testRenames {
 		dir := path.Dir(rename.path)
 		oldName := path.Base(rename.path)
-		err := server.RenameEntry(adminContext(), rename.path, rename.newName)
+		err := sqlite.RenameEntry(db, adminContext(), rename.path, rename.newName)
 		if !equalError(rename.wantErr, err) {
 			t.Fatalf("rename %q to %q: want err %q, got %q", rename.path, rename.newName, errorString(rename.wantErr), errorString(err))
 		}
@@ -747,7 +747,7 @@ func TestEntries(t *testing.T) {
 		}
 		// revert
 		newPath := path.Join(dir, rename.newName)
-		err = server.RenameEntry(adminContext(), newPath, oldName)
+		err = sqlite.RenameEntry(db, adminContext(), newPath, oldName)
 		if err != nil {
 			t.Fatalf("rename %q to %q: revert got unwanted err: %v", rename.path, rename.newName, err)
 		}
@@ -758,7 +758,7 @@ func TestEntries(t *testing.T) {
 	for _, user := range whoCanRead {
 		ctx := userContext(user)
 		for _, s := range testSearches {
-			ents, err := server.SearchEntries(ctx, s.path, s.query)
+			ents, err := sqlite.SearchEntries(db, ctx, forge.EntrySearcher{SearchRoot: s.path, Keywords: strings.Fields(s.query)})
 			if !equalError(s.wantErr, err) {
 				t.Fatalf("searched %q from %q: got error %q, want %q", s.query, s.path, errorString(err), errorString(s.wantErr))
 			}
@@ -777,7 +777,7 @@ func TestEntries(t *testing.T) {
 	for _, user := range whoCannotRead {
 		ctx := userContext(user)
 		for _, s := range testSearches {
-			ents, _ := server.SearchEntries(ctx, s.path, s.query)
+			ents, _ := sqlite.SearchEntries(db, ctx, forge.EntrySearcher{SearchRoot: s.path, Keywords: strings.Fields(s.query)})
 			got := make([]string, 0)
 			for _, e := range ents {
 				got = append(got, e.Path)
@@ -794,7 +794,7 @@ func TestEntries(t *testing.T) {
 
 	// test find
 	for _, f := range testFinds {
-		ents, err := server.FindEntries(adminContext(), f.finder)
+		ents, err := sqlite.FindEntries(db, adminContext(), f.finder)
 		if err != nil {
 			t.Fatalf("find: %v", err)
 		}
@@ -818,7 +818,7 @@ func TestEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("add thumbnail: %v", err)
 	}
-	has, err := server.HasThumbnails(adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/0020"})
+	has, err := sqlite.HasThumbnails(db, adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/0020"})
 	if err != nil {
 		t.Fatalf("has thumbnails: %v", err)
 	}
@@ -826,18 +826,18 @@ func TestEntries(t *testing.T) {
 	if !reflect.DeepEqual(has, wantHas) {
 		t.Fatalf("has thumbnails: got %v, want %v", has, wantHas)
 	}
-	_, err = server.HasThumbnails(adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/9999"})
+	_, err = sqlite.HasThumbnails(db, adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/9999"})
 	if !equalError(errors.New("entry not found: /test/shot/cg/9999"), err) {
 		t.Fatalf("has thumbnails of a missing path: got err %q", errorString(err))
 	}
-	_, err = server.HasThumbnails(userContext("uninvited@imagvfx.com"), []string{"/test/shot/cg/0010"})
+	_, err = sqlite.HasThumbnails(db, userContext("uninvited@imagvfx.com"), []string{"/test/shot/cg/0010"})
 	if !equalError(errors.New("entry not found: /test/shot/cg/0010"), err) {
 		t.Fatalf("has thumbnails without read access: got err %q", errorString(err))
 	}
 
 	// test delete
 	for _, delete := range testDeletes {
-		err := server.DeleteEntry(adminContext(), delete.path)
+		err := sqlite.DeleteEntry(db, adminContext(), delete.path)
 		if !equalError(delete.wantErr, err) {
 			t.Fatalf("delete %q: want err %q, got %q", delete.path, errorString(delete.wantErr), errorString(err))
 		}
@@ -845,25 +845,25 @@ func TestEntries(t *testing.T) {
 
 	// test user data
 	for _, c := range userDataCases {
-		err := server.SetUserData(adminContext(), c.user, c.section, c.key, c.value)
+		err := sqlite.SetUserData(db, adminContext(), c.user, c.section, c.key, c.value)
 		if !equalError(c.wantErr, err) {
 			t.Fatalf("add %q: want err %q, got %q", c.label, errorString(c.wantErr), errorString(err))
 		}
 		if c.wantErr != nil {
 			continue
 		}
-		value, err := server.GetUserData(adminContext(), c.user, c.section, c.key)
+		value, err := sqlite.GetUserData(db, adminContext(), c.user, c.section, c.key)
 		if err != nil {
 			t.Fatalf("get %q: %v", c.label, err)
 		}
 		if value != c.value {
 			t.Fatalf("get %q: want %q, got %q", c.label, c.value, value)
 		}
-		err = server.SetUserData(adminContext(), c.user, c.section, c.key, "")
+		err = sqlite.SetUserData(db, adminContext(), c.user, c.section, c.key, "")
 		if err != nil {
 			t.Fatalf("update %q: %v", c.label, err)
 		}
-		value, err = server.GetUserData(adminContext(), c.user, c.section, c.key)
+		value, err = sqlite.GetUserData(db, adminContext(), c.user, c.section, c.key)
 		if err != nil {
 			t.Fatalf("get after update %q: %v", c.label, err)
 		}
@@ -875,12 +875,12 @@ func TestEntries(t *testing.T) {
 		if c.wantErr != nil {
 			continue
 		}
-		err = server.DeleteUserData(adminContext(), c.user, c.section, c.key)
+		err = sqlite.DeleteUserData(db, adminContext(), c.user, c.section, c.key)
 		if err != nil {
 			t.Fatalf("delete %q: %v", c.label, err)
 		}
 	}
-	data, err := server.FindUserData(adminContext(), forge.UserDataFinder{User: "admin@imagvfx.com"})
+	data, err := sqlite.FindUserData(db, adminContext(), forge.UserDataFinder{User: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatalf("find: %v", err)
 	}
@@ -890,7 +890,7 @@ func TestEntries(t *testing.T) {
 
 	// test environ after user data as environ overrided by user data.
 	for _, c := range testEntryEnviron {
-		envs, err := server.EntryEnvirons(adminContext(), c.path)
+		envs, err := sqlite.EntryEnvirons(db, adminContext(), c.path)
 		if !equalError(c.wantErr, err) {
 			t.Fatalf("environ: %q: %v", c.label, err)
 		}
@@ -910,38 +910,38 @@ func TestEntries(t *testing.T) {
 // TestLazyDefaultProperty verifies that default properties are not eagerly inserted per entry.
 // It checks read fallback, search, materialization on update, and default deletion.
 func TestLazyDefaultProperty(t *testing.T) {
-	db, server, err := testDB(t)
+	db, err := testDB(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "shot")
+	err = sqlite.AddEntryType(db, adminContext(), "shot")
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Create entries before adding default properties.
-	err = server.AddEntry(adminContext(), "/a", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/a", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/b", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/b", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Adding defaults should not insert rows into properties.
-	err = server.AddDefault(adminContext(), "shot", "property", "note", "text", "")
+	err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: "shot", Category: "property", Name: "note", Type: "text", Value: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddDefault(adminContext(), "shot", "property", "status", "text", "todo")
+	err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: "shot", Category: "property", Name: "status", Type: "text", Value: "todo"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddDefault(adminContext(), "shot", "property", "owner", "user", "admin@imagvfx.com")
+	err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: "shot", Category: "property", Name: "owner", Type: "user", Value: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -954,14 +954,14 @@ func TestLazyDefaultProperty(t *testing.T) {
 		t.Fatalf("want 0 property rows, got %d", count)
 	}
 	// Reads should fall back to default values, including user references.
-	p, err := server.GetProperty(adminContext(), "/a", "status")
+	p, err := sqlite.GetProperty(db, adminContext(), "/a", "status")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if p.Eval != "todo" {
 		t.Fatalf("want status %q, got %q", "todo", p.Eval)
 	}
-	p, err = server.GetProperty(adminContext(), "/a", "owner")
+	p, err = sqlite.GetProperty(db, adminContext(), "/a", "owner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -980,7 +980,7 @@ func TestLazyDefaultProperty(t *testing.T) {
 		{"type=shot updated=0", []string{"/a", "/b"}},
 	}
 	for _, c := range searchCases {
-		ents, err := server.SearchEntries(adminContext(), "/", c.query)
+		ents, err := sqlite.SearchEntries(db, adminContext(), forge.EntrySearcher{SearchRoot: "/", Keywords: strings.Fields(c.query)})
 		if err != nil {
 			t.Fatalf("%q: %v", c.query, err)
 		}
@@ -994,7 +994,8 @@ func TestLazyDefaultProperty(t *testing.T) {
 		}
 	}
 	// Updating to the same default value should remain a no-op.
-	err = server.UpdateProperty(adminContext(), "/a", "status", "todo")
+	status := "todo"
+	err = sqlite.UpdateProperty(db, adminContext(), forge.PropertyUpdater{EntryPath: "/a", Name: "status", Value: &status})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1006,7 +1007,8 @@ func TestLazyDefaultProperty(t *testing.T) {
 		t.Fatalf("want 0 property rows after no-op update, got %d", count)
 	}
 	// Updating to a new value should materialize a single row.
-	err = server.UpdateProperty(adminContext(), "/a", "status", "done")
+	status = "done"
+	err = sqlite.UpdateProperty(db, adminContext(), forge.PropertyUpdater{EntryPath: "/a", Name: "status", Value: &status})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1026,7 +1028,7 @@ func TestLazyDefaultProperty(t *testing.T) {
 		{"status!=done", []string{"/b"}},
 	}
 	for _, c := range afterCases {
-		ents, err := server.SearchEntries(adminContext(), "/", c.query)
+		ents, err := sqlite.SearchEntries(db, adminContext(), forge.EntrySearcher{SearchRoot: "/", Keywords: strings.Fields(c.query)})
 		if err != nil {
 			t.Fatalf("%q: %v", c.query, err)
 		}
@@ -1040,7 +1042,7 @@ func TestLazyDefaultProperty(t *testing.T) {
 		}
 	}
 	// Deleting a default should clean up materialized rows.
-	err = server.DeleteDefault(adminContext(), "shot", "property", "status")
+	err = sqlite.DeleteDefault(db, adminContext(), "shot", "property", "status")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1052,7 +1054,7 @@ func TestLazyDefaultProperty(t *testing.T) {
 		t.Fatalf("want 0 property rows after delete default, got %d", count)
 	}
 	// Newly created entries should not materialize default properties.
-	err = server.AddEntry(adminContext(), "/c", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/c", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1063,7 +1065,7 @@ func TestLazyDefaultProperty(t *testing.T) {
 	if count != 0 {
 		t.Fatalf("want 0 property rows after adding entry, got %d", count)
 	}
-	p, err = server.GetProperty(adminContext(), "/c", "owner")
+	p, err = sqlite.GetProperty(db, adminContext(), "/c", "owner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1074,45 +1076,45 @@ func TestLazyDefaultProperty(t *testing.T) {
 
 // TestEnvironSearch verifies $ENV search matches only local environs, not inherited ones.
 func TestEnvironSearch(t *testing.T) {
-	db, server, err := testDB(t)
+	db, err := testDB(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "show")
+	err = sqlite.AddEntryType(db, adminContext(), "show")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "shot")
+	err = sqlite.AddEntryType(db, adminContext(), "shot")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj", "show")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj", Type: "show"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj/s01", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj/s01", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj/s02", "shot")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj/s02", Type: "shot"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Set ENV on parent /proj and override only on /proj/s02.
-	err = server.AddEnviron(adminContext(), "/proj", "ENV", "text", "a")
+	err = sqlite.AddEnviron(db, adminContext(), &forge.Property{EntryPath: "/proj", Name: "ENV", Type: "text", Value: "a"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEnviron(adminContext(), "/proj/s02", "ENV", "text", "b")
+	err = sqlite.AddEnviron(db, adminContext(), &forge.Property{EntryPath: "/proj/s02", Name: "ENV", Type: "text", Value: "b"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEnviron(adminContext(), "/proj", "SHOW", "entry_name", ".")
+	err = sqlite.AddEnviron(db, adminContext(), &forge.Property{EntryPath: "/proj", Name: "SHOW", Type: "entry_name", Value: "."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1129,7 +1131,7 @@ func TestEnvironSearch(t *testing.T) {
 		{"s02.$ENV=b", []string{"/proj"}},
 	}
 	for _, c := range cases {
-		ents, err := server.SearchEntries(adminContext(), "/", c.query)
+		ents, err := sqlite.SearchEntries(db, adminContext(), forge.EntrySearcher{SearchRoot: "/", Keywords: strings.Fields(c.query)})
 		if err != nil {
 			t.Fatalf("%q: %v", c.query, err)
 		}
@@ -1145,7 +1147,7 @@ func TestEnvironSearch(t *testing.T) {
 }
 
 func TestDeleteEntryTypeInUse(t *testing.T) {
-	db, server, err := testDB(t)
+	db, err := testDB(t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1154,27 +1156,27 @@ func TestDeleteEntryTypeInUse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntryType(adminContext(), "show")
+	err = sqlite.AddEntryType(db, adminContext(), "show")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.AddEntry(adminContext(), "/proj", "show")
+	err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: "/proj", Type: "show"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.DeleteEntryType(adminContext(), "show")
+	err = sqlite.DeleteEntryType(db, adminContext(), "show")
 	if err == nil {
 		t.Fatal("expected error deleting entry type in use")
 	}
-	err = server.DeleteEntryRecursive(adminContext(), "/proj")
+	err = sqlite.DeleteEntryRecursive(db, adminContext(), "/proj")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = server.DeleteEntryType(adminContext(), "show")
+	err = sqlite.DeleteEntryType(db, adminContext(), "show")
 	if err != nil {
 		t.Fatalf("delete unused entry type: %v", err)
 	}

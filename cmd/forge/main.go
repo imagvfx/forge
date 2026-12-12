@@ -12,7 +12,6 @@ import (
 
 	"github.com/gorilla/securecookie"
 	"github.com/imagvfx/forge"
-	"github.com/imagvfx/forge/server"
 	"github.com/imagvfx/forge/service/sqlite"
 	"github.com/kybin/bml"
 )
@@ -144,7 +143,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	server := server.NewServer(db, cfg)
 	if dbCreated {
 		// TODO: when fatal raised from this block,
 		// remaining code will not be called even if we re-run the program,
@@ -156,26 +154,26 @@ func main() {
 				// root entry type should be already created.
 				continue
 			}
-			err = server.AddEntryType(ctx, t.Name)
+			err = sqlite.AddEntryType(db, ctx, t.Name)
 			if err != nil {
 				log.Fatal(err)
 			}
 		}
 		for _, t := range cfg.EntryType.Types {
 			for _, p := range t.SubEntries {
-				err := server.AddDefault(ctx, t.Name, "sub_entry", p.Key, p.Type, p.Value)
+				err := sqlite.AddDefault(db, ctx, &forge.Default{EntryType: t.Name, Category: "sub_entry", Name: p.Key, Type: p.Type, Value: p.Value})
 				if err != nil {
 					log.Fatal(err)
 				}
 			}
 			for _, p := range t.Properties {
-				err := server.AddDefault(ctx, t.Name, "property", p.Key, p.Type, p.Value)
+				err := sqlite.AddDefault(db, ctx, &forge.Default{EntryType: t.Name, Category: "property", Name: p.Key, Type: p.Type, Value: p.Value})
 				if err != nil {
 					log.Fatal(err)
 				}
 			}
 			for _, p := range t.Environs {
-				err := server.AddDefault(ctx, t.Name, "environ", p.Key, p.Type, p.Value)
+				err := sqlite.AddDefault(db, ctx, &forge.Default{EntryType: t.Name, Category: "environ", Name: p.Key, Type: p.Type, Value: p.Value})
 				if err != nil {
 					log.Fatal(err)
 				}
@@ -184,13 +182,13 @@ func main() {
 	}
 	if devUser != "" {
 		ctx := forge.ContextWithUserName(context.Background(), "system")
-		_, err := server.GetUser(ctx, devUser)
+		_, err := sqlite.GetUser(db, ctx, devUser)
 		if err != nil {
 			var notFound *forge.NotFoundError
 			if !errors.As(err, &notFound) {
 				log.Fatal(err)
 			}
-			err = server.AddUser(ctx, &forge.User{
+			err = sqlite.AddUser(db, ctx, &forge.User{
 				Name:   devUser,
 				Called: strings.Split(devUser, "@")[0],
 			})
