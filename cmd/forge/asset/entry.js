@@ -2328,6 +2328,10 @@ function refreshInfoValue(path, ctg, name, v) {
 		const infoTitle = infoElem.querySelector(".infoTitle");
 		const entryTop = infoElem.closest(".dirEntry, .entry").querySelector(".entryTop");
 		for (const dotParent of [infoTitle, entryTop]) {
+			if (!dotParent) {
+				// .dirEntry doesn't have .entryTop.
+				continue;
+			}
 			let d = dotParent.querySelector(".recentlyUpdatedDot");
 			if (!d) {
 				d = document.createElement("div");
