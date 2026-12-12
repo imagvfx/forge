@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"image"
 	"log"
 	"net/http"
@@ -246,6 +247,64 @@ func (h *apiHandler) handleRenderEntryProperties(ctx context.Context, w http.Res
 		html[pth] = b.String()
 	}
 	return html, nil
+}
+
+// infoValue is the rendered value of an info at a path.
+type infoValue struct {
+	Path      string
+	HTML      string
+	UpdatedAt time.Time
+}
+
+// handleRenderInfoValues renders the value of an info at each path for the entry page.
+// Paths that don't have the info are skipped.
+func (h *apiHandler) handleRenderInfoValues(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	r.FormValue("") // To parse multipart form.
+	entPaths := r.PostForm["path"]
+	if len(entPaths) == 0 {
+		return nil, fmt.Errorf("path not defined")
+	}
+	ctg := r.FormValue("category")
+	name := r.FormValue("name")
+	vals := make([]infoValue, 0, len(entPaths))
+	for _, pth := range entPaths {
+		v, err := h.renderInfoValue(ctx, ctg, pth, name)
+		if err != nil {
+			var notFound *forge.NotFoundError
+			if errors.As(err, &notFound) {
+				continue
+			}
+			return nil, err
+		}
+		vals = append(vals, v)
+	}
+	return vals, nil
+}
+
+// renderInfoValue renders the value of an info the same way the entry page does.
+func (h *apiHandler) renderInfoValue(ctx context.Context, ctg, pth, name string) (infoValue, error) {
+	switch ctg {
+	case "property":
+		p, err := h.server.GetProperty(ctx, pth, name)
+		if err != nil {
+			return infoValue{}, err
+		}
+		return infoValue{Path: pth, HTML: string(infoValueElement(p)), UpdatedAt: p.UpdatedAt}, nil
+	case "environ":
+		e, err := h.server.GetEnviron(ctx, pth, name)
+		if err != nil {
+			return infoValue{}, err
+		}
+		return infoValue{Path: pth, HTML: string(infoValueElement(e)), UpdatedAt: e.UpdatedAt}, nil
+	case "access":
+		a, err := h.server.GetAccess(ctx, pth, name)
+		if err != nil {
+			return infoValue{}, err
+		}
+		html := `<div class="infoValue">` + template.HTMLEscapeString(a.Value) + "</div>"
+		return infoValue{Path: pth, HTML: html, UpdatedAt: a.UpdatedAt}, nil
+	}
+	return infoValue{}, fmt.Errorf("unknown category: %v", ctg)
 }
 
 func (h *apiHandler) handleAddEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {

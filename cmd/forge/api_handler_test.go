@@ -149,3 +149,83 @@ func TestHandleRenderEntryProperties(t *testing.T) {
 		t.Fatalf("note rendered: %s", html)
 	}
 }
+
+// TestHandleRenderInfoValues checks that each category renders its value
+// and that paths without the info are skipped.
+func TestHandleRenderInfoValues(t *testing.T) {
+	db, server, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = server.AddUser(adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, typ := range []string{"show", "shot", "asset"} {
+		err = server.AddEntryType(adminContext(), typ)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	err = server.AddDefault(adminContext(), "shot", "property", "plate", "text", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj", "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj/s01", "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEntry(adminContext(), "/proj/a01", "asset")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.UpdateProperty(adminContext(), "/proj/s01", "plate", "/plate/path")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddEnviron(adminContext(), "/proj", "ROOT", "text", "a<b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = server.AddAccess(adminContext(), "/proj", "admin@imagvfx.com", "rw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		ctg   string
+		name  string
+		paths []string
+		want  []string
+	}{
+		{"property", "plate", []string{"/proj/s01", "/proj/a01"}, []string{"<div class='infoValue'><div class='pathText'>/plate/path</div></div>"}},
+		{"environ", "ROOT", []string{"/proj"}, []string{"<div class='infoValue'><div>a&lt;b</div></div>"}},
+		{"access", "admin@imagvfx.com", []string{"/proj"}, []string{`<div class="infoValue">rw</div>`}},
+	}
+	api := &apiHandler{server: server}
+	for _, c := range cases {
+		form := url.Values{"path": c.paths, "category": {c.ctg}, "name": {c.name}}
+		req, err := http.NewRequest(http.MethodPost, "/api/render-info-values", strings.NewReader(form.Encode()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		got, err := api.handleRenderInfoValues(adminContext(), nil, req)
+		if err != nil {
+			t.Fatalf("%s: %v", c.ctg, err)
+		}
+		vals := got.([]infoValue)
+		if len(vals) != len(c.want) {
+			t.Fatalf("%s: want %d values, got %d", c.ctg, len(c.want), len(vals))
+		}
+		for i, v := range vals {
+			if v.HTML != c.want[i] {
+				t.Errorf("%s: want %s, got %s", c.ctg, c.want[i], v.HTML)
+			}
+		}
+	}
+}
