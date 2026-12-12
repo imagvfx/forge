@@ -69,9 +69,33 @@ ctx context.Context, ...)`).
     groups, the most permissive mode wins.
   - Missing read access returns `forge.NotFoundError` to hide the entry;
     read-only access returns `forge.UnauthorizedError` on write.
+  - `accessCache` resolves modes recursively (own rules, else the parent's
+    mode) and caches them by path and group membership. `findEntries` and
+    `entryRowsToEntries` share one cache per lookup and skip entries that
+    return `forge.NotFoundError`.
+  - `isGroupMember` treats `everyone` and `everyone@<domain>` as including
+    every user.
 
 ## Search
 
 `search.go` parses keyword tokens under a search root and supports operators
 `=`, `!=`, `:`, `!:`, `<=`, `>=`, `<`, and `>`. Queries filter archived entries
 according to the caller's `show_archived` setting.
+
+## Query Performance
+
+- Each exported method opens its own transaction and reads the user's
+  `show_archived` setting, so calling one in a handler loop adds fixed cost per
+  call. Prefer batched finder fields (`ParentPaths`, `PropertyFinder.EntryIDs`).
+- Properties join `default_properties` with stored `properties`; unstored ones
+  use the default value. Reference types (`user`, `entry_path`, `entry_name`)
+  run extra queries during evaluation.
+- Bind whole GLOB patterns (`path GLOB ?` with `path + "/*"`) so SQLite uses
+  `index_entries_path`. A pattern built in SQL (`? || '/*'`) scans the table.
+  `ChildPath` matches the other way around and cannot use the index.
+- The code does not create an `entries(parent_id)` index, though production
+  databases have one.
+- The bundled SQLite allows 32766 variables per query. Batched `IN` lists use
+  chunks of 500.
+- Check slow queries with `EXPLAIN QUERY PLAN`. pprof cannot tell which query
+  is slow, because go-sqlite3 runs `sqlite3_step` in another goroutine.
