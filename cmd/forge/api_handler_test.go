@@ -58,7 +58,7 @@ func TestHandleGetPropertiesGenerous(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	api := &apiHandler{server: server}
+	api := &apiHandler{db: db}
 	newReq := func(generous bool) *http.Request {
 		form := url.Values{
 			"path": {"/proj/s01", "/proj/a01"},
@@ -148,7 +148,7 @@ func TestHandleRenderInfoValues(t *testing.T) {
 		{"environ", "ROOT", []string{"/proj"}, []string{"<div class='infoValue'><div>a&lt;b</div></div>"}},
 		{"access", "admin@imagvfx.com", []string{"/proj"}, []string{`<div class="infoValue">rw</div>`}},
 	}
-	api := &apiHandler{server: server}
+	api := &apiHandler{db: db}
 	for _, c := range cases {
 		form := url.Values{"path": c.paths, "category": {c.ctg}, "name": {c.name}}
 		req, err := http.NewRequest(http.MethodPost, "/api/render-info-values", strings.NewReader(form.Encode()))

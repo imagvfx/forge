@@ -20,7 +20,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
-	"github.com/imagvfx/forge/server"
 	"github.com/imagvfx/forge/service/sqlite"
 	"github.com/xuri/excelize/v2"
 
@@ -31,9 +30,8 @@ import (
 )
 
 type apiHandler struct {
-	db     *sql.DB
-	server *server.Server
-	apps   *AppSessionManager
+	db   *sql.DB
+	apps *AppSessionManager
 }
 
 func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error)) http.HandlerFunc {
@@ -101,12 +99,12 @@ func (h *apiHandler) handleAppLogin(ctx context.Context, w http.ResponseWriter, 
 }
 
 func (h *apiHandler) handleGetBaseEntryTypes(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	return h.server.FindBaseEntryTypes(ctx)
+	return sqlite.FindBaseEntryTypes(h.db, ctx)
 }
 
 func (h *apiHandler) handleAddEntryType(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	name := r.FormValue("name")
-	err := h.server.AddEntryType(ctx, name)
+	err := sqlite.AddEntryType(h.db, ctx, name)
 	if err != nil {
 		return nil, err
 	}
@@ -116,13 +114,13 @@ func (h *apiHandler) handleAddEntryType(ctx context.Context, w http.ResponseWrit
 func (h *apiHandler) handleRenameEntryType(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	name := r.FormValue("name")
 	newName := r.FormValue("new_name")
-	err := h.server.RenameEntryType(ctx, name, newName)
+	err := sqlite.RenameEntryType(h.db, ctx, name, newName)
 	return nil, err
 }
 
 func (h *apiHandler) handleDeleteEntryType(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	name := r.FormValue("name")
-	err := h.server.DeleteEntryType(ctx, name)
+	err := sqlite.DeleteEntryType(h.db, ctx, name)
 	return nil, err
 }
 
@@ -132,7 +130,7 @@ func (h *apiHandler) handleAddDefault(ctx context.Context, w http.ResponseWriter
 	name := r.FormValue("name")
 	typ := r.FormValue("type")
 	value := r.FormValue("value")
-	err := h.server.AddDefault(ctx, entType, ctg, name, typ, value)
+	err := sqlite.AddDefault(h.db, ctx, &forge.Default{EntryType: entType, Category: ctg, Name: name, Type: typ, Value: value})
 	return nil, err
 }
 
@@ -143,7 +141,7 @@ func (h *apiHandler) handleUpdateDefault(ctx context.Context, w http.ResponseWri
 	newName := r.FormValue("new_name")
 	typ := r.FormValue("type")
 	value := r.FormValue("value")
-	err := h.server.UpdateDefault(ctx, entType, ctg, name, &newName, &typ, &value)
+	err := sqlite.UpdateDefault(h.db, ctx, forge.DefaultUpdater{EntryType: entType, Category: ctg, Name: name, NewName: &newName, Type: &typ, Value: &value})
 	return nil, err
 }
 
@@ -151,13 +149,13 @@ func (h *apiHandler) handleDeleteDefault(ctx context.Context, w http.ResponseWri
 	entType := r.FormValue("entry_type")
 	ctg := r.FormValue("category")
 	name := r.FormValue("name")
-	err := h.server.DeleteDefault(ctx, entType, ctg, name)
+	err := sqlite.DeleteDefault(h.db, ctx, entType, ctg, name)
 	return nil, err
 }
 
 func (h *apiHandler) handleGetGlobals(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entType := r.FormValue("entry_type")
-	return h.server.Globals(ctx, entType)
+	return sqlite.Globals(h.db, ctx, entType)
 }
 
 func (h *apiHandler) handleAddGlobal(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -165,7 +163,7 @@ func (h *apiHandler) handleAddGlobal(ctx context.Context, w http.ResponseWriter,
 	name := r.FormValue("name")
 	typ := r.FormValue("type")
 	value := r.FormValue("value")
-	err := h.server.AddGlobal(ctx, entType, name, typ, value)
+	err := sqlite.AddGlobal(h.db, ctx, &forge.Global{EntryType: entType, Name: name, Type: typ, Value: value})
 	return nil, err
 }
 
@@ -174,30 +172,30 @@ func (h *apiHandler) handleUpdateGlobal(ctx context.Context, w http.ResponseWrit
 	name := r.FormValue("name")
 	typ := r.FormValue("type")
 	value := r.FormValue("value")
-	err := h.server.UpdateGlobal(ctx, entType, name, typ, value)
+	err := sqlite.UpdateGlobal(h.db, ctx, forge.GlobalUpdater{EntryType: entType, Name: name, Type: &typ, Value: &value})
 	return nil, err
 }
 
 func (h *apiHandler) handleDeleteGlobal(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entType := r.FormValue("entry_type")
 	name := r.FormValue("name")
-	err := h.server.DeleteGlobal(ctx, entType, name)
+	err := sqlite.DeleteGlobal(h.db, ctx, entType, name)
 	return nil, err
 }
 
 func (h *apiHandler) handleCountAllSubEntries(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	path := r.FormValue("path")
-	return h.server.CountAllSubEntries(ctx, path)
+	return sqlite.CountAllSubEntries(h.db, ctx, path)
 }
 
 func (h *apiHandler) handleSubEntries(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	path := r.FormValue("path")
-	return h.server.SubEntries(ctx, path)
+	return sqlite.SubEntries(h.db, ctx, path)
 }
 
 func (h *apiHandler) handleParentEntries(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	path := r.FormValue("path")
-	return h.server.ParentEntries(ctx, path)
+	return sqlite.ParentEntries(h.db, ctx, path)
 }
 
 func (h *apiHandler) handleSearchEntries(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -208,12 +206,12 @@ func (h *apiHandler) handleSearchEntries(ctx context.Context, w http.ResponseWri
 	if typ != "" {
 		q = "type=" + typ + " " + q
 	}
-	return h.server.SearchEntries(ctx, from, q)
+	return sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: from, Keywords: strings.Fields(q)})
 }
 
 func (h *apiHandler) handleGetEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	path := r.FormValue("path") // To parse multipart form.
-	return h.server.GetEntry(ctx, path)
+	return sqlite.GetEntry(h.db, ctx, path)
 }
 
 func (h *apiHandler) handleGetEntries(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -224,7 +222,7 @@ func (h *apiHandler) handleGetEntries(ctx context.Context, w http.ResponseWriter
 	}
 	ents := make([]*forge.Entry, 0)
 	for _, pth := range entPaths {
-		ent, err := h.server.GetEntry(ctx, pth)
+		ent, err := sqlite.GetEntry(h.db, ctx, pth)
 		if err != nil {
 			return nil, err
 		}
@@ -269,19 +267,19 @@ func (h *apiHandler) handleRenderInfoValues(ctx context.Context, w http.Response
 func (h *apiHandler) renderInfoValue(ctx context.Context, ctg, pth, name string) (infoValue, error) {
 	switch ctg {
 	case "property":
-		p, err := h.server.GetProperty(ctx, pth, name)
+		p, err := sqlite.GetProperty(h.db, ctx, pth, name)
 		if err != nil {
 			return infoValue{}, err
 		}
 		return infoValue{Path: pth, HTML: string(infoValueElement(p)), UpdatedAt: p.UpdatedAt}, nil
 	case "environ":
-		e, err := h.server.GetEnviron(ctx, pth, name)
+		e, err := sqlite.GetEnviron(h.db, ctx, pth, name)
 		if err != nil {
 			return infoValue{}, err
 		}
 		return infoValue{Path: pth, HTML: string(infoValueElement(e)), UpdatedAt: e.UpdatedAt}, nil
 	case "access":
-		a, err := h.server.GetAccess(ctx, pth, name)
+		a, err := sqlite.GetAccess(h.db, ctx, pth, name)
 		if err != nil {
 			return infoValue{}, err
 		}
@@ -306,7 +304,7 @@ func (h *apiHandler) handleAddEntry(ctx context.Context, w http.ResponseWriter, 
 	}
 	for i, entPath := range entPaths {
 		typ := entTypes[i]
-		err := h.server.AddEntry(ctx, entPath, typ)
+		err := sqlite.AddEntry(h.db, ctx, &forge.Entry{Path: entPath, Type: typ})
 		if err != nil {
 			return nil, err
 		}
@@ -317,19 +315,19 @@ func (h *apiHandler) handleAddEntry(ctx context.Context, w http.ResponseWriter, 
 func (h *apiHandler) handleRenameEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
 	newName := r.FormValue("new-name")
-	err := h.server.RenameEntry(ctx, entPath, newName)
+	err := sqlite.RenameEntry(h.db, ctx, entPath, newName)
 	return nil, err
 }
 
 func (h *apiHandler) handleArchiveEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
-	err := h.server.ArchiveEntry(ctx, entPath)
+	err := sqlite.ArchiveEntry(h.db, ctx, entPath)
 	return nil, err
 }
 
 func (h *apiHandler) handleUnarchiveEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
-	err := h.server.UnarchiveEntry(ctx, entPath)
+	err := sqlite.UnarchiveEntry(h.db, ctx, entPath)
 	return nil, err
 }
 
@@ -339,13 +337,13 @@ func (h *apiHandler) handleDeleteEntry(ctx context.Context, w http.ResponseWrite
 	if len(entPaths) == 0 {
 		return nil, fmt.Errorf("path not defined")
 	}
-	delFn := h.server.DeleteEntry
+	delFn := sqlite.DeleteEntry
 	recursive := r.FormValue("recursive")
 	if recursive != "" {
-		delFn = h.server.DeleteEntryRecursive
+		delFn = sqlite.DeleteEntryRecursive
 	}
 	for _, pth := range entPaths {
-		err := delFn(ctx, pth)
+		err := delFn(h.db, ctx, pth)
 		if err != nil {
 			return nil, err
 		}
@@ -370,7 +368,7 @@ func (h *apiHandler) handleUpdateProperty(ctx context.Context, w http.ResponseWr
 	value = strings.ReplaceAll(value, "file://", "")
 
 	for _, pth := range entPaths {
-		err := h.server.UpdateProperty(ctx, pth, name, value)
+		err := sqlite.UpdateProperty(h.db, ctx, forge.PropertyUpdater{EntryPath: pth, Name: name, Value: &value})
 		if err != nil {
 			return nil, err
 		}
@@ -381,7 +379,7 @@ func (h *apiHandler) handleUpdateProperty(ctx context.Context, w http.ResponseWr
 func (h *apiHandler) handleGetProperty(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
 	name := r.FormValue("name")
-	return h.server.GetProperty(ctx, entPath, name)
+	return sqlite.GetProperty(h.db, ctx, entPath, name)
 }
 
 func (h *apiHandler) handleGetProperties(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -402,7 +400,7 @@ func (h *apiHandler) handleGetProperties(ctx context.Context, w http.ResponseWri
 	for i := range entPaths {
 		entPath := entPaths[i]
 		name := names[i]
-		p, err := h.server.GetProperty(ctx, entPath, name)
+		p, err := sqlite.GetProperty(h.db, ctx, entPath, name)
 		if err != nil {
 			if generous {
 				var notFound *forge.NotFoundError
@@ -428,7 +426,7 @@ func (h *apiHandler) handleAddEnviron(ctx context.Context, w http.ResponseWriter
 	value := r.FormValue("value")
 	value = strings.TrimSpace(value)
 	for _, pth := range entPaths {
-		err := h.server.AddEnviron(ctx, pth, name, typ, value)
+		err := sqlite.AddEnviron(h.db, ctx, &forge.Property{EntryPath: pth, Name: name, Type: typ, Value: value})
 		if err != nil {
 			return nil, err
 		}
@@ -446,7 +444,7 @@ func (h *apiHandler) handleUpdateEnviron(ctx context.Context, w http.ResponseWri
 	value := r.FormValue("value")
 	value = strings.TrimSpace(value)
 	for _, pth := range entPaths {
-		err := h.server.UpdateEnviron(ctx, pth, name, value)
+		err := sqlite.UpdateEnviron(h.db, ctx, forge.PropertyUpdater{EntryPath: pth, Name: name, Value: &value})
 		if err != nil {
 			return nil, err
 		}
@@ -464,7 +462,7 @@ func (h *apiHandler) handleAddOrUpdateEnviron(ctx context.Context, w http.Respon
 	value := r.FormValue("value")
 	value = strings.TrimSpace(value)
 	for _, pth := range entPaths {
-		env, err := h.server.GetEnviron(ctx, pth, name)
+		env, err := sqlite.GetEnviron(h.db, ctx, pth, name)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -472,13 +470,13 @@ func (h *apiHandler) handleAddOrUpdateEnviron(ctx context.Context, w http.Respon
 			}
 		}
 		if env != nil {
-			err := h.server.UpdateEnviron(ctx, pth, name, value)
+			err := sqlite.UpdateEnviron(h.db, ctx, forge.PropertyUpdater{EntryPath: pth, Name: name, Value: &value})
 			if err != nil {
 				return nil, err
 			}
 		} else {
 			// bulk-addition only supports "text" environ, for now.
-			err := h.server.AddEnviron(ctx, pth, name, "text", value)
+			err := sqlite.AddEnviron(h.db, ctx, &forge.Property{EntryPath: pth, Name: name, Type: "text", Value: value})
 			if err != nil {
 				return nil, err
 			}
@@ -546,7 +544,7 @@ func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) 
 	keepValue := !ok
 	switch prefix {
 	case "+":
-		env, err := h.server.EntryEnviron(ctx, pth, k)
+		env, err := sqlite.EntryEnviron(h.db, ctx, pth, k)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -563,11 +561,11 @@ func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) 
 			v = env.Value
 		}
 		if update {
-			return h.server.UpdateEnviron(ctx, pth, k, v)
+			return sqlite.UpdateEnviron(h.db, ctx, forge.PropertyUpdater{EntryPath: pth, Name: k, Value: &v})
 		}
-		return h.server.AddEnviron(ctx, pth, k, t, v)
+		return sqlite.AddEnviron(h.db, ctx, &forge.Property{EntryPath: pth, Name: k, Type: t, Value: v})
 	case "-":
-		env, err := h.server.GetEnviron(ctx, pth, k)
+		env, err := sqlite.GetEnviron(h.db, ctx, pth, k)
 		if err != nil {
 			var e *forge.NotFoundError
 			if errors.As(err, &e) {
@@ -587,7 +585,7 @@ func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) 
 		if !delete {
 			return nil
 		}
-		return h.server.DeleteEnviron(ctx, pth, k)
+		return sqlite.DeleteEnviron(h.db, ctx, pth, k)
 	default:
 		return nil
 	}
@@ -596,12 +594,12 @@ func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) 
 func (h *apiHandler) handleGetEnviron(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
 	name := r.FormValue("name")
-	return h.server.GetEnviron(ctx, entPath, name)
+	return sqlite.GetEnviron(h.db, ctx, entPath, name)
 }
 
 func (h *apiHandler) handleEntryEnvirons(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
-	return h.server.EntryEnvirons(ctx, entPath)
+	return sqlite.EntryEnvirons(h.db, ctx, entPath)
 }
 
 func (h *apiHandler) handleDeleteEnviron(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -614,7 +612,7 @@ func (h *apiHandler) handleDeleteEnviron(ctx context.Context, w http.ResponseWri
 	generous := r.FormValue("generous") != ""
 	for _, pth := range entPaths {
 		if generous {
-			_, err := h.server.GetEnviron(ctx, pth, name)
+			_, err := sqlite.GetEnviron(h.db, ctx, pth, name)
 			if err != nil {
 				var e *forge.NotFoundError
 				if !errors.As(err, &e) {
@@ -625,7 +623,7 @@ func (h *apiHandler) handleDeleteEnviron(ctx context.Context, w http.ResponseWri
 				continue
 			}
 		}
-		err := h.server.DeleteEnviron(ctx, pth, name)
+		err := sqlite.DeleteEnviron(h.db, ctx, pth, name)
 		if err != nil {
 			return nil, err
 		}
@@ -643,7 +641,7 @@ func (h *apiHandler) handleAddAccess(ctx context.Context, w http.ResponseWriter,
 	mode := r.FormValue("value")
 	mode = strings.TrimSpace(mode)
 	for _, pth := range entPaths {
-		err := h.server.AddAccess(ctx, pth, accessor, mode)
+		err := sqlite.AddAccess(h.db, ctx, &forge.Access{EntryPath: pth, Name: accessor, Value: mode})
 		if err != nil {
 			return nil, err
 		}
@@ -661,7 +659,7 @@ func (h *apiHandler) handleUpdateAccess(ctx context.Context, w http.ResponseWrit
 	mode := r.FormValue("value")
 	mode = strings.TrimSpace(mode)
 	for _, pth := range entPaths {
-		err := h.server.UpdateAccess(ctx, pth, accessor, mode)
+		err := sqlite.UpdateAccess(h.db, ctx, forge.AccessUpdater{EntryPath: pth, Name: accessor, Value: &mode})
 		if err != nil {
 			return nil, err
 		}
@@ -679,7 +677,7 @@ func (h *apiHandler) handleAddOrUpdateAccess(ctx context.Context, w http.Respons
 	mode := r.FormValue("value")
 	mode = strings.TrimSpace(mode)
 	for _, pth := range entPaths {
-		acl, err := h.server.GetAccess(ctx, pth, accessor)
+		acl, err := sqlite.GetAccess(h.db, ctx, pth, accessor)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -687,12 +685,12 @@ func (h *apiHandler) handleAddOrUpdateAccess(ctx context.Context, w http.Respons
 			}
 		}
 		if acl != nil {
-			err := h.server.UpdateAccess(ctx, pth, accessor, mode)
+			err := sqlite.UpdateAccess(h.db, ctx, forge.AccessUpdater{EntryPath: pth, Name: accessor, Value: &mode})
 			if err != nil {
 				return nil, err
 			}
 		} else {
-			err = h.server.AddAccess(ctx, pth, accessor, mode)
+			err = sqlite.AddAccess(h.db, ctx, &forge.Access{EntryPath: pth, Name: accessor, Value: mode})
 			if err != nil {
 				return nil, err
 			}
@@ -738,7 +736,7 @@ func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) er
 	keepValue := !ok
 	switch prefix {
 	case "+":
-		acc, err := h.server.EntryAccess(ctx, pth, k)
+		acc, err := sqlite.EntryAccess(h.db, ctx, pth, k)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -753,11 +751,11 @@ func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) er
 			v = acc.Eval
 		}
 		if update {
-			return h.server.UpdateAccess(ctx, pth, k, v)
+			return sqlite.UpdateAccess(h.db, ctx, forge.AccessUpdater{EntryPath: pth, Name: k, Value: &v})
 		}
-		return h.server.AddAccess(ctx, pth, k, v)
+		return sqlite.AddAccess(h.db, ctx, &forge.Access{EntryPath: pth, Name: k, Value: v})
 	case "-":
-		acc, err := h.server.GetAccess(ctx, pth, k)
+		acc, err := sqlite.GetAccess(h.db, ctx, pth, k)
 		if err != nil {
 			var e *forge.NotFoundError
 			if errors.As(err, &e) {
@@ -777,7 +775,7 @@ func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) er
 		if !delete {
 			return nil
 		}
-		return h.server.DeleteAccess(ctx, pth, k)
+		return sqlite.DeleteAccess(h.db, ctx, pth, k)
 	default:
 		return nil
 	}
@@ -786,12 +784,12 @@ func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) er
 func (h *apiHandler) handleGetAccess(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
 	accessor := r.FormValue("name")
-	return h.server.GetAccess(ctx, entPath, accessor)
+	return sqlite.GetAccess(h.db, ctx, entPath, accessor)
 }
 
 func (h *apiHandler) handleEntryAccessList(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
-	return h.server.EntryAccessList(ctx, entPath)
+	return sqlite.EntryAccessList(h.db, ctx, entPath)
 }
 
 func (h *apiHandler) handleDeleteAccess(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -804,7 +802,7 @@ func (h *apiHandler) handleDeleteAccess(ctx context.Context, w http.ResponseWrit
 	generous := r.FormValue("generous") != ""
 	for _, pth := range entPaths {
 		if generous {
-			_, err := h.server.GetAccess(ctx, pth, name)
+			_, err := sqlite.GetAccess(h.db, ctx, pth, name)
 			if err != nil {
 				var e *forge.NotFoundError
 				if !errors.As(err, &e) {
@@ -815,7 +813,7 @@ func (h *apiHandler) handleDeleteAccess(ctx context.Context, w http.ResponseWrit
 				continue
 			}
 		}
-		err := h.server.DeleteAccess(ctx, pth, name)
+		err := sqlite.DeleteAccess(h.db, ctx, pth, name)
 		if err != nil {
 			return nil, err
 		}
@@ -826,23 +824,23 @@ func (h *apiHandler) handleDeleteAccess(ctx context.Context, w http.ResponseWrit
 func (h *apiHandler) handleGetPropertyHistory(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	pth := r.FormValue("path")
 	prop := r.FormValue("property")
-	return h.server.GetLogs(ctx, pth, "property", prop)
+	return sqlite.GetLogs(h.db, ctx, pth, "property", prop)
 }
 
 func (h *apiHandler) handleGetEnvironHistory(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	pth := r.FormValue("path")
 	env := r.FormValue("environ")
-	return h.server.GetLogs(ctx, pth, "environ", env)
+	return sqlite.GetLogs(h.db, ctx, pth, "environ", env)
 }
 
 func (h *apiHandler) handleGetAccessHistory(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	pth := r.FormValue("path")
 	acc := r.FormValue("access")
-	return h.server.GetLogs(ctx, pth, "access", acc)
+	return sqlite.GetLogs(h.db, ctx, pth, "access", acc)
 }
 
 func (h *apiHandler) handleGetAllGroups(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	return h.server.AllGroups(ctx)
+	return sqlite.FindGroups(h.db, ctx, forge.GroupFinder{})
 }
 
 func (h *apiHandler) handleAddGroup(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -850,33 +848,33 @@ func (h *apiHandler) handleAddGroup(ctx context.Context, w http.ResponseWriter, 
 	g := &forge.Group{
 		Name: group,
 	}
-	err := h.server.AddGroup(ctx, g)
+	err := sqlite.AddGroup(h.db, ctx, g)
 	return nil, err
 }
 
 func (h *apiHandler) handleRenameGroup(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	group := r.FormValue("group")
 	newName := r.FormValue("new-name")
-	err := h.server.RenameGroup(ctx, group, newName)
+	err := sqlite.UpdateGroup(h.db, ctx, forge.GroupUpdater{Name: group, NewName: &newName})
 	return nil, err
 }
 
 func (h *apiHandler) handleGetGroupMembers(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	group := r.FormValue("group")
-	return h.server.GroupMembers(ctx, group)
+	return sqlite.GroupMembers(h.db, ctx, group)
 }
 
 func (h *apiHandler) handleAddGroupMember(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	group := r.FormValue("group")
 	member := r.FormValue("member")
-	err := h.server.AddGroupMember(ctx, group, member)
+	err := sqlite.AddGroupMember(h.db, ctx, &forge.Member{Group: group, Member: member})
 	return nil, err
 }
 
 func (h *apiHandler) handleDeleteGroupMember(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	group := r.FormValue("group")
 	member := r.FormValue("member")
-	err := h.server.DeleteGroupMember(ctx, group, member)
+	err := sqlite.DeleteGroupMember(h.db, ctx, group, member)
 	return nil, err
 }
 
@@ -902,7 +900,7 @@ func (h *apiHandler) handleAddThumbnail(ctx context.Context, w http.ResponseWrit
 
 func (h *apiHandler) handleGetThumbnail(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
-	return h.server.GetThumbnail(ctx, entPath)
+	return sqlite.GetThumbnail(h.db, ctx, entPath)
 }
 
 func (h *apiHandler) handleUpdateThumbnail(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -927,13 +925,13 @@ func (h *apiHandler) handleUpdateThumbnail(ctx context.Context, w http.ResponseW
 
 func (h *apiHandler) handleDeleteThumbnail(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
-	err := h.server.DeleteThumbnail(ctx, entPath)
+	err := sqlite.DeleteThumbnail(h.db, ctx, entPath)
 	return nil, err
 }
 
 func (h *apiHandler) handleGetSessionUser(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
-	return h.server.GetUser(ctx, user)
+	return sqlite.GetUser(h.db, ctx, user)
 }
 
 func (h *apiHandler) handleTestSession(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -942,20 +940,20 @@ func (h *apiHandler) handleTestSession(ctx context.Context, w http.ResponseWrite
 }
 
 func (h *apiHandler) handleGetAllUsers(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	return h.server.AllUsers(ctx)
+	return sqlite.FindUsers(h.db, ctx, forge.UserFinder{})
 }
 
 func (h *apiHandler) handleGetActiveUsers(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	return h.server.ActiveUsers(ctx)
+	return sqlite.ActiveUsers(h.db, ctx)
 }
 
 func (h *apiHandler) handleGetDisabledUsers(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	return h.server.DisabledUsers(ctx)
+	return sqlite.DisabledUsers(h.db, ctx)
 }
 
 func (h *apiHandler) handleAddUser(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	ctxUser := forge.UserNameFromContext(ctx)
-	isAdmin, err := h.server.IsAdmin(ctx, ctxUser)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, ctxUser)
 	if err != nil {
 		return nil, err
 	}
@@ -964,7 +962,7 @@ func (h *apiHandler) handleAddUser(ctx context.Context, w http.ResponseWriter, r
 	}
 	user := r.FormValue("user")
 	called := r.FormValue("called")
-	_, err = h.server.GetUser(ctx, user)
+	_, err = sqlite.GetUser(h.db, ctx, user)
 	if err == nil {
 		return nil, fmt.Errorf("user already exists: %v", user)
 	}
@@ -976,14 +974,14 @@ func (h *apiHandler) handleAddUser(ctx context.Context, w http.ResponseWriter, r
 		Name:   user,
 		Called: called,
 	}
-	err = h.server.AddUser(ctx, u)
+	err = sqlite.AddUser(h.db, ctx, u)
 	return nil, err
 }
 
 func (h *apiHandler) handleUpdateUserCalled(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := r.FormValue("user")
 	ctxUser := forge.UserNameFromContext(ctx)
-	isAdmin, err := h.server.IsAdmin(ctx, ctxUser)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, ctxUser)
 	if err != nil {
 		return nil, err
 	}
@@ -991,14 +989,14 @@ func (h *apiHandler) handleUpdateUserCalled(ctx context.Context, w http.Response
 		return nil, fmt.Errorf("non-admin user cannot update another user: %v", ctxUser)
 	}
 	called := r.FormValue("called")
-	err = h.server.UpdateUserCalled(ctx, user, called)
+	err = sqlite.UpdateUser(h.db, ctx, forge.UserUpdater{Name: user, Called: &called})
 	return nil, err
 }
 
 func (h *apiHandler) handleUpdateUserDisabled(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := r.FormValue("user")
 	ctxUser := forge.UserNameFromContext(ctx)
-	isAdmin, err := h.server.IsAdmin(ctx, ctxUser)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, ctxUser)
 	if err != nil {
 		return nil, err
 	}
@@ -1010,13 +1008,13 @@ func (h *apiHandler) handleUpdateUserDisabled(ctx context.Context, w http.Respon
 	if err != nil {
 		return nil, err
 	}
-	err = h.server.UpdateUserDisabled(ctx, user, disabled)
+	err = sqlite.UpdateUser(h.db, ctx, forge.UserUpdater{Name: user, Disabled: &disabled})
 	return nil, err
 }
 
 func (h *apiHandler) handleGetUserSetting(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := r.FormValue("user")
-	return h.server.GetUserSetting(ctx, user)
+	return sqlite.GetUserSetting(h.db, ctx, user)
 }
 
 func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -1028,19 +1026,19 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			return nil, err
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "entry_page_hide_side_menu", hide)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_hide_side_menu", Value: hide})
 		return nil, err
 	}
 	if r.FormValue("update_entry_page_selected_category") != "" {
 		selCategory := r.FormValue("category")
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "entry_page_selected_category", selCategory)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_selected_category", Value: selCategory})
 		return nil, err
 	}
 	if r.FormValue("update_entry_page_show_hidden_property") != "" {
 		showHidden := r.FormValue("show_hidden")
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "entry_page_show_hidden_property", showHidden)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_show_hidden_property", Value: showHidden})
 		return nil, err
 	}
 	if r.FormValue("update_entry_page_expand_property") != "" {
@@ -1050,7 +1048,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			return nil, err
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "entry_page_expand_property", expand)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_expand_property", Value: expand})
 		return nil, err
 	}
 	if r.FormValue("update_filter") != "" {
@@ -1060,7 +1058,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			entryType: filter,
 		}
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "entry_page_property_filter", propertyFilter)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_property_filter", Value: propertyFilter})
 		return nil, err
 	}
 	if r.FormValue("update_sort") != "" {
@@ -1074,7 +1072,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			entryType: sortPrefix + sortProp,
 		}
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "entry_page_sort_property", sortProperty)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_sort_property", Value: sortProperty})
 		return nil, err
 	}
 	if r.FormValue("update_picked_property") != "" {
@@ -1084,7 +1082,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			entryType: picked,
 		}
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "picked_property", pickedProperty)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "picked_property", Value: pickedProperty})
 		return nil, err
 	}
 	if r.FormValue("update_picked_property_input_size") != "" {
@@ -1105,7 +1103,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			return nil, fmt.Errorf("size should be a {width}x{height} string: got %v", size)
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "picked_property_input_size", [2]int{x, y})
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "picked_property_input_size", Value: [2]int{x, y}})
 		return nil, err
 	}
 	if r.FormValue("update_update_marker_lasts") != "" {
@@ -1121,7 +1119,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			}
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "update_marker_lasts", last)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "update_marker_lasts", Value: last})
 		return nil, err
 	}
 	if r.FormValue("update_quick_search") != "" {
@@ -1138,7 +1136,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 		}
 		arr := forge.QuickSearchArranger{KV: forge.StringKV{K: name, V: val}, Index: n, Override: over}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "quick_searches", arr)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "quick_searches", Value: arr})
 		return nil, err
 	}
 	if r.FormValue("update_pinned_path") != "" {
@@ -1156,7 +1154,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			Index: n,
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "pinned_paths", pinnedPath)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "pinned_paths", Value: pinnedPath})
 		return nil, err
 	}
 	if r.FormValue("update_recent_paths") != "" {
@@ -1174,7 +1172,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			Index: n,
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "recent_paths", recentPath)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "recent_paths", Value: recentPath})
 		return nil, err
 	}
 	if r.FormValue("update_programs_in_use") != "" {
@@ -1192,19 +1190,19 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 			Index: n,
 		}
 		user := forge.UserNameFromContext(ctx)
-		err = h.server.UpdateUserSetting(ctx, user, "programs_in_use", progsInUse)
+		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "programs_in_use", Value: progsInUse})
 		return nil, err
 	}
 	if r.FormValue("update_search_view") != "" {
 		view := strings.TrimSpace(r.FormValue("view"))
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "search_view", view)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "search_view", Value: view})
 		return nil, err
 	}
 	if r.FormValue("update_entry_group_by") != "" {
 		groupBy := strings.TrimSpace(r.FormValue("group_by"))
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "entry_group_by", groupBy)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_group_by", Value: groupBy})
 		return nil, err
 	}
 	if r.FormValue("update_copy_path_remap") != "" {
@@ -1218,14 +1216,14 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 		}
 		remap := from + ";" + to
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "copy_path_remap", remap)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "copy_path_remap", Value: remap})
 		return nil, err
 	}
 	if r.FormValue("update_show_archived") != "" {
 		val := strings.TrimSpace(r.FormValue("show"))
 		show, _ := strconv.ParseBool(val)
 		user := forge.UserNameFromContext(ctx)
-		err := h.server.UpdateUserSetting(ctx, user, "show_archived", show)
+		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "show_archived", Value: show})
 		return nil, err
 	}
 	return nil, fmt.Errorf("no valid user-setting value found")
@@ -1234,7 +1232,7 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 func (h *apiHandler) handleEnsureUserDataSection(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	section := r.FormValue("section")
-	_, err := h.server.GetUserDataSection(ctx, user, section)
+	_, err := sqlite.GetUserDataSection(h.db, ctx, user, section)
 	if err == nil {
 		return nil, nil
 	}
@@ -1242,20 +1240,20 @@ func (h *apiHandler) handleEnsureUserDataSection(ctx context.Context, w http.Res
 	if !errors.As(err, &e) {
 		return nil, err
 	}
-	err = h.server.AddUserDataSection(ctx, user, section)
+	err = sqlite.AddUserDataSection(h.db, ctx, user, section)
 	return nil, err
 }
 
 func (h *apiHandler) handleGetUserDataSection(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	section := r.FormValue("section")
-	return h.server.GetUserDataSection(ctx, user, section)
+	return sqlite.GetUserDataSection(h.db, ctx, user, section)
 }
 
 func (h *apiHandler) handleDeleteUserDataSection(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	section := r.FormValue("section")
-	err := h.server.DeleteUserDataSection(ctx, user, section)
+	err := sqlite.DeleteUserDataSection(h.db, ctx, user, section)
 	return nil, err
 }
 
@@ -1264,7 +1262,7 @@ func (h *apiHandler) handleSetUserData(ctx context.Context, w http.ResponseWrite
 	section := r.FormValue("section")
 	key := r.FormValue("key")
 	value := r.FormValue("value")
-	err := h.server.SetUserData(ctx, user, section, key, value)
+	err := sqlite.SetUserData(h.db, ctx, user, section, key, value)
 	return nil, err
 }
 
@@ -1272,7 +1270,7 @@ func (h *apiHandler) handleDeleteUserData(ctx context.Context, w http.ResponseWr
 	user := forge.UserNameFromContext(ctx)
 	section := r.FormValue("section")
 	key := r.FormValue("key")
-	err := h.server.DeleteUserData(ctx, user, section, key)
+	err := sqlite.DeleteUserData(h.db, ctx, user, section, key)
 	return nil, err
 }
 
@@ -1438,7 +1436,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 			if id == "" {
 				return nil, fmt.Errorf("row %s of 'id' field empty in %q sheet", strconv.Itoa(row+1), sheet)
 			}
-			ents, err := h.server.SearchEntries(ctx, parent, idProp+"="+id)
+			ents, err := sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: parent, Keywords: strings.Fields(idProp + "=" + id)})
 			if err != nil {
 				return nil, fmt.Errorf("searching %q from %q in %q sheet: %v", idProp+"="+id, parent, sheet, err)
 			}
@@ -1454,14 +1452,14 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 			sub := cols[subIdx]
 			entPath = path.Join(entPath, sub)
 		}
-		ent, err := h.server.GetEntry(ctx, entPath)
+		ent, err := sqlite.GetEntry(h.db, ctx, entPath)
 		if err != nil {
 			e := &forge.NotFoundError{}
 			if !errors.As(err, &e) {
 				return nil, err
 			}
 			if addMode {
-				err := h.server.AddEntry(ctx, entPath, "")
+				err := sqlite.AddEntry(h.db, ctx, &forge.Entry{Path: entPath, Type: ""})
 				if err != nil {
 					return nil, err
 				}
@@ -1469,7 +1467,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 				return nil, fmt.Errorf("add a new entry is not allowed in update mode: %s", entPath)
 			}
 			// To check entry type, need to get the entry.
-			ent, err = h.server.GetEntry(ctx, entPath)
+			ent, err = sqlite.GetEntry(h.db, ctx, entPath)
 			if err != nil {
 				return nil, err
 			}
@@ -1500,7 +1498,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 					return nil
 				}
 				if ent.HasThumbnail {
-					orig, err := h.server.GetThumbnail(ctx, entPath)
+					orig, err := sqlite.GetThumbnail(h.db, ctx, entPath)
 					if err != nil {
 						return err
 					}
@@ -1522,7 +1520,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 			}
 		}
 		// Update the entry's properties.
-		defs, err := h.server.Defaults(ctx, ent.Type)
+		defs, err := sqlite.Defaults(h.db, ctx, ent.Type)
 		if err != nil {
 			return nil, err
 		}
@@ -1554,7 +1552,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 			if !seen {
 				props = append(props, p)
 				if plus {
-					old, err := h.server.GetProperty(ctx, entPath, p)
+					old, err := sqlite.GetProperty(h.db, ctx, entPath, p)
 					if err != nil {
 						return nil, err
 					}
@@ -1585,7 +1583,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 			})
 
 		}
-		err = h.server.UpdateProperties(ctx, upds)
+		err = sqlite.UpdateProperties(h.db, ctx, upds)
 		if err != nil {
 			return nil, err
 		}

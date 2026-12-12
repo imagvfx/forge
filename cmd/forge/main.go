@@ -219,9 +219,8 @@ func main() {
 		login: login,
 	}
 	api := &apiHandler{
-		db:     db,
-		server: server,
-		apps:   appSessionMan,
+		db:   db,
+		apps: appSessionMan,
 	}
 	Tmpl = template.New("").Funcs(pageHandlerFuncs)
 	Tmpl = template.Must(bml.ToHTMLTemplate(Tmpl, "tmpl/*"))
