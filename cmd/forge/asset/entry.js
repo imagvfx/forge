@@ -453,13 +453,15 @@ window.onload = () => {
 				hide = true;
 			}
 		}
+		// Labels are links outside of edit mode, and always in the dir entry.
+		const labelLinks = !inEditMode || event.target.closest(".dirEntry") != null;
 		const reviewerLabel = event.target.closest(".reviewerLabel");
-		if (reviewerLabel != null && !(event.altKey || event.metaKey) && !inEditMode) {
+		if (reviewerLabel != null && !(event.altKey || event.metaKey) && labelLinks) {
 			goSearch(`type: reviewer=${reviewerLabel.dataset.reviewer}`);
 			hide = true;
 		}
 		const dueLabel = event.target.closest(".dueLabel");
-		if (dueLabel != null && !(event.altKey || event.metaKey) && !inEditMode) {
+		if (dueLabel != null && !(event.altKey || event.metaKey) && labelLinks) {
 			const due = dueLabel.dataset.due;
 			let ent = dueLabel.closest(".dirEntry, .entry");
 			const gs = dueLabel.closest(".subEntryItem");

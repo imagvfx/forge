@@ -1568,7 +1568,8 @@
 	color: #244;
 }
 
-.entryArea:not(.editMode) .reviewerLabel:hover {
+.entryArea:not(.editMode) .reviewerLabel:hover,
+.dirEntry .reviewerLabel:hover {
 	cursor: pointer;
 	text-decoration: underline;
 }
@@ -1585,11 +1586,13 @@
 	margin: 2px 0 2px auto;
 }
 
-.entryArea:not(.editMode) .dueLabel {
+.entryArea:not(.editMode) .dueLabel,
+.dirEntry .dueLabel {
 	cursor: pointer;
 }
 
-.entryArea:not(.editMode) .dueLabel:hover {
+.entryArea:not(.editMode) .dueLabel:hover,
+.dirEntry .dueLabel:hover {
 	text-decoration: underline;
 }
 
