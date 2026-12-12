@@ -6,13 +6,15 @@ POST API.
 
 ## Architecture
 
-The codebase has three layers:
+The codebase has four layers:
 
 - Core (`package forge` at the repository root): defines domain types
-  (`forge.go`), the `Service` interface (`service.go`), the `Server` wrapper
-  (`server.go`), config loading (`config.go`), OIDC settings (`oidc.go`), and
-  the API response type (`api.go`).
-- Service (`service/sqlite`): implements `forge.Service` using SQLite. See the
+  (`forge.go`), shared errors and context helpers (`service.go`), config
+  loading (`config.go`), OIDC settings (`oidc.go`), and the API response type
+  (`api.go`).
+- Server (`server`): checks the arguments of each request from `cmd/forge`
+  and calls `service/sqlite` directly. It also resizes thumbnails.
+- Service (`service/sqlite`): stores and reads data with SQLite. See the
   `forge-service` skill for schema, evaluation, search, and access control
   details.
 - HTTP and UI (`cmd/forge`): serves web pages, JSON POST APIs, authentication,

@@ -3,14 +3,15 @@ name: forge-service
 description: >-
   Reference for service/sqlite database schema, property validation and
   evaluation, environ and access inheritance, search queries, and audit logs.
-  Use when working on service/sqlite or forge.Service logic.
+  Use when working on service/sqlite logic.
 ---
 
 # Forge SQLite Service Layer
 
-`service/sqlite` implements `forge.Service` using `github.com/mattn/go-sqlite3`.
-Each exported method wraps an unexported transaction helper (`func(tx *sql.Tx,
-ctx context.Context, ...)`).
+`service/sqlite` stores Forge data using `github.com/mattn/go-sqlite3`.
+`server.Server` calls its exported functions (`func(db *sql.DB,
+ctx context.Context, ...)`) directly. Each wraps an unexported transaction
+helper (`func(tx *sql.Tx, ctx context.Context, ...)`).
 
 ## Database Setup
 

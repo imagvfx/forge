@@ -8,7 +8,7 @@ description: >-
 
 # Forge Command and HTTP Layer
 
-`cmd/forge` is the main server binary. It wires `forge.Server` and
+`cmd/forge` is the main server binary. It wires `server.Server` and
 `service/sqlite` to `net/http` handlers, templates, and static assets.
 
 ## Files
