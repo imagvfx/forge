@@ -91,21 +91,21 @@ The real client cost is that several megabytes of HTML turn into around 100,000
 DOM nodes.
 
 In thumbnail view the page no longer renders `.entryProperties`. They were
-hidden there, yet held about two thirds of the shot search HTML. An entry
-loads them from `/api/render-entry-properties` when it expands, and switching
-to the normal view reloads the page. For the shot search in thumbnail view:
+hidden there, yet held about two thirds of the shot search HTML. Switching to
+the normal view reloads the page. For the shot search in thumbnail view, when
+an entry loaded them from `/api/render-entry-properties` on expand:
 
 - HTML: 9.8 MB before, 3.6 MB after (gzip: 240 KB before, 71 KB after).
 - Part search HTML: 17.6 MB before, 5.5 MB after.
 - First frame in Chromium: 1.16 s before, 0.86 s after.
 - `DOMContentLoaded` in Firefox: 0.75 to 1.05 s before, 0.60 to 0.70 s after.
 
-On a slow connection each expand then waited for a round trip, so the page
-prefetches the skipped properties in one request at `DOMContentLoaded`. API
-responses over 1 KB are gzipped, which cut the shot search prefetch from
-6.1 MB to 154 KB. Chunks of 100 entries sent after load were slower: over
-HTTP/1.1 each chunk waited behind thumbnail images for a free connection.
-Measured in Chromium:
+On a slow connection each expand then waited for a round trip. A prefetch
+of the skipped properties in one request at `DOMContentLoaded` was tried
+first. API responses over 1 KB are gzipped, which cut the shot search
+prefetch from 6.1 MB to 154 KB. Chunks of 100 entries sent after load were
+slower: over HTTP/1.1 each chunk waited behind thumbnail images for a free
+connection. Measured in Chromium:
 
 - Local: prefetch ends at about 1.5 s, and expand takes 30 to 50 ms. Applying
   the result blocks the main thread for about 140 ms once.
@@ -113,6 +113,21 @@ Measured in Chromium:
   (12 to 13 s with chunks, 58 s before gzip). Visible thumbnails finish at
   about 7.3 to 7.6 s, against about 7.2 s without prefetch. Expand drops from
   about 590 ms to under 50 ms.
+
+An expand right after load still waited for the prefetch, about 5.5 s for
+the shot search on the throttled network. So the page now embeds the
+property data of all entries as one compact JSON block, and JS renders the
+properties of an entry when it expands. Values follow the property filter
+of the entry type without keys, and times are Unix seconds. Compared with
+the prefetch in Chromium, expanding one entry right after load:
+
+- HTML gzip: 61 KB to 129 KB for the shot search, 113 KB to 151 KB for the
+  part search. Raw: 3.5 MB to 4.1 MB, and 4.9 MB to 5.6 MB.
+- Local: expand takes 36 to 114 ms against 50 to 190 ms. The first frame is
+  about the same.
+- Throttled: expand takes under 100 ms, against about 5.5 s for the shot
+  search and up to 620 ms for the part search. The first frame is about the
+  same, but `DOMContentLoaded` of the shot search moves from 1.6 s to 3.2 s.
 
 Whitespace from template indentation was also tried. Trimming it in bml cut
 the shot search from 9.8 MB to 5.8 MB, but only 240 KB to 193 KB after gzip,
