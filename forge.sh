@@ -26,7 +26,7 @@ trap 'rm -f "$cookie"' EXIT
 ok=0
 for _ in $(seq 1 25); do
 	if systemctl --user is-active --quiet forge.service &&
-		curl -fsS -L -c "$cookie" -b "$cookie" -o /dev/null "http://127.0.0.1:${port}/"; then
+		curl -fs -L -c "$cookie" -b "$cookie" -o /dev/null "http://127.0.0.1:${port}/"; then
 		ok=1
 		break
 	fi
@@ -38,3 +38,4 @@ if [ "$ok" -ne 1 ] || ! systemctl --user is-active --quiet forge.service; then
 	journalctl --user -u forge.service -n 30 --no-pager >&2 || true
 	exit 1
 fi
+echo "forge is running on port ${port}"
