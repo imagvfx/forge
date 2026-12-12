@@ -495,6 +495,12 @@ window.onload = () => {
 				printSelectionStatus();
 			}
 			const area = event.target.closest(".subEntryArea");
+			const adder = subEntryAdder();
+			if (!area.contains(adder)) {
+				// Text typed for another entry should not follow the input.
+				adder.querySelector(".subEntryAdderInput").textContent = "";
+				event.target.closest(".subEntryAdderLoader").after(adder);
+			}
 			area.classList.add("adding");
 			const input = area.querySelector(".subEntryAdderInput");
 			// move cursor to end of input content
@@ -1384,104 +1390,6 @@ window.onload = () => {
 				printStatus("done");
 			});
 		});
-	}
-	const subEntryAdderInputs = document.querySelectorAll(".subEntryAdderInput");
-	for (const input of subEntryAdderInputs) {
-		input.onkeydown = (event) => {
-			if (event.key == "Enter") {
-				event.preventDefault();
-				const thisEnt = event.target.closest(".entry");
-				const sub = input.textContent;
-				if (sub.includes(" ")) {
-					printErrorStatus(`cannot create entry with name that has space: ${sub}`);
-					return;
-				}
-				let selected = selectedEntries();
-				if (selected.length == 0) {
-					selected = [thisEnt];
-				}
-				const paths = [];
-				const types = [];
-				for (const sel of selected) {
-					if (sel.querySelector(`.subEntry[data-sub="${sub}"]`)) {
-						// The parent already has entry we want to create.
-						continue;
-					}
-					let parent = sel.dataset.entryPath;
-					if (parent == "/") {
-						parent = "";
-					}
-					paths.push(`${parent}/${sub}`);
-					// BUG: 'fx/a' entry should follow possibleSubTypes of 'fx', not selected entry
-					// find real types for grand sub entries
-					types.push(sel.dataset.possibleSubTypes);
-				}
-				if (paths.length == 0) {
-					printStatus(`nothing to do; all the entries already have '${sub}' entry`);
-					return;
-				}
-				const data = new FormData();
-				for (const i in paths) {
-					data.append("path", paths[i]);
-					data.append("type", types[i]);
-				}
-				postForge("/api/add-entry", data, (_, err) => {
-					if (err) {
-						printErrorStatus(`cannot add entry: ${err}`);
-						return;
-					}
-					const d = new FormData();
-					for (const path of paths) {
-						d.append("path", path);
-					}
-					postForge("/api/get-entries", d, (ents, err) => {
-						if (err) {
-							printErrorStatus(`cannot get entry: ${err}`);
-							return;
-						}
-						for (const ent of ents) {
-							const path = ent.Path;
-							if (!path.endsWith(sub)) {
-								console.log(`wanted to create sub entry${sub} but actaully created:${path}`);
-								return;
-							}
-							let parent = path.slice(0, path.length - sub.length - 1);
-							if (parent == "") {
-								parent = "/";
-							}
-							const prop = ent.Property;
-							const tmpl = document.createElement("template");
-							tmpl.innerHTML = `<div class="subEntry"></div>`;
-							const subEntry = tmpl.content.firstChild;
-							subEntry.textContent = sub;
-							subEntry.dataset.sub = sub;
-							subEntry.dataset.entryType = ent.Type;
-							subEntry.dataset.value = "";
-							if (prop.status) {
-								subEntry.dataset.value = prop.status.Value;
-							}
-							// temporary border for letting user notice new subEntry entries. (until reload page)
-							subEntry.classList.add("newSubEntry");
-							const subEnt = document.querySelector(`.entry[data-entry-path="${parent}"]`);
-							if (!subEnt) {
-								// this could happen when user created non-direct child. eg. fx/main
-								// TODO: handle this gracefully
-								continue;
-							}
-							const subEnts = subEnt.querySelector(`.subEntries`);
-							subEnts.append(subEntry);
-							// TODO: hover on the new subEntry entries doesn't work
-						}
-						const subArea = thisEnt.querySelector(".subEntryArea");
-						subArea.classList.remove("adding");
-						const adderInput = thisEnt.querySelector(".subEntryAdderInput");
-						adderInput.innerHTML = "";
-						printStatus("done");
-					});
-
-				});
-			}
-		}
 	}
 	const infoSelectors = document.getElementsByClassName("infoSelector");
 	for (const s of infoSelectors) {
@@ -2897,6 +2805,118 @@ function closeInfoContextMenu() {
 	infoMenu.classList.add("invisible");
 	currentContextMenuLoader = null;
 	return true;
+}
+
+// subEntryAdder returns the input box for adding sub entries.
+// Only one is made and shared by all entries, as only one can be used at a time.
+function subEntryAdder() {
+	let adder = document.querySelector(".subEntryAdder");
+	if (adder) {
+		return adder;
+	}
+	const tmpl = document.createElement("template");
+	tmpl.innerHTML = `<div class="subEntryAdder"><div class="subEntryAdderInput" contenteditable="true"></div><div>+</div></div>`;
+	adder = tmpl.content.firstChild;
+	const input = adder.querySelector(".subEntryAdderInput");
+	input.onkeydown = (event) => {
+		if (event.key == "Enter") {
+			event.preventDefault();
+			const thisEnt = event.target.closest(".entry");
+			const sub = input.textContent;
+			if (sub.includes(" ")) {
+				printErrorStatus(`cannot create entry with name that has space: ${sub}`);
+				return;
+			}
+			let selected = selectedEntries();
+			if (selected.length == 0) {
+				selected = [thisEnt];
+			}
+			const paths = [];
+			const types = [];
+			for (const sel of selected) {
+				if (sel.querySelector(`.subEntry[data-sub="${sub}"]`)) {
+					// The parent already has entry we want to create.
+					continue;
+				}
+				let parent = sel.dataset.entryPath;
+				if (parent == "/") {
+					parent = "";
+				}
+				paths.push(`${parent}/${sub}`);
+				// BUG: 'fx/a' entry should follow possibleSubTypes of 'fx', not selected entry
+				// find real types for grand sub entries
+				types.push(sel.dataset.possibleSubTypes);
+			}
+			if (paths.length == 0) {
+				printStatus(`nothing to do; all the entries already have '${sub}' entry`);
+				return;
+			}
+			const data = new FormData();
+			for (const i in paths) {
+				data.append("path", paths[i]);
+				data.append("type", types[i]);
+			}
+			postForge("/api/add-entry", data, (_, err) => {
+				if (err) {
+					printErrorStatus(`cannot add entry: ${err}`);
+					return;
+				}
+				const d = new FormData();
+				for (const path of paths) {
+					d.append("path", path);
+				}
+				postForge("/api/get-entries", d, (ents, err) => {
+					if (err) {
+						printErrorStatus(`cannot get entry: ${err}`);
+						return;
+					}
+					for (const ent of ents) {
+						const path = ent.Path;
+						if (!path.endsWith(sub)) {
+							console.log(`wanted to create sub entry${sub} but actaully created:${path}`);
+							return;
+						}
+						let parent = path.slice(0, path.length - sub.length - 1);
+						if (parent == "") {
+							parent = "/";
+						}
+						const prop = ent.Property;
+						const tmpl = document.createElement("template");
+						tmpl.innerHTML = `<div class="subEntry"></div>`;
+						const subEntry = tmpl.content.firstChild;
+						subEntry.textContent = sub;
+						subEntry.dataset.sub = sub;
+						subEntry.dataset.entryType = ent.Type;
+						subEntry.dataset.value = "";
+						if (prop.status) {
+							subEntry.dataset.value = prop.status.Value;
+						}
+						// temporary border for letting user notice new subEntry entries. (until reload page)
+						subEntry.classList.add("newSubEntry");
+						const subEnt = document.querySelector(`.entry[data-entry-path="${parent}"]`);
+						if (!subEnt) {
+							// this could happen when user created non-direct child. eg. fx/main
+							// TODO: handle this gracefully
+							continue;
+						}
+						const subEnts = subEnt.querySelector(`.subEntries`);
+						subEnts.append(subEntry);
+						// TODO: hover on the new subEntry entries doesn't work
+					}
+					const subArea = thisEnt.querySelector(".subEntryArea");
+					subArea.classList.remove("adding");
+					const adderInput = thisEnt.querySelector(".subEntryAdderInput");
+					if (adderInput != null) {
+						// The input stays with this entry unless another entry took it meanwhile.
+						adderInput.innerHTML = "";
+					}
+					printStatus("done");
+				});
+
+			});
+		}
+	}
+	return adder;
 }
 
 function cancelSubEntryAdding() {

@@ -486,10 +486,6 @@
 													{{end}}
 												]
 												<div class="subEntryAdderLoader"> [+]
-												<div class="subEntryAdder"> [
-													<div class="subEntryAdderInput" contenteditable="true"> []
-													<div> [+]
-												]
 												{{end}}
 											]
 											<div class="linkedEntryArea"> [
