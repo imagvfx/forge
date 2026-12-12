@@ -29,6 +29,14 @@ Fixed:
 - Repeated thumbnail lookups: the thumbnail inheritance loop fetched the entry
   itself and each ancestor again for every entry without a thumbnail. It now
   fetches each path once per request.
+- Ancestor thumbnail lookups: even once per path, the part search still
+  called `GetEntry` about 900 times, about 0.24 s as an admin and 0.3 s as a
+  normal user. Loading all properties of each ancestor took about 0.15 s of
+  it, the access check about 0.07 to 0.11 s, and the logs subquery almost
+  nothing. The loop now walks up from all entries together and reads only
+  the thumbnail flags of the unchecked ancestors of each step, in batches of
+  500 paths. The part search dropped from 0.99 s to 0.80 s as an admin, and
+  from 1.19 s to 0.91 s as a normal user. The shot search stayed the same.
 - Sub-entry loop per result: direct children of matched entries are read in
   batches of 500 parents (`EntryFinder.ParentPaths`) instead of one query per
   entry.
