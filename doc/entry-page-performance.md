@@ -100,6 +100,20 @@ to the normal view reloads the page. For the shot search in thumbnail view:
 - First frame in Chromium: 1.16 s before, 0.86 s after.
 - `DOMContentLoaded` in Firefox: 0.75 to 1.05 s before, 0.60 to 0.70 s after.
 
+On a slow connection each expand then waited for a round trip, so the page
+prefetches the skipped properties in one request at `DOMContentLoaded`. API
+responses over 1 KB are gzipped, which cut the shot search prefetch from
+6.1 MB to 154 KB. Chunks of 100 entries sent after load were slower: over
+HTTP/1.1 each chunk waited behind thumbnail images for a free connection.
+Measured in Chromium:
+
+- Local: prefetch ends at about 1.5 s, and expand takes 30 to 50 ms. Applying
+  the result blocks the main thread for about 140 ms once.
+- Throttled to 2 Mbps with 300 ms latency: prefetch ends at about 4.7 s
+  (12 to 13 s with chunks, 58 s before gzip). Visible thumbnails finish at
+  about 7.3 to 7.6 s, against about 7.2 s without prefetch. Expand drops from
+  about 590 ms to under 50 ms.
+
 Whitespace from template indentation was also tried. Trimming it in bml cut
 the shot search from 9.8 MB to 5.8 MB, but only 240 KB to 193 KB after gzip,
 and the first frame only by about 0.13 s. It is on hold.
