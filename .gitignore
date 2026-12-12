@@ -5,4 +5,4 @@ cookie.*
 userdata/
 nohup.out
 forge.env
-TODO-*
+TODO*.md
