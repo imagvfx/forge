@@ -1,9 +1,13 @@
 package main
 
 import (
+	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"html/template"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -226,6 +230,45 @@ func TestHandleRenderInfoValues(t *testing.T) {
 			if v.HTML != c.want[i] {
 				t.Errorf("%s: want %s, got %s", c.ctg, c.want[i], v.HTML)
 			}
+		}
+	}
+}
+
+// TestWriteResponseGzip checks that only a large response is compressed
+// when the client accepts gzip.
+func TestWriteResponseGzip(t *testing.T) {
+	cases := []struct {
+		msg  string
+		gzip bool
+	}{
+		{"small", false},
+		{strings.Repeat("large", 1000), true},
+	}
+	api := &apiHandler{}
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/api/test", nil)
+		req.Header.Set("Accept-Encoding", "gzip")
+		rec := httptest.NewRecorder()
+		api.WriteResponse(rec, req, c.msg, nil)
+		body := io.Reader(rec.Body)
+		gotGzip := rec.Header().Get("Content-Encoding") == "gzip"
+		if gotGzip != c.gzip {
+			t.Fatalf("%d bytes: want gzip %v, got %v", len(c.msg), c.gzip, gotGzip)
+		}
+		if gotGzip {
+			gz, err := gzip.NewReader(rec.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body = gz
+		}
+		var resp forge.APIResponse
+		err := json.NewDecoder(body).Decode(&resp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.Msg != c.msg {
+			t.Errorf("%d bytes: message changed", len(c.msg))
 		}
 	}
 }
