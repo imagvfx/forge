@@ -219,6 +219,7 @@ func main() {
 		login:  login,
 	}
 	api := &apiHandler{
+		db:     db,
 		server: server,
 		apps:   appSessionMan,
 	}

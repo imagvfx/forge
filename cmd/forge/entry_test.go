@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/service/sqlite"
 )
 
 type addUser struct {
@@ -809,7 +810,11 @@ func TestEntries(t *testing.T) {
 	}
 
 	// test thumbnail flags
-	err = server.AddThumbnail(adminContext(), "/test/shot/cg/0010", image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	thumbData, err := thumbnailPNG(image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	if err != nil {
+		t.Fatalf("thumbnail png: %v", err)
+	}
+	err = sqlite.AddThumbnail(db, adminContext(), &forge.Thumbnail{EntryPath: "/test/shot/cg/0010", Data: thumbData})
 	if err != nil {
 		t.Fatalf("add thumbnail: %v", err)
 	}

@@ -1,18 +1,14 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"fmt"
-	"image"
-	"image/png"
 	"sort"
 	"strings"
 
 	"github.com/imagvfx/forge"
 	"github.com/imagvfx/forge/service/sqlite"
-	"golang.org/x/image/draw"
 )
 
 type Server struct {
@@ -1008,79 +1004,6 @@ func (s *Server) GetThumbnail(ctx context.Context, path string) (*forge.Thumbnai
 		return nil, err
 	}
 	return thumb, nil
-}
-
-func thumbnailImage(img image.Image) image.Image {
-	return resizeImage(img, 192, 108)
-}
-
-func resizeImage(img image.Image, width, height int) image.Image {
-	thumb := image.NewRGBA(image.Rect(0, 0, width, height))
-	thumbBounds := thumb.Bounds()
-	imgWidth := float64(img.Bounds().Dx())
-	imgHeight := float64(img.Bounds().Dy())
-	xs := imgWidth / float64(width)
-	ys := imgHeight / float64(height)
-	if xs > ys {
-		scaledHeight := int(imgHeight / xs)
-		marginY := (height - scaledHeight) / 2
-		thumbBounds.Min.Y += marginY
-		thumbBounds.Max.Y -= marginY
-	} else {
-		scaledWidth := int(imgWidth / ys)
-		marginX := (width - scaledWidth) / 2
-		thumbBounds.Min.X += marginX
-		thumbBounds.Max.X -= marginX
-	}
-	draw.CatmullRom.Scale(thumb, thumbBounds, img, img.Bounds(), draw.Over, nil)
-	return thumb
-}
-
-// AddThumbnail adds a thumbnail image to a entry.
-func (s *Server) AddThumbnail(ctx context.Context, path string, img image.Image) error {
-	if path == "" {
-		return fmt.Errorf("thumbnail path not specified")
-	}
-	if img == nil {
-		return fmt.Errorf("thumbnail image not specified")
-	}
-	thumb := thumbnailImage(img)
-	buf := new(bytes.Buffer)
-	err := png.Encode(buf, thumb)
-	if err != nil {
-		return err
-	}
-	err = sqlite.AddThumbnail(s.db, ctx, &forge.Thumbnail{
-		EntryPath: path,
-		Data:      buf.Bytes(),
-	})
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-func (s *Server) UpdateThumbnail(ctx context.Context, path string, img image.Image) error {
-	if path == "" {
-		return fmt.Errorf("thumbnail path not specified")
-	}
-	if img == nil {
-		return fmt.Errorf("thumbnail image not specified")
-	}
-	thumb := thumbnailImage(img)
-	buf := new(bytes.Buffer)
-	err := png.Encode(buf, thumb)
-	if err != nil {
-		return err
-	}
-	err = sqlite.UpdateThumbnail(s.db, ctx, forge.ThumbnailUpdater{
-		EntryPath: path,
-		Data:      buf.Bytes(),
-	})
-	if err != nil {
-		return err
-	}
-	return nil
 }
 
 func (s *Server) DeleteThumbnail(ctx context.Context, path string) error {

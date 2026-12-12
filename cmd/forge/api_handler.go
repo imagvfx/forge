@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
 	"github.com/imagvfx/forge/server"
+	"github.com/imagvfx/forge/service/sqlite"
 	"github.com/xuri/excelize/v2"
 
 	_ "image/jpeg"
@@ -29,6 +31,7 @@ import (
 )
 
 type apiHandler struct {
+	db     *sql.DB
 	server *server.Server
 	apps   *AppSessionManager
 }
@@ -889,7 +892,11 @@ func (h *apiHandler) handleAddThumbnail(ctx context.Context, w http.ResponseWrit
 	if err != nil {
 		return nil, err
 	}
-	err = h.server.AddThumbnail(ctx, entPath, img)
+	data, err := thumbnailPNG(img)
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.AddThumbnail(h.db, ctx, &forge.Thumbnail{EntryPath: entPath, Data: data})
 	return nil, err
 }
 
@@ -910,7 +917,11 @@ func (h *apiHandler) handleUpdateThumbnail(ctx context.Context, w http.ResponseW
 	if err != nil {
 		return nil, err
 	}
-	err = h.server.UpdateThumbnail(ctx, entPath, img)
+	data, err := thumbnailPNG(img)
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.UpdateThumbnail(h.db, ctx, forge.ThumbnailUpdater{EntryPath: entPath, Data: data})
 	return nil, err
 }
 
@@ -1496,9 +1507,15 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 					if bytes.Equal(thumb.File, orig.Data) {
 						return nil
 					}
-					return h.server.UpdateThumbnail(ctx, entPath, img)
 				}
-				return h.server.AddThumbnail(ctx, entPath, img)
+				data, err := thumbnailPNG(img)
+				if err != nil {
+					return err
+				}
+				if ent.HasThumbnail {
+					return sqlite.UpdateThumbnail(h.db, ctx, forge.ThumbnailUpdater{EntryPath: entPath, Data: data})
+				}
+				return sqlite.AddThumbnail(h.db, ctx, &forge.Thumbnail{EntryPath: entPath, Data: data})
 			}()
 			if err != nil {
 				return nil, err
