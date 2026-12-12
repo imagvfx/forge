@@ -81,3 +81,12 @@ context.
   mode, while `.dirEntry` triggers work in normal mode too.
 - `#updatePropertyPopup` is a standalone overlay (never nested inside triggers)
   opened by `.statusDot`, `.subEntry`, or `.infoTitle`.
+- Exposed sub-entries come from the `expose_sub_entries` global of the entry
+  type. An empty value shows direct children (read in batches with
+  `ParentPaths`); a list of types finds descendants of those types with
+  `AncestorPath`.
+- `.subEntry` items use only `status`, `assignee`, `reviewer`, and `due`, plus
+  the type's `EntryPageSortProperty`, so `handleEntry` loads only those.
+  `statusSummary` counts the evaluated `status`.
+- An entry without a thumbnail inherits the closest ancestor's thumbnail.
+  `handleEntry` checks each path once per request.
