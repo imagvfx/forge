@@ -37,14 +37,26 @@ Fixed:
   the thumbnail flags of the unchecked ancestors of each step, in batches of
   500 paths. The part search dropped from 0.99 s to 0.80 s as an admin, and
   from 1.19 s to 0.91 s as a normal user. The shot search stayed the same.
+- Typed sub-entries: parts expose `part elem`, so the part search ran one
+  `AncestorPath` query per part, 2,951 queries of about 0.05 ms each, for
+  about 0.2 s. They are now read in chunks of 500 paths
+  (`EntryFinder.AncestorPaths`), with one `UNION ALL` subquery per path.
+  GLOBs joined with `OR` scan every entry from three patterns up. One query
+  under the common ancestor of the results was also tried. It read every
+  part under the show with its properties and access checks, so a part
+  search with 15 results went from 0.035 s to 0.14 s as an admin and from
+  0.04 s to 0.24 s as a normal user. The part search dropped from 0.78 s to
+  0.66 s as an admin, and from 0.89 s to 0.73 s as a normal user.
 - Sub-entry loop per result: direct children of matched entries are read in
   batches of 500 parents (`EntryFinder.ParentPaths`) instead of one query per
   entry.
 
 Remaining:
 
-- Typed sub-entries (`AncestorPath` with types) still run one query per
-  matched entry. Each query is now cheap thanks to the path index.
+- The part search loads all 44,000 properties of its 2,951 results,
+  about 0.25 s. Evaluating them takes about 0.06 s of it; the rest is
+  reading the rows. Rendering the template takes about 0.29 s, spread over
+  text/template's own work on every field and function call.
 - Reference properties such as `user`, `entry_path`, and `entry_name` still
   run extra queries per property in `service/sqlite/eval.go`.
 
@@ -210,7 +222,6 @@ cleanly.
 
 Mostly done; see Server Bottlenecks above. Remaining options:
 
-- Batch typed sub-entry queries if they show up in profiles again.
 - Memoize reference property lookups (users, entry paths) per request.
 
 ### Stage 2: Lighter DOM and Lazy Sub-Entries (Same Page Model)
