@@ -49,6 +49,10 @@ Benchmarks ran on a copy of the production DB in dev mode, timing
 `/decibel?search_entry_type=<type>` for a normal user and an admin. The HTML
 output matched the old code in every case.
 
+At the time of measuring (December 2026), the database had about 10,600
+entries and 181,000 stored properties. The `/decibel` show had 855 shots and
+2,951 parts. See the `forge-bench` skill for how to run the benchmarks.
+
 - Admin, shot search: 1.01 s before, 0.48 s after.
 - Admin, part search: 3.35 s before, 1.09 s after.
 - Normal user, shot search: 1.47 s before, 0.55 s after.
