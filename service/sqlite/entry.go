@@ -44,6 +44,10 @@ func createEntriesTable(tx *sql.Tx) error {
 		return err
 	}
 	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_entries_type_id ON entries (type_id)`)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_entries_parent_id ON entries (parent_id)`)
 	return err
 }
 

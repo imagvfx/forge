@@ -47,9 +47,6 @@ Remaining:
   matched entry. Each query is now cheap thanks to the path index.
 - Reference properties such as `user`, `entry_path`, and `entry_name` still
   run extra queries per property in `service/sqlite/eval.go`.
-- The code does not create an `entries(parent_id)` index. The production DB
-  copy used for benchmarks already has `index_entries_parent_id`, so the
-  results below include it.
 
 ## Server Measurements
 
@@ -213,7 +210,6 @@ cleanly.
 
 Mostly done; see Server Bottlenecks above. Remaining options:
 
-- Create the `entries(parent_id)` index in code so new databases have it.
 - Batch typed sub-entry queries if they show up in profiles again.
 - Memoize reference property lookups (users, entry paths) per request.
 
