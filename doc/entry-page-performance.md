@@ -129,6 +129,8 @@ the prefetch in Chromium, expanding one entry right after load:
   search and up to 620 ms for the part search. The first frame is about the
   same, but `DOMContentLoaded` of the shot search moves from 1.6 s to 3.2 s.
 
+Which side renders what is in `entry-properties-rendering.md`.
+
 Whitespace from template indentation was also tried. Trimming it in bml cut
 the shot search from 9.8 MB to 5.8 MB, but only 240 KB to 193 KB after gzip,
 and the first frame only by about 0.13 s. It is on hold.
