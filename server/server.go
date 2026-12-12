@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"image"
 	"image/png"
@@ -10,17 +11,18 @@ import (
 	"strings"
 
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/service/sqlite"
 	"golang.org/x/image/draw"
 )
 
 type Server struct {
-	svc forge.Service
+	db  *sql.DB
 	cfg *forge.Config
 }
 
-func NewServer(svc forge.Service, cfg *forge.Config) *Server {
+func NewServer(db *sql.DB, cfg *forge.Config) *Server {
 	s := &Server{
-		svc: svc,
+		db:  db,
 		cfg: cfg,
 	}
 	return s
@@ -30,7 +32,7 @@ func (s *Server) GetEntry(ctx context.Context, path string) (*forge.Entry, error
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ent, err := s.svc.GetEntry(ctx, path)
+	ent, err := sqlite.GetEntry(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -39,18 +41,18 @@ func (s *Server) GetEntry(ctx context.Context, path string) (*forge.Entry, error
 
 // HasThumbnails reports whether the entry of each path has a thumbnail.
 func (s *Server) HasThumbnails(ctx context.Context, paths []string) (map[string]bool, error) {
-	return s.svc.HasThumbnails(ctx, paths)
+	return sqlite.HasThumbnails(s.db, ctx, paths)
 }
 
 func (s *Server) FindEntries(ctx context.Context, find forge.EntryFinder) ([]*forge.Entry, error) {
-	return s.svc.FindEntries(ctx, find)
+	return sqlite.FindEntries(s.db, ctx, find)
 }
 
 func (s *Server) SubEntries(ctx context.Context, path string) ([]*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.FindEntries(ctx, forge.EntryFinder{
+	ents, err := sqlite.FindEntries(s.db, ctx, forge.EntryFinder{
 		ParentPath: &path,
 	})
 	if err != nil {
@@ -64,7 +66,7 @@ func (s *Server) ParentEntries(ctx context.Context, path string) ([]*forge.Entry
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.FindEntries(ctx, forge.EntryFinder{
+	ents, err := sqlite.FindEntries(s.db, ctx, forge.EntryFinder{
 		ChildPath: &path,
 	})
 	sort.Slice(ents, func(i, j int) bool {
@@ -80,7 +82,7 @@ func (s *Server) SearchEntries(ctx context.Context, path, query string) ([]*forg
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.SearchEntries(ctx, forge.EntrySearcher{
+	ents, err := sqlite.SearchEntries(s.db, ctx, forge.EntrySearcher{
 		SearchRoot: path,
 		Keywords:   strings.Fields(query),
 	})
@@ -94,7 +96,7 @@ func (s *Server) SearchEntriesByPropertyValues(ctx context.Context, path, prop s
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.SearchEntriesByPropertyValues(ctx, path, prop, vals)
+	ents, err := sqlite.SearchEntriesByPropertyValues(s.db, ctx, path, prop, vals)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +107,7 @@ func (s *Server) CountAllSubEntries(ctx context.Context, path string) (int, erro
 	if path == "" {
 		return 0, fmt.Errorf("entry path not specified")
 	}
-	return s.svc.CountAllSubEntries(ctx, path)
+	return sqlite.CountAllSubEntries(s.db, ctx, path)
 }
 
 func (s *Server) AddEntry(ctx context.Context, path, typ string) error {
@@ -116,7 +118,7 @@ func (s *Server) AddEntry(ctx context.Context, path, typ string) error {
 		Path: path,
 		Type: typ,
 	}
-	err := s.svc.AddEntry(ctx, e)
+	err := sqlite.AddEntry(s.db, ctx, e)
 	if err != nil {
 		return err
 	}
@@ -130,7 +132,7 @@ func (s *Server) RenameEntry(ctx context.Context, path, newName string) error {
 	if newName == "" {
 		return fmt.Errorf("new entry name not specified")
 	}
-	err := s.svc.RenameEntry(ctx, path, newName)
+	err := sqlite.RenameEntry(s.db, ctx, path, newName)
 	if err != nil {
 		return err
 	}
@@ -141,7 +143,7 @@ func (s *Server) ArchiveEntry(ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	err := s.svc.ArchiveEntry(ctx, path)
+	err := sqlite.ArchiveEntry(s.db, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -152,7 +154,7 @@ func (s *Server) UnarchiveEntry(ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	err := s.svc.UnarchiveEntry(ctx, path)
+	err := sqlite.UnarchiveEntry(s.db, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -163,7 +165,7 @@ func (s *Server) DeleteEntry(ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	err := s.svc.DeleteEntry(ctx, path)
+	err := sqlite.DeleteEntry(s.db, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -174,7 +176,7 @@ func (s *Server) DeleteEntryRecursive(ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	err := s.svc.DeleteEntryRecursive(ctx, path)
+	err := sqlite.DeleteEntryRecursive(s.db, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -182,7 +184,7 @@ func (s *Server) DeleteEntryRecursive(ctx context.Context, path string) error {
 }
 
 func (s *Server) FindEntryTypes(ctx context.Context) ([]string, error) {
-	names, err := s.svc.FindEntryTypes(ctx)
+	names, err := sqlite.FindEntryTypes(s.db, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +192,7 @@ func (s *Server) FindEntryTypes(ctx context.Context) ([]string, error) {
 }
 
 func (s *Server) FindBaseEntryTypes(ctx context.Context) ([]string, error) {
-	names, err := s.svc.FindBaseEntryTypes(ctx)
+	names, err := sqlite.FindBaseEntryTypes(s.db, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +200,7 @@ func (s *Server) FindBaseEntryTypes(ctx context.Context) ([]string, error) {
 }
 
 func (s *Server) FindOverrideEntryTypes(ctx context.Context) ([]string, error) {
-	names, err := s.svc.FindOverrideEntryTypes(ctx)
+	names, err := sqlite.FindOverrideEntryTypes(s.db, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +211,7 @@ func (s *Server) AddEntryType(ctx context.Context, name string) error {
 	if name == "" {
 		return fmt.Errorf("entry type name not specified")
 	}
-	err := s.svc.AddEntryType(ctx, name)
+	err := sqlite.AddEntryType(s.db, ctx, name)
 	if err != nil {
 		return err
 	}
@@ -223,7 +225,7 @@ func (s *Server) RenameEntryType(ctx context.Context, name, newName string) erro
 	if newName == "" {
 		return fmt.Errorf("new entry type name not specified")
 	}
-	err := s.svc.RenameEntryType(ctx, name, newName)
+	err := sqlite.RenameEntryType(s.db, ctx, name, newName)
 	if err != nil {
 		return err
 	}
@@ -234,7 +236,7 @@ func (s *Server) DeleteEntryType(ctx context.Context, name string) error {
 	if name == "" {
 		return fmt.Errorf("entry type name not specified")
 	}
-	err := s.svc.DeleteEntryType(ctx, name)
+	err := sqlite.DeleteEntryType(s.db, ctx, name)
 	if err != nil {
 		return err
 	}
@@ -245,7 +247,7 @@ func (s *Server) Defaults(ctx context.Context, entType string) ([]*forge.Default
 	if entType == "" {
 		return nil, fmt.Errorf("entry type name not specified")
 	}
-	defaults, err := s.svc.FindDefaults(ctx, forge.DefaultFinder{EntryType: &entType})
+	defaults, err := sqlite.FindDefaults(s.db, ctx, forge.DefaultFinder{EntryType: &entType})
 	if err != nil {
 		return nil, err
 	}
@@ -272,7 +274,7 @@ func (s *Server) AddDefault(ctx context.Context, entType, ctg, name, typ, value 
 		Type:      typ,
 		Value:     value,
 	}
-	err := s.svc.AddDefault(ctx, d)
+	err := sqlite.AddDefault(s.db, ctx, d)
 	if err != nil {
 		return err
 	}
@@ -297,7 +299,7 @@ func (s *Server) UpdateDefault(ctx context.Context, entType, ctg, name string, n
 		Type:      typ,
 		Value:     value,
 	}
-	err := s.svc.UpdateDefault(ctx, upd)
+	err := sqlite.UpdateDefault(s.db, ctx, upd)
 	if err != nil {
 		return err
 	}
@@ -314,7 +316,7 @@ func (s *Server) DeleteDefault(ctx context.Context, entType, ctg, name string) e
 	if name == "" {
 		return fmt.Errorf("default name not specified")
 	}
-	err := s.svc.DeleteDefault(ctx, entType, ctg, name)
+	err := sqlite.DeleteDefault(s.db, ctx, entType, ctg, name)
 	if err != nil {
 		return err
 	}
@@ -325,7 +327,7 @@ func (s *Server) Globals(ctx context.Context, entType string) ([]*forge.Global, 
 	if entType == "" {
 		return nil, fmt.Errorf("entry type name not specified")
 	}
-	globals, err := s.svc.FindGlobals(ctx, forge.GlobalFinder{EntryType: &entType})
+	globals, err := sqlite.FindGlobals(s.db, ctx, forge.GlobalFinder{EntryType: &entType})
 	if err != nil {
 		return nil, err
 	}
@@ -336,7 +338,7 @@ func (s *Server) GetGlobal(ctx context.Context, entType, name string) (*forge.Gl
 	if entType == "" {
 		return nil, fmt.Errorf("entry type name not specified")
 	}
-	g, err := s.svc.GetGlobal(ctx, entType, name)
+	g, err := sqlite.GetGlobal(s.db, ctx, entType, name)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +361,7 @@ func (s *Server) AddGlobal(ctx context.Context, entType, name, typ, value string
 		Type:      typ,
 		Value:     value,
 	}
-	err := s.svc.AddGlobal(ctx, sg)
+	err := sqlite.AddGlobal(s.db, ctx, sg)
 	if err != nil {
 		return err
 	}
@@ -382,7 +384,7 @@ func (s *Server) UpdateGlobal(ctx context.Context, entType, name, typ, value str
 		Type:      &typ,
 		Value:     &value,
 	}
-	err := s.svc.UpdateGlobal(ctx, upd)
+	err := sqlite.UpdateGlobal(s.db, ctx, upd)
 	if err != nil {
 		return err
 	}
@@ -396,7 +398,7 @@ func (s *Server) DeleteGlobal(ctx context.Context, entType, name string) error {
 	if name == "" {
 		return fmt.Errorf("global name not specified")
 	}
-	err := s.svc.DeleteGlobal(ctx, entType, name)
+	err := sqlite.DeleteGlobal(s.db, ctx, entType, name)
 	if err != nil {
 		return err
 	}
@@ -407,7 +409,7 @@ func (s *Server) EntryProperties(ctx context.Context, path string) ([]*forge.Pro
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	props, err := s.svc.EntryProperties(ctx, path)
+	props, err := sqlite.EntryProperties(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -424,7 +426,7 @@ func (s *Server) GetProperty(ctx context.Context, path string, name string) (*fo
 	if name == "" {
 		return nil, fmt.Errorf("property name not specified")
 	}
-	p, err := s.svc.GetProperty(ctx, path, name)
+	p, err := sqlite.GetProperty(s.db, ctx, path, name)
 	if err != nil {
 		return nil, err
 	}
@@ -438,7 +440,7 @@ func (s *Server) UpdateProperty(ctx context.Context, path string, name, value st
 	if name == "" {
 		return fmt.Errorf("property name not specified")
 	}
-	err := s.svc.UpdateProperty(ctx, forge.PropertyUpdater{
+	err := sqlite.UpdateProperty(s.db, ctx, forge.PropertyUpdater{
 		EntryPath: path,
 		Name:      name,
 		Value:     &value,
@@ -452,14 +454,14 @@ func (s *Server) UpdateProperty(ctx context.Context, path string, name, value st
 func (s *Server) UpdateProperties(ctx context.Context, upds []forge.PropertyUpdater) error {
 	// Note it directly uses UpdateProperty unlike others methods here.
 	// I will change to use service instead of Server in the future.
-	return s.svc.UpdateProperties(ctx, upds)
+	return sqlite.UpdateProperties(s.db, ctx, upds)
 }
 
 func (s *Server) EntryEnvirons(ctx context.Context, path string) ([]*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")
 	}
-	envs, err := s.svc.EntryEnvirons(ctx, path)
+	envs, err := sqlite.EntryEnvirons(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -473,7 +475,7 @@ func (s *Server) GetEnvirons(ctx context.Context, path string) ([]*forge.Propert
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")
 	}
-	envs, err := s.svc.GetEnvirons(ctx, path)
+	envs, err := sqlite.GetEnvirons(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -490,7 +492,7 @@ func (s *Server) EntryEnviron(ctx context.Context, path, name string) (*forge.Pr
 	if name == "" {
 		return nil, fmt.Errorf("environ name not specified")
 	}
-	e, err := s.svc.EntryEnviron(ctx, path, name)
+	e, err := sqlite.EntryEnviron(s.db, ctx, path, name)
 	if err != nil {
 		return nil, err
 	}
@@ -504,7 +506,7 @@ func (s *Server) GetEnviron(ctx context.Context, path, name string) (*forge.Prop
 	if name == "" {
 		return nil, fmt.Errorf("environ name not specified")
 	}
-	e, err := s.svc.GetEnviron(ctx, path, name)
+	e, err := sqlite.GetEnviron(s.db, ctx, path, name)
 	if err != nil {
 		return nil, err
 	}
@@ -527,7 +529,7 @@ func (s *Server) AddEnviron(ctx context.Context, path string, name, typ, value s
 		Type:      typ,
 		Value:     value,
 	}
-	err := s.svc.AddEnviron(ctx, env)
+	err := sqlite.AddEnviron(s.db, ctx, env)
 	if err != nil {
 		return err
 	}
@@ -541,7 +543,7 @@ func (s *Server) UpdateEnviron(ctx context.Context, path string, name, value str
 	if name == "" {
 		return fmt.Errorf("environ name not specified")
 	}
-	err := s.svc.UpdateEnviron(ctx, forge.PropertyUpdater{
+	err := sqlite.UpdateEnviron(s.db, ctx, forge.PropertyUpdater{
 		EntryPath: path,
 		Name:      name,
 		Value:     &value,
@@ -559,7 +561,7 @@ func (s *Server) DeleteEnviron(ctx context.Context, path string, name string) er
 	if name == "" {
 		return fmt.Errorf("environ name not specified")
 	}
-	err := s.svc.DeleteEnviron(ctx, path, name)
+	err := sqlite.DeleteEnviron(s.db, ctx, path, name)
 	if err != nil {
 		return err
 	}
@@ -570,7 +572,7 @@ func (s *Server) EntryAccessList(ctx context.Context, path string) ([]*forge.Acc
 	if path == "" {
 		return nil, fmt.Errorf("access control path not specified")
 	}
-	acls, err := s.svc.EntryAccessList(ctx, path)
+	acls, err := sqlite.EntryAccessList(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -584,7 +586,7 @@ func (s *Server) GetAccessList(ctx context.Context, path string) ([]*forge.Acces
 	if path == "" {
 		return nil, fmt.Errorf("access control path not specified")
 	}
-	acls, err := s.svc.GetAccessList(ctx, path)
+	acls, err := sqlite.GetAccessList(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -601,7 +603,7 @@ func (s *Server) EntryAccess(ctx context.Context, path, name string) (*forge.Acc
 	if name == "" {
 		return nil, fmt.Errorf("access name not specified")
 	}
-	a, err := s.svc.EntryAccess(ctx, path, name)
+	a, err := sqlite.EntryAccess(s.db, ctx, path, name)
 	if err != nil {
 		return nil, err
 	}
@@ -615,7 +617,7 @@ func (s *Server) GetAccess(ctx context.Context, path string, accessor string) (*
 	if accessor == "" {
 		return nil, fmt.Errorf("accessor not specified")
 	}
-	acl, err := s.svc.GetAccess(ctx, path, accessor)
+	acl, err := sqlite.GetAccess(s.db, ctx, path, accessor)
 	if err != nil {
 		return nil, err
 	}
@@ -643,7 +645,7 @@ func (s *Server) AddAccess(ctx context.Context, path string, accessor, mode stri
 		Name:      accessor,
 		Value:     mode,
 	}
-	err := s.svc.AddAccess(ctx, ac)
+	err := sqlite.AddAccess(s.db, ctx, ac)
 	if err != nil {
 		return err
 	}
@@ -671,7 +673,7 @@ func (s *Server) UpdateAccess(ctx context.Context, path, accessor, mode string) 
 		Name:      accessor,
 		Value:     &mode,
 	}
-	err := s.svc.UpdateAccess(ctx, ac)
+	err := sqlite.UpdateAccess(s.db, ctx, ac)
 	if err != nil {
 		return err
 	}
@@ -685,7 +687,7 @@ func (s *Server) DeleteAccess(ctx context.Context, path string, accessor string)
 	if accessor == "" {
 		return fmt.Errorf("accessor not specified")
 	}
-	err := s.svc.DeleteAccess(ctx, path, accessor)
+	err := sqlite.DeleteAccess(s.db, ctx, path, accessor)
 	if err != nil {
 		return err
 	}
@@ -696,7 +698,7 @@ func (s *Server) IsAdmin(ctx context.Context, user string) (bool, error) {
 	if user == "" {
 		return false, fmt.Errorf("user not specified")
 	}
-	admin, err := s.svc.IsAdmin(ctx, user)
+	admin, err := sqlite.IsAdmin(s.db, ctx, user)
 	if err != nil {
 		return false, err
 	}
@@ -707,7 +709,7 @@ func (s *Server) EntryLogs(ctx context.Context, path string) ([]*forge.Log, erro
 	if path == "" {
 		return nil, fmt.Errorf("log path not specified")
 	}
-	logs, err := s.svc.FindLogs(ctx, forge.LogFinder{
+	logs, err := sqlite.FindLogs(s.db, ctx, forge.LogFinder{
 		EntryPath: &path,
 	})
 	if err != nil {
@@ -726,7 +728,7 @@ func (s *Server) GetLogs(ctx context.Context, path, ctg, name string) ([]*forge.
 	if name == "" {
 		return nil, fmt.Errorf("log name not specified")
 	}
-	logs, err := s.svc.GetLogs(ctx, path, ctg, name)
+	logs, err := sqlite.GetLogs(s.db, ctx, path, ctg, name)
 	if err != nil {
 		return nil, err
 	}
@@ -734,7 +736,7 @@ func (s *Server) GetLogs(ctx context.Context, path, ctg, name string) ([]*forge.
 }
 
 func (s *Server) AllUsers(ctx context.Context) ([]*forge.User, error) {
-	users, err := s.svc.FindUsers(ctx, forge.UserFinder{})
+	users, err := sqlite.FindUsers(s.db, ctx, forge.UserFinder{})
 	if err != nil {
 		return nil, err
 	}
@@ -743,7 +745,7 @@ func (s *Server) AllUsers(ctx context.Context) ([]*forge.User, error) {
 
 func (s *Server) ActiveUsers(ctx context.Context) ([]*forge.User, error) {
 	disabled := false
-	users, err := s.svc.FindUsers(ctx, forge.UserFinder{Disabled: &disabled})
+	users, err := sqlite.FindUsers(s.db, ctx, forge.UserFinder{Disabled: &disabled})
 	if err != nil {
 		return nil, err
 	}
@@ -752,7 +754,7 @@ func (s *Server) ActiveUsers(ctx context.Context) ([]*forge.User, error) {
 
 func (s *Server) DisabledUsers(ctx context.Context) ([]*forge.User, error) {
 	disabled := true
-	users, err := s.svc.FindUsers(ctx, forge.UserFinder{Disabled: &disabled})
+	users, err := sqlite.FindUsers(s.db, ctx, forge.UserFinder{Disabled: &disabled})
 	if err != nil {
 		return nil, err
 	}
@@ -763,7 +765,7 @@ func (s *Server) GetUser(ctx context.Context, user string) (*forge.User, error) 
 	if user == "" {
 		return nil, fmt.Errorf("user not specified")
 	}
-	u, err := s.svc.GetUser(ctx, user)
+	u, err := sqlite.GetUser(s.db, ctx, user)
 	if err != nil {
 		return nil, err
 	}
@@ -777,7 +779,7 @@ func (s *Server) AddUser(ctx context.Context, u *forge.User) error {
 	if u.Name == "" {
 		return fmt.Errorf("user not specified")
 	}
-	err := s.svc.AddUser(ctx, u)
+	err := sqlite.AddUser(s.db, ctx, u)
 	if err != nil {
 		return err
 	}
@@ -788,7 +790,7 @@ func (s *Server) UpdateUserCalled(ctx context.Context, user, called string) erro
 	if user == "" {
 		return fmt.Errorf("user not specified")
 	}
-	err := s.svc.UpdateUser(ctx, forge.UserUpdater{
+	err := sqlite.UpdateUser(s.db, ctx, forge.UserUpdater{
 		Name:   user,
 		Called: &called,
 	})
@@ -802,7 +804,7 @@ func (s *Server) UpdateUserDisabled(ctx context.Context, user string, disabled b
 	if user == "" {
 		return fmt.Errorf("user not specified")
 	}
-	err := s.svc.UpdateUser(ctx, forge.UserUpdater{
+	err := sqlite.UpdateUser(s.db, ctx, forge.UserUpdater{
 		Name:     user,
 		Disabled: &disabled,
 	})
@@ -816,7 +818,7 @@ func (s *Server) GetUserSetting(ctx context.Context, user string) (*forge.UserSe
 	if user == "" {
 		return nil, fmt.Errorf("user not specified")
 	}
-	us, err := s.svc.GetUserSetting(ctx, user)
+	us, err := sqlite.GetUserSetting(s.db, ctx, user)
 	if err != nil {
 		return nil, err
 	}
@@ -829,7 +831,7 @@ func (s *Server) UpdateUserSetting(ctx context.Context, user, key string, value 
 		Key:   key,
 		Value: value,
 	}
-	err := s.svc.UpdateUserSetting(ctx, upd)
+	err := sqlite.UpdateUserSetting(s.db, ctx, upd)
 	if err != nil {
 		return err
 	}
@@ -837,7 +839,7 @@ func (s *Server) UpdateUserSetting(ctx context.Context, user, key string, value 
 }
 
 func (s *Server) AddUserDataSection(ctx context.Context, user, section string) error {
-	err := s.svc.AddUserDataSection(ctx, user, section)
+	err := sqlite.AddUserDataSection(s.db, ctx, user, section)
 	if err != nil {
 		return err
 	}
@@ -845,7 +847,7 @@ func (s *Server) AddUserDataSection(ctx context.Context, user, section string) e
 }
 
 func (s *Server) GetUserDataSection(ctx context.Context, user, section string) (*forge.UserDataSection, error) {
-	sec, err := s.svc.GetUserDataSection(ctx, user, section)
+	sec, err := sqlite.GetUserDataSection(s.db, ctx, user, section)
 	if err != nil {
 		return nil, err
 	}
@@ -853,7 +855,7 @@ func (s *Server) GetUserDataSection(ctx context.Context, user, section string) (
 }
 
 func (s *Server) DeleteUserDataSection(ctx context.Context, user, section string) error {
-	err := s.svc.DeleteUserDataSection(ctx, user, section)
+	err := sqlite.DeleteUserDataSection(s.db, ctx, user, section)
 	if err != nil {
 		return err
 	}
@@ -861,7 +863,7 @@ func (s *Server) DeleteUserDataSection(ctx context.Context, user, section string
 }
 
 func (s *Server) FindUserData(ctx context.Context, find forge.UserDataFinder) ([]*forge.UserDataSection, error) {
-	data, err := s.svc.FindUserData(ctx, find)
+	data, err := sqlite.FindUserData(s.db, ctx, find)
 	if err != nil {
 		return nil, err
 	}
@@ -869,7 +871,7 @@ func (s *Server) FindUserData(ctx context.Context, find forge.UserDataFinder) ([
 }
 
 func (s *Server) GetUserData(ctx context.Context, user, section, key string) (string, error) {
-	value, err := s.svc.GetUserData(ctx, user, section, key)
+	value, err := sqlite.GetUserData(s.db, ctx, user, section, key)
 	if err != nil {
 		return "", err
 	}
@@ -877,7 +879,7 @@ func (s *Server) GetUserData(ctx context.Context, user, section, key string) (st
 }
 
 func (s *Server) SetUserData(ctx context.Context, user, section, key, value string) error {
-	err := s.svc.SetUserData(ctx, user, section, key, value)
+	err := sqlite.SetUserData(s.db, ctx, user, section, key, value)
 	if err != nil {
 		return err
 	}
@@ -885,7 +887,7 @@ func (s *Server) SetUserData(ctx context.Context, user, section, key, value stri
 }
 
 func (s *Server) DeleteUserData(ctx context.Context, user, section, key string) error {
-	err := s.svc.DeleteUserData(ctx, user, section, key)
+	err := sqlite.DeleteUserData(s.db, ctx, user, section, key)
 	if err != nil {
 		return err
 	}
@@ -893,15 +895,15 @@ func (s *Server) DeleteUserData(ctx context.Context, user, section, key string) 
 }
 
 func (s *Server) UserRead(ctx context.Context, path string) error {
-	return s.svc.UserRead(ctx, path)
+	return sqlite.UserRead(s.db, ctx, path)
 }
 
 func (s *Server) UserWrite(ctx context.Context, path string) error {
-	return s.svc.UserWrite(ctx, path)
+	return sqlite.UserWrite(s.db, ctx, path)
 }
 
 func (s *Server) AllGroups(ctx context.Context) ([]*forge.Group, error) {
-	groups, err := s.svc.FindGroups(ctx, forge.GroupFinder{})
+	groups, err := sqlite.FindGroups(s.db, ctx, forge.GroupFinder{})
 	if err != nil {
 		return nil, err
 	}
@@ -912,7 +914,7 @@ func (s *Server) GetGroup(ctx context.Context, group string) (*forge.Group, erro
 	if group == "" {
 		return nil, fmt.Errorf("group not specified")
 	}
-	groups, err := s.svc.FindGroups(ctx, forge.GroupFinder{Name: &group})
+	groups, err := sqlite.FindGroups(s.db, ctx, forge.GroupFinder{Name: &group})
 	if err != nil {
 		return nil, err
 	}
@@ -934,7 +936,7 @@ func (s *Server) AddGroup(ctx context.Context, g *forge.Group) error {
 		Name:   g.Name,
 		Called: g.Called,
 	}
-	err := s.svc.AddGroup(ctx, sg)
+	err := sqlite.AddGroup(s.db, ctx, sg)
 	if err != nil {
 		return err
 	}
@@ -949,7 +951,7 @@ func (s *Server) RenameGroup(ctx context.Context, name string, newName string) e
 		return fmt.Errorf("new name of group not specified")
 	}
 	g := forge.GroupUpdater{Name: name, NewName: &newName}
-	err := s.svc.UpdateGroup(ctx, g)
+	err := sqlite.UpdateGroup(s.db, ctx, g)
 	if err != nil {
 		return err
 	}
@@ -960,7 +962,7 @@ func (s *Server) GroupMembers(ctx context.Context, group string) ([]*forge.Membe
 	if group == "" {
 		return nil, fmt.Errorf("group not specified")
 	}
-	members, err := s.svc.FindGroupMembers(ctx, forge.MemberFinder{Group: group})
+	members, err := sqlite.FindGroupMembers(s.db, ctx, forge.MemberFinder{Group: group})
 	if err != nil {
 		return nil, err
 	}
@@ -975,7 +977,7 @@ func (s *Server) AddGroupMember(ctx context.Context, group, member string) error
 		return fmt.Errorf("member not specified")
 	}
 	m := &forge.Member{Group: group, Member: member}
-	err := s.svc.AddGroupMember(ctx, m)
+	err := sqlite.AddGroupMember(s.db, ctx, m)
 	if err != nil {
 		return err
 	}
@@ -989,7 +991,7 @@ func (s *Server) DeleteGroupMember(ctx context.Context, group, member string) er
 	if member == "" {
 		return fmt.Errorf("member not specified")
 	}
-	err := s.svc.DeleteGroupMember(ctx, group, member)
+	err := sqlite.DeleteGroupMember(s.db, ctx, group, member)
 	if err != nil {
 		return err
 	}
@@ -1001,7 +1003,7 @@ func (s *Server) GetThumbnail(ctx context.Context, path string) (*forge.Thumbnai
 	if path == "" {
 		return nil, fmt.Errorf("thumbnail path not specified")
 	}
-	thumb, err := s.svc.GetThumbnail(ctx, path)
+	thumb, err := sqlite.GetThumbnail(s.db, ctx, path)
 	if err != nil {
 		return nil, err
 	}
@@ -1048,7 +1050,7 @@ func (s *Server) AddThumbnail(ctx context.Context, path string, img image.Image)
 	if err != nil {
 		return err
 	}
-	err = s.svc.AddThumbnail(ctx, &forge.Thumbnail{
+	err = sqlite.AddThumbnail(s.db, ctx, &forge.Thumbnail{
 		EntryPath: path,
 		Data:      buf.Bytes(),
 	})
@@ -1071,7 +1073,7 @@ func (s *Server) UpdateThumbnail(ctx context.Context, path string, img image.Ima
 	if err != nil {
 		return err
 	}
-	err = s.svc.UpdateThumbnail(ctx, forge.ThumbnailUpdater{
+	err = sqlite.UpdateThumbnail(s.db, ctx, forge.ThumbnailUpdater{
 		EntryPath: path,
 		Data:      buf.Bytes(),
 	})
@@ -1085,7 +1087,7 @@ func (s *Server) DeleteThumbnail(ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("thumbnail path not specified")
 	}
-	err := s.svc.DeleteThumbnail(ctx, path)
+	err := sqlite.DeleteThumbnail(s.db, ctx, path)
 	if err != nil {
 		return err
 	}

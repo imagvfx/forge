@@ -22,9 +22,8 @@ func testDB(t *testing.T) (*sql.DB, *server.Server, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	svc := sqlite.NewService(db)
 	cfg := &forge.Config{}
-	server := server.NewServer(svc, cfg)
+	server := server.NewServer(db, cfg)
 	return db, server, nil
 }
 

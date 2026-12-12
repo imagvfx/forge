@@ -144,8 +144,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	svc := sqlite.NewService(db)
-	server := server.NewServer(svc, cfg)
+	server := server.NewServer(db, cfg)
 	if dbCreated {
 		// TODO: when fatal raised from this block,
 		// remaining code will not be called even if we re-run the program,
