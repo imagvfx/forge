@@ -8,8 +8,10 @@ description: >-
 
 # Forge Command and HTTP Layer
 
-`cmd/forge` is the main server binary. It wires `server.Server` and
-`service/sqlite` to `net/http` handlers, templates, and static assets.
+`cmd/forge` is the main server binary. Its handlers call `service/sqlite`
+directly with the shared `*sql.DB` and render the results with templates.
+It owns HTTP, rendering, and thumbnail resizing (`thumbnail.go`); data rules
+stay in `service/sqlite`.
 
 ## Files
 
@@ -21,6 +23,7 @@ description: >-
 - `cmd/forge/handler_func.go`: template helper functions for BML templates.
 - `cmd/forge/login_handler.go`: Google OIDC login, callback, and logout.
 - `cmd/forge/session.go`: `securecookie` helpers and `AppSessionManager`.
+- `cmd/forge/thumbnail.go`: resizes uploaded images and encodes them as png.
 - `cmd/forge/tmpl/`: BML templates and templated CSS (`entry.bml.css`).
 - `cmd/forge/asset/`: client-side JS, static CSS, icons, and images served
   under `/asset/`.

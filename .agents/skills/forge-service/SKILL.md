@@ -9,9 +9,12 @@ description: >-
 # Forge SQLite Service Layer
 
 `service/sqlite` stores Forge data using `github.com/mattn/go-sqlite3`.
-`server.Server` calls its exported functions (`func(db *sql.DB,
+`cmd/forge` calls its exported functions (`func(db *sql.DB,
 ctx context.Context, ...)`) directly. Each wraps an unexported transaction
 helper (`func(tx *sql.Tx, ctx context.Context, ...)`).
+The exported functions own every data rule: they reject empty arguments
+before opening a transaction, and sort property, environ, and access lists by
+name.
 
 ## Database Setup
 
