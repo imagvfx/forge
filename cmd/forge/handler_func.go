@@ -167,110 +167,7 @@ var pageHandlerFuncs = template.FuncMap{
 		}
 		return template.JS(string(b)), nil
 	},
-	"infoValueElement": func(p *forge.Property) template.HTML {
-		// If you are going to modify this function,
-		// You should also modify 'refreshInfoValue' function in asset/entry.js.
-		if p.ValueError != nil {
-			return template.HTML("<div class='invalid infoValue'>" + p.ValueError.Error() + "</div>")
-		}
-		t := ""
-		if p.Type == "chat" {
-			val := p.Eval
-			var conv func(string, int) (string, error)
-			conv = func(msg string, d int) (string, error) {
-				output := ""
-				chats := strings.Split(msg, "\n"+strings.Repeat("|", d)+"* ")
-				for i, chat := range chats {
-					if chat == "" {
-						continue
-					}
-					thisChat, replies, _ := strings.Cut(chat, "\n"+strings.Repeat("|", d+1)+"* ")
-					head, body, ok := strings.Cut(thisChat, "\n")
-					if !ok {
-						return "", fmt.Errorf("invalid chat data")
-					}
-					toks := strings.Split(head, " ")
-					if len(toks) != 3 {
-						return "", fmt.Errorf("invalid chat data")
-					}
-					who := toks[1]
-					when := toks[2]
-					open := ""
-					if d != 0 {
-						open = "open"
-					} else if i == len(chats)-1 {
-						// last base chat should be shown
-						open = "open"
-					}
-					output += "<details class='detailContent' " + open + ">"
-					output += "<summary>"
-					output += "<span class='convToCalled' data-user='" + template.HTMLEscapeString(who) + "'></span> "
-					w, err := time.Parse(time.RFC3339, when)
-					if err != nil {
-						return "", fmt.Errorf("invalid chat data")
-					}
-					output += w.Local().Format("2006-01-02")
-					output += "</summary>"
-					output += "<div class='detailContent'>"
-					for _, line := range strings.Split(body, "\n") {
-						if !strings.HasPrefix(line, strings.Repeat("|", d+1)+" ") {
-							return "", fmt.Errorf("invalid chat data")
-						}
-						output += "<div>" + template.HTMLEscapeString(line[d+2:]) + "</div>"
-					}
-					output += "</div>"
-					if replies != "" {
-						out, err := conv(replies, d+1)
-						if err != nil {
-							return "", err
-						}
-						output += out
-					}
-					output += "</details>"
-				}
-				return output, nil
-			}
-			t, err := conv(val, 0)
-			if err != nil {
-				return template.HTML("<div class='invalid infoValue'>" + template.HTMLEscapeString(err.Error()+": "+val) + "</div>")
-			}
-			return template.HTML("<div class='infoValue'>" + t + "</div>")
-		}
-		lines := strings.Split(p.Eval, "\n")
-		for _, line := range lines {
-			line = strings.TrimSpace(line)
-			if line == "" {
-				t += "<br>"
-				continue
-			}
-			if p.Type == "tag" {
-				t += "<div class='tagLink' data-tag-name='" + p.Name + "' data-tag-value='" + line + "'>" + line + "</div>"
-			} else if p.Type == "entry_link" {
-				t += "<a class='entryLink' href='" + line + "'>" + line + "</a>"
-			} else if p.Type == "search" {
-				name, query, ok := strings.Cut(line, "|")
-				if !ok {
-					continue
-				}
-				andSearch := ""
-				if strings.HasPrefix(query, "&") {
-					andSearch = "andSearch"
-				}
-				t += "<div class='searchLink " + andSearch + "' data-search-from='" + p.EntryPath + "' data-search-query='" + query + "'>" + name + "</div>"
-			} else {
-				// p.Type == text, etc...
-				line = template.HTMLEscapeString(line)
-				if strings.HasPrefix(line, "/") {
-					t += "<div class='pathText'>" + line + "</div>"
-				} else if strings.HasPrefix(line, "https://") {
-					t += "<div class='externalLinkContainer'><div class='externalLinkIcon'></div><a class='externalLink' href='" + line + "' target='_blank'>" + line[8:] + "</a></div>"
-				} else {
-					t += "<div>" + line + "</div>"
-				}
-			}
-		}
-		return template.HTML("<div class='infoValue'>" + t + "</div>")
-	},
+	"infoValueElement": infoValueElement,
 	"escapeQuery": func(s string) string {
 		return url.QueryEscape(s)
 	},
@@ -323,4 +220,110 @@ var pageHandlerFuncs = template.FuncMap{
 		}
 		return summary
 	},
+}
+
+// infoValueElement renders the value of an info for the entry page.
+func infoValueElement(p *forge.Property) template.HTML {
+	// If you are going to modify this function,
+	// You should also modify 'refreshInfoValue' function in asset/entry.js.
+	if p.ValueError != nil {
+		return template.HTML("<div class='invalid infoValue'>" + p.ValueError.Error() + "</div>")
+	}
+	t := ""
+	if p.Type == "chat" {
+		val := p.Eval
+		var conv func(string, int) (string, error)
+		conv = func(msg string, d int) (string, error) {
+			output := ""
+			chats := strings.Split(msg, "\n"+strings.Repeat("|", d)+"* ")
+			for i, chat := range chats {
+				if chat == "" {
+					continue
+				}
+				thisChat, replies, _ := strings.Cut(chat, "\n"+strings.Repeat("|", d+1)+"* ")
+				head, body, ok := strings.Cut(thisChat, "\n")
+				if !ok {
+					return "", fmt.Errorf("invalid chat data")
+				}
+				toks := strings.Split(head, " ")
+				if len(toks) != 3 {
+					return "", fmt.Errorf("invalid chat data")
+				}
+				who := toks[1]
+				when := toks[2]
+				open := ""
+				if d != 0 {
+					open = "open"
+				} else if i == len(chats)-1 {
+					// last base chat should be shown
+					open = "open"
+				}
+				output += "<details class='detailContent' " + open + ">"
+				output += "<summary>"
+				output += "<span class='convToCalled' data-user='" + template.HTMLEscapeString(who) + "'></span> "
+				w, err := time.Parse(time.RFC3339, when)
+				if err != nil {
+					return "", fmt.Errorf("invalid chat data")
+				}
+				output += w.Local().Format("2006-01-02")
+				output += "</summary>"
+				output += "<div class='detailContent'>"
+				for _, line := range strings.Split(body, "\n") {
+					if !strings.HasPrefix(line, strings.Repeat("|", d+1)+" ") {
+						return "", fmt.Errorf("invalid chat data")
+					}
+					output += "<div>" + template.HTMLEscapeString(line[d+2:]) + "</div>"
+				}
+				output += "</div>"
+				if replies != "" {
+					out, err := conv(replies, d+1)
+					if err != nil {
+						return "", err
+					}
+					output += out
+				}
+				output += "</details>"
+			}
+			return output, nil
+		}
+		t, err := conv(val, 0)
+		if err != nil {
+			return template.HTML("<div class='invalid infoValue'>" + template.HTMLEscapeString(err.Error()+": "+val) + "</div>")
+		}
+		return template.HTML("<div class='infoValue'>" + t + "</div>")
+	}
+	lines := strings.Split(p.Eval, "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			t += "<br>"
+			continue
+		}
+		if p.Type == "tag" {
+			t += "<div class='tagLink' data-tag-name='" + p.Name + "' data-tag-value='" + line + "'>" + line + "</div>"
+		} else if p.Type == "entry_link" {
+			t += "<a class='entryLink' href='" + line + "'>" + line + "</a>"
+		} else if p.Type == "search" {
+			name, query, ok := strings.Cut(line, "|")
+			if !ok {
+				continue
+			}
+			andSearch := ""
+			if strings.HasPrefix(query, "&") {
+				andSearch = "andSearch"
+			}
+			t += "<div class='searchLink " + andSearch + "' data-search-from='" + p.EntryPath + "' data-search-query='" + query + "'>" + name + "</div>"
+		} else {
+			// p.Type == text, etc...
+			line = template.HTMLEscapeString(line)
+			if strings.HasPrefix(line, "/") {
+				t += "<div class='pathText'>" + line + "</div>"
+			} else if strings.HasPrefix(line, "https://") {
+				t += "<div class='externalLinkContainer'><div class='externalLinkIcon'></div><a class='externalLink' href='" + line + "' target='_blank'>" + line[8:] + "</a></div>"
+			} else {
+				t += "<div>" + line + "</div>"
+			}
+		}
+	}
+	return template.HTML("<div class='infoValue'>" + t + "</div>")
 }
