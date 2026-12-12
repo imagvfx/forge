@@ -1,15 +1,8 @@
-{{range $name := .Props}}
-{{with $p := index $.Entry.Property $name}}
-<div class="entryInfo info" data-name="{{$name}}"> [
-	<div class="entryInfoTop infoTitle copyable"> [
-		{{$name}}
-		{{if recent $p.UpdatedAt $.UpdateMarkerLasts}}
-		<div class="recentlyUpdatedDot"> []
-		{{end}}
-	]
-	{{if or $p.ValueError $p.Eval}}
-	{{infoValueElement $p}}
-	{{end}}
-]
-{{end}}
-{{end}}
+{{/* Trim whitespace: the page repeats this for every property of every entry. */ -}}
+{{range $name := .Props -}}
+{{with $p := index $.Entry.Property $name -}}
+<div class="entryInfo info" data-name="{{$name}}"> [<div class="entryInfoTop infoTitle copyable"> [{{$name}}
+	{{- if recent $p.UpdatedAt $.UpdateMarkerLasts}}<div class="recentlyUpdatedDot"> []{{end}}]
+	{{- if or $p.ValueError $p.Eval}}{{infoValueElement $p}}{{end}}]
+{{- end}}
+{{- end}}
