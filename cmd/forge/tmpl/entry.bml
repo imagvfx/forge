@@ -517,8 +517,11 @@
 											{{end}}
 											<img class="thumbnailViewExpander" src="/asset/icon/expander.svg"> []
 										]
-										<div class="entryProperties"> [
+										<!-- Thumbnail view loads properties when an entry expands. -->
+										<div class="entryProperties" {{if $.UserSetting.SearchView}}data-unloaded="1"{{end}}> [
+											{{if not $.UserSetting.SearchView}}
 											{{template "entry-properties.bml" (entryProperties $ent $propFilters $.UserSetting.UpdateMarkerLasts)}}
+											{{end}}
 										]
 									]
 								]
@@ -636,6 +639,12 @@ let Properties = {
 		{{range $p :=  $props}}{{$p}},{{end}}
 		{{range $p :=  $hidden}}{{$p}},{{end}}
 	],
+{{end}}
+}
+
+let PropertyFilters = {
+{{range $entType, $props := $.PropertyFilters}}
+	"{{$entType}}": [{{range $p := $props}}{{$p}},{{end}}],
 {{end}}
 }
 

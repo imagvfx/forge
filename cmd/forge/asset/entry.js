@@ -261,6 +261,10 @@ window.onload = () => {
 						printErrorStatus(err);
 						return;
 					}
+					// Entries rendered in thumbnail view don't have their properties.
+					if (opt.dataset.value == "" && document.querySelector(".entryProperties[data-unloaded]")) {
+						location.reload();
+					}
 				});
 				return;
 			}
@@ -348,13 +352,7 @@ window.onload = () => {
 			} else {
 				selEnts = [thisEnt];
 			}
-			for (const ent of selEnts) {
-				if (expand) {
-					ent.classList.add("expanded");
-				} else {
-					ent.classList.remove("expanded");
-				}
-			}
+			setEntriesExpanded(selEnts, expand);
 			return;
 		}
 		expander = event.target.classList.contains("entryListExpander");
@@ -715,13 +713,7 @@ window.onload = () => {
 			}
 			const thisEnt = selEnts[0];
 			const expand = !thisEnt.classList.contains("expanded");
-			for (const ent of selEnts) {
-				if (expand) {
-					ent.classList.add("expanded");
-				} else {
-					ent.classList.remove("expanded");
-				}
-			}
+			setEntriesExpanded(selEnts, expand);
 			return;
 		}
 	}
@@ -1620,17 +1612,72 @@ window.onload = () => {
 	scrollToTop.style.opacity = scrollToTopOpacity();
 	loadLinkedEntryStatus(".assetLink", ".assetStatus");
 	loadLinkedEntryStatus(".keyshotLink", ".keyshotStatus");
-	const convToCalleds = document.querySelectorAll(".convToCalled");
+	initInfos(document);
+}
+
+// initInfos sets up the info elements under root.
+function initInfos(root) {
+	const convToCalleds = root.querySelectorAll(".convToCalled");
 	for (const conv of convToCalleds) {
 		const called = CalledByName[conv.dataset.user]
 		conv.textContent = called;
 	}
-	const entryInfoTops = document.querySelectorAll(".entryInfoTop");
+	const entryInfoTops = root.querySelectorAll(".entryInfoTop");
 	for (const top of entryInfoTops) {
 		top.onmouseenter = () => {
 			top.appendChild(document.getElementById("infoHistoryLink"));
 		}
 	}
+}
+
+// setEntriesExpanded expands or collapses the entries.
+// It loads the properties of the entries first when they are missing.
+function setEntriesExpanded(ents, expand) {
+	if (!expand) {
+		for (const ent of ents) {
+			ent.classList.remove("expanded");
+		}
+		return;
+	}
+	loadEntryProperties(ents, () => {
+		for (const ent of ents) {
+			ent.classList.add("expanded");
+		}
+	});
+}
+
+// loadEntryProperties renders the properties of entries that were skipped in thumbnail view.
+// It calls done when they are ready.
+function loadEntryProperties(ents, done) {
+	const unloaded = ents.filter((ent) => ent.querySelector(".entryProperties[data-unloaded]"));
+	if (unloaded.length == 0) {
+		done();
+		return;
+	}
+	const data = new FormData();
+	const types = new Set();
+	for (const ent of unloaded) {
+		data.append("path", ent.dataset.entryPath);
+		types.add(ent.dataset.entryType);
+	}
+	for (const typ of types) {
+		for (const p of PropertyFilters[typ] || []) {
+			data.append(`props.${typ}`, p);
+		}
+	}
+	postForge("/api/render-entry-properties", data, (htmls, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		for (const ent of unloaded) {
+			const props = ent.querySelector(".entryProperties");
+			props.innerHTML = htmls[ent.dataset.entryPath];
+			delete props.dataset.unloaded;
+			initInfos(props);
+		}
+		done();
+	});
 }
 
 function loadLinkedEntryStatus(linkSelector, dotSelector) {
