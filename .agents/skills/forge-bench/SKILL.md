@@ -41,6 +41,21 @@ each change keeps the page output the same.
 - Save one response per version and compare them after removing `?v=...`
   cache-busting strings. Any difference means the change altered behavior.
 
+## Browser Timing
+
+- Playwright for Python and its headless Chromium are installed in
+  `~/.local/share/forge-bench`. Run scripts with
+  `PLAYWRIGHT_BROWSERS_PATH=~/.local/share/forge-bench/browsers
+  ~/.local/share/forge-bench/venv/bin/python <script>`.
+- Do not install another copy. If it is missing, recreate it there with
+  `uv venv` and `playwright install chromium-headless-shell`.
+- Visit `/` first in each new context, then load the page and read the first
+  contentful paint and `domContentLoadedEventEnd` from the performance API.
+  Average three runs, each in a fresh context.
+- When templates or JS differ between versions, give each version its own
+  copy of `asset` and `tmpl` (such as `git archive main cmd/forge/asset
+  cmd/forge/tmpl`) instead of links to the checkout.
+
 ## Profiling
 
 - Add a temporary file in `cmd/forge` that serves `net/http/pprof` on a
