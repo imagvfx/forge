@@ -167,7 +167,8 @@ var pageHandlerFuncs = template.FuncMap{
 		}
 		return template.JS(string(b)), nil
 	},
-	"infoValueElement": infoValueElement,
+	"infoValueElement":  infoValueElement,
+	"entryPropertyData": entryPropertyData,
 	"escapeQuery": func(s string) string {
 		return url.QueryEscape(s)
 	},
@@ -324,4 +325,41 @@ func infoValueElement(p *forge.Property) template.HTML {
 		}
 	}
 	return template.HTML("<div class='infoValue'>" + t + "</div>")
+}
+
+// entryPropertyData returns the shown properties of the entries as JSON, for the entry page to render them in JS.
+// Values of an entry follow the property filter of its type, and a missing property is null.
+// A value is [eval, updated unix time], with the error added when it is invalid.
+// The property types are given once for each entry type.
+func entryPropertyData(entsByTypeByGroup map[string]map[string][]*forge.Entry, filters map[string][]string) (template.JS, error) {
+	types := make(map[string][]string)
+	ents := make(map[string][]any)
+	for typ, entsByGroup := range entsByTypeByGroup {
+		names := filters[typ]
+		ptypes := make([]string, len(names))
+		for _, groupEnts := range entsByGroup {
+			for _, ent := range groupEnts {
+				vals := make([]any, len(names))
+				for i, name := range names {
+					p := ent.Property[name]
+					if p == nil {
+						continue
+					}
+					ptypes[i] = p.Type
+					v := []any{p.Eval, p.UpdatedAt.Unix()}
+					if p.ValueError != nil {
+						v = append(v, p.ValueError.Error())
+					}
+					vals[i] = v
+				}
+				ents[ent.Path] = vals
+			}
+		}
+		types[typ] = ptypes
+	}
+	b, err := json.Marshal(map[string]any{"types": types, "entries": ents})
+	if err != nil {
+		return "", err
+	}
+	return template.JS(b), nil
 }

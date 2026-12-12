@@ -1,7 +1,5 @@
 "use strict";
 
-document.addEventListener("DOMContentLoaded", prefetchEntryProperties);
-
 window.onload = () => {
 	const propertyPopupTrigger = ".statusDot, .subEntry, .infoTitle";
 	let mousedownInPropertyPopup = false;
@@ -1617,11 +1615,119 @@ window.onload = () => {
 	initInfos(document);
 }
 
-// prefetchEntryProperties loads the skipped entry properties in the background.
-// It makes expanding an entry instant once they are loaded.
-// It sends one request, as each request waits behind thumbnail images for a free connection.
-function prefetchEntryProperties() {
-	loadEntryProperties([...document.querySelectorAll(".entry")], () => {});
+// entryPropertiesHTML renders the property infos of an entry as entry-properties.bml does.
+function entryPropertiesHTML(path, props) {
+	const day = 24 * 60 * 60 * 1000;
+	let html = "";
+	for (const p of props) {
+		html += `<div class="entryInfo info" data-category="property" data-entry-path="${escapeHTML(path)}" data-name="${escapeHTML(p.Name)}">`;
+		html += `<div class="entryInfoTop infoTitle copyable">${escapeHTML(p.Name)}`;
+		if (Date.now() - new Date(p.UpdatedAt) < UpdateMarkerLasts * day) {
+			html += `<div class="recentlyUpdatedDot"></div>`;
+		}
+		html += "</div>";
+		html += infoValueHTML(path, p);
+		html += "</div>";
+	}
+	return html;
+}
+
+// infoValueHTML renders the value of a property as infoValueElement in handler_func.go does.
+function infoValueHTML(path, p) {
+	if (p.Error) {
+		return `<div class='invalid infoValue'>${p.Error}</div>`;
+	}
+	if (p.Type == "chat") {
+		try {
+			return `<div class='infoValue'>${chatHTML(p.Eval, 0)}</div>`;
+		} catch (err) {
+			return `<div class='invalid infoValue'>${escapeHTML(`${err.message}: ${p.Eval}`)}</div>`;
+		}
+	}
+	let t = "";
+	for (let line of p.Eval.split("\n")) {
+		line = line.trim();
+		if (line == "") {
+			t += "<br>";
+			continue;
+		}
+		if (p.Type == "tag") {
+			t += `<div class='tagLink' data-tag-name='${p.Name}' data-tag-value='${line}'>${line}</div>`;
+		} else if (p.Type == "entry_link") {
+			t += `<a class='entryLink' href='${line}'>${line}</a>`;
+		} else if (p.Type == "search") {
+			const i = line.indexOf("|");
+			if (i == -1) {
+				continue;
+			}
+			const name = line.slice(0, i);
+			const query = line.slice(i + 1);
+			const andSearch = query.startsWith("&") ? "andSearch" : "";
+			t += `<div class='searchLink ${andSearch}' data-search-from='${path}' data-search-query='${query}'>${name}</div>`;
+		} else {
+			line = escapeHTML(line);
+			if (line.startsWith("/")) {
+				t += `<div class='pathText'>${line}</div>`;
+			} else if (line.startsWith("https://")) {
+				t += `<div class='externalLinkContainer'><div class='externalLinkIcon'></div><a class='externalLink' href='${line}' target='_blank'>${line.slice(8)}</a></div>`;
+			} else {
+				t += `<div>${line}</div>`;
+			}
+		}
+	}
+	return `<div class='infoValue'>${t}</div>`;
+}
+
+// chatHTML renders chat messages at depth d and their replies.
+// It throws an error when the messages are not valid.
+function chatHTML(msg, d) {
+	let output = "";
+	const chats = msg.split(`\n${"|".repeat(d)}* `);
+	for (const [i, chat] of chats.entries()) {
+		if (chat == "") {
+			continue;
+		}
+		const replySep = `\n${"|".repeat(d + 1)}* `;
+		const ri = chat.indexOf(replySep);
+		const thisChat = ri == -1 ? chat : chat.slice(0, ri);
+		const replies = ri == -1 ? "" : chat.slice(ri + replySep.length);
+		const hi = thisChat.indexOf("\n");
+		if (hi == -1) {
+			throw new Error("invalid chat data");
+		}
+		const toks = thisChat.slice(0, hi).split(" ");
+		if (toks.length != 3) {
+			throw new Error("invalid chat data");
+		}
+		const when = new Date(toks[2]);
+		if (Number.isNaN(when.getTime())) {
+			throw new Error("invalid chat data");
+		}
+		const open = d != 0 || i == chats.length - 1 ? "open" : "";
+		output += `<details class='detailContent' ${open}>`;
+		output += `<summary><span class='convToCalled' data-user='${escapeHTML(toks[1])}'></span> `;
+		const pad = (n) => String(n).padStart(2, "0");
+		output += `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}</summary>`;
+		output += "<div class='detailContent'>";
+		const prefix = `${"|".repeat(d + 1)} `;
+		for (const line of thisChat.slice(hi + 1).split("\n")) {
+			if (!line.startsWith(prefix)) {
+				throw new Error("invalid chat data");
+			}
+			output += `<div>${escapeHTML(line.slice(d + 2))}</div>`;
+		}
+		output += "</div>";
+		if (replies != "") {
+			output += chatHTML(replies, d + 1);
+		}
+		output += "</details>";
+	}
+	return output;
+}
+
+// escapeHTML escapes HTML special characters in a string.
+function escapeHTML(s) {
+	return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&#34;").replaceAll("'", "&#39;");
 }
 
 // initInfos sets up the info elements under root.
@@ -1648,46 +1754,34 @@ function setEntriesExpanded(ents, expand) {
 		}
 		return;
 	}
-	loadEntryProperties(ents, () => {
-		for (const ent of ents) {
-			ent.classList.add("expanded");
-		}
-	});
+	loadEntryProperties(ents);
+	for (const ent of ents) {
+		ent.classList.add("expanded");
+	}
 }
 
 // loadEntryProperties renders the properties of entries that were skipped in thumbnail view.
-// It calls done when they are ready.
-function loadEntryProperties(ents, done) {
-	const unloaded = ents.filter((ent) => ent.querySelector(".entryProperties[data-unloaded]"));
-	if (unloaded.length == 0) {
-		done();
-		return;
-	}
-	// A multipart form can't have more than 1000 parts in Go.
-	const data = new URLSearchParams();
-	const types = new Set();
-	for (const ent of unloaded) {
-		data.append("path", ent.dataset.entryPath);
-		types.add(ent.dataset.entryType);
-	}
-	for (const typ of types) {
-		for (const p of PropertyFilters[typ] || []) {
-			data.append(`props.${typ}`, p);
+// It renders them from EntryPropertyData in the page.
+function loadEntryProperties(ents) {
+	for (const ent of ents) {
+		const props = ent.querySelector(".entryProperties[data-unloaded]");
+		if (!props) {
+			continue;
 		}
+		const path = ent.dataset.entryPath;
+		const names = PropertyFilters[ent.dataset.entryType] || [];
+		const types = EntryPropertyData.types[ent.dataset.entryType];
+		const vals = [];
+		for (const [i, v] of EntryPropertyData.entries[path].entries()) {
+			if (!v) {
+				continue;
+			}
+			vals.push({ Name: names[i], Type: types[i], Eval: v[0], UpdatedAt: v[1] * 1000, Error: v[2] });
+		}
+		props.innerHTML = entryPropertiesHTML(path, vals);
+		delete props.dataset.unloaded;
+		initInfos(props);
 	}
-	postForge("/api/render-entry-properties", data, (htmls, err) => {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
-		for (const ent of unloaded) {
-			const props = ent.querySelector(".entryProperties");
-			props.innerHTML = htmls[ent.dataset.entryPath];
-			delete props.dataset.unloaded;
-			initInfos(props);
-		}
-		done();
-	});
 }
 
 function loadLinkedEntryStatus(linkSelector, dotSelector) {
@@ -2286,6 +2380,8 @@ function updateFromPropertyPicker() {
 		}
 		nameInput.dataset.error = "";
 		nameInput.dataset.modified = "";
+		// Render skipped properties first, or they would show the old values in the page data later.
+		loadEntryProperties(selEnts);
 		const refreshPaths = paths.filter((path) => document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${prop}']`));
 		refreshInfoValues(refreshPaths, ctg, prop);
 		if (popupHandle.classList.contains("infoTitle")) {

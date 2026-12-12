@@ -648,6 +648,10 @@ let PropertyFilters = {
 {{end}}
 }
 
+let UpdateMarkerLasts = {{$.UserSetting.UpdateMarkerLasts}};
+
+let EntryPropertyData = {{if $.UserSetting.SearchView}}{{entryPropertyData $.EntriesByTypeByGroup $.PropertyFilters}}{{else}}null{{end}};
+
 let LastPickedProperty = {
 	{{range $entType, $p := $.UserSetting.PickedProperty}}
 	"{{$entType}}": "{{$p}}",
