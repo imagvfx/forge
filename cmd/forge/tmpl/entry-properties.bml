@@ -7,7 +7,9 @@
 		<div class="recentlyUpdatedDot"> []
 		{{end}}
 	]
+	{{if or $p.ValueError $p.Eval}}
 	{{infoValueElement $p}}
+	{{end}}
 ]
 {{end}}
 {{end}}

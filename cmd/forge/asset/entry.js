@@ -2274,7 +2274,13 @@ function refreshInfoValue(path, ctg, name, v) {
 	if (!infoElem) {
 		return
 	}
-	infoElem.querySelector(".infoValue").outerHTML = v.HTML;
+	const valueElem = infoElem.querySelector(".infoValue");
+	if (valueElem) {
+		valueElem.outerHTML = v.HTML;
+	} else {
+		// .entryInfo skips the element for an empty value.
+		infoElem.insertAdjacentHTML("beforeend", v.HTML);
+	}
 	initInfos(infoElem);
 	// Look UpdatedAt to check it was actually updated.
 	// It might not, if new value is same as the old one.
