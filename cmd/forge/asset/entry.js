@@ -83,8 +83,8 @@ window.onload = () => {
 			const t = event.target;
 			const info = t.closest(".info");
 			const url = new URL("/logs", window.location.origin);
-			url.searchParams.set("path", info.dataset.entryPath);
-			url.searchParams.set("category", info.dataset.category);
+			url.searchParams.set("path", infoPath(info));
+			url.searchParams.set("category", infoCategory(info));
 			url.searchParams.set("name", info.dataset.name);
 			window.location.href = url.toString();
 			return;
@@ -1501,8 +1501,9 @@ window.onload = () => {
 				console.log("info not found");
 				return;
 			}
-			const infoHistoryPage = `/logs?path=${info.dataset.entryPath}&category=${info.dataset.category}&name=${info.dataset.name}`;
-			if (info.dataset.category == "property") {
+			const ctg = infoCategory(info);
+			const infoHistoryPage = `/logs?path=${infoPath(info)}&category=${ctg}&name=${info.dataset.name}`;
+			if (ctg == "property") {
 				location.href = infoHistoryPage;
 				return;
 			}
@@ -1516,18 +1517,17 @@ window.onload = () => {
 			infoHistory.href = infoHistoryPage;
 			const infoDelete = menu.getElementsByClassName("infoDelete")[0];
 			infoDelete.classList.remove("nodisplay");
-			if (info.dataset.category == "property") {
+			if (ctg == "property") {
 				infoDelete.classList.add("nodisplay");
 			}
-			if (info.dataset.category == "environ" && info.dataset.entryPath != ent.dataset.entryPath) {
+			if (ctg == "environ" && infoPath(info) != ent.dataset.entryPath) {
 				infoDelete.classList.add("nodisplay");
 			}
 			infoDelete.onclick = (ev) => {
 				ev.preventDefault();
 				const dlg = document.querySelector("#deleteInfoDialog");
-				const ctg = info.dataset.category;
 				dlg.querySelector(".title").textContent = `Delete ${ctg.charAt(0).toUpperCase()}${ctg.substring(1)}`;
-				dlg.querySelector(".content").textContent = `Do you really want to delete '${info.dataset.name}' ${info.dataset.category}?`
+				dlg.querySelector(".content").textContent = `Do you really want to delete '${info.dataset.name}' ${ctg}?`
 				dlg.showModal();
 				const cancelBtn = dlg.querySelector(".cancelButton");
 				cancelBtn.onclick = () => {
@@ -1535,9 +1535,9 @@ window.onload = () => {
 				}
 				const confirmBtn = dlg.querySelector(".confirmButton");
 				confirmBtn.onclick = () => {
-					const api = `/api/delete-${info.dataset.category}`;
+					const api = `/api/delete-${ctg}`;
 					const data = new FormData();
-					data.append("path", info.dataset.entryPath);
+					data.append("path", infoPath(info));
 					data.append("name", info.dataset.name);
 					postForge(api, data, (_, err) => {
 						if (err) {
@@ -1805,12 +1805,12 @@ function copyFromPropertyPicker(copyable) {
 
 // copyFromInfo fetches and copies the evaluated value for an .info element.
 function copyFromInfo(info, copyable) {
-	const ctg = info.dataset.category;
+	const ctg = infoCategory(info);
 	const prop = info.dataset.name;
 	const subEnt = info.closest(".entry");
 	if (!subEnt) {
 		const data = new FormData();
-		data.append("path", info.dataset.entryPath);
+		data.append("path", infoPath(info));
 		data.append("name", prop);
 		postForge(`/api/get-${ctg}`, data, (res, err) => {
 			if (err) {
@@ -2234,7 +2234,7 @@ function updateFromPropertyPicker() {
 		}
 		nameInput.dataset.error = "";
 		nameInput.dataset.modified = "";
-		const refreshPaths = paths.filter((path) => document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${prop}']`));
+		const refreshPaths = paths.filter((path) => findInfo(path, ctg, prop));
 		refreshInfoValues(refreshPaths, ctg, prop);
 		if (popupHandle.classList.contains("infoTitle")) {
 			popup.classList.remove("expose");
@@ -2268,9 +2268,39 @@ function refreshInfoValues(paths, ctg, name) {
 	});
 }
 
+// infoPath returns the path of the entry the info belongs to.
+// .entryInfo leaves it out to keep the page small, so it is read from .entry.
+function infoPath(info) {
+	if (info.classList.contains("entryInfo")) {
+		return info.closest(".entry").dataset.entryPath;
+	}
+	return info.dataset.entryPath;
+}
+
+// infoCategory returns the category of the info.
+// .entryInfo leaves it out, as it is always a property.
+function infoCategory(info) {
+	if (info.classList.contains("entryInfo")) {
+		return "property";
+	}
+	return info.dataset.category;
+}
+
+// findInfo finds the info element of an entry.
+function findInfo(path, ctg, name) {
+	const info = document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${name}']`);
+	if (info) {
+		return info;
+	}
+	if (ctg != "property") {
+		return null;
+	}
+	return document.querySelector(`.entry[data-entry-path='${path}'] .entryInfo[data-name='${name}']`);
+}
+
 // refreshInfoValue puts the rendered value v into the info element.
 function refreshInfoValue(path, ctg, name, v) {
-	const infoElem = document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${name}']`);
+	const infoElem = findInfo(path, ctg, name);
 	if (!infoElem) {
 		return
 	}
@@ -2468,7 +2498,7 @@ function toggleUpdatePropertyPopup(sel) {
 		let withStatus = false;
 		const info = sel.closest(".info");
 		if (info) {
-			ctg = info.dataset.category;
+			ctg = infoCategory(info);
 			prop = info.dataset.name;
 		} else {
 			withStatus = true;

@@ -1,6 +1,6 @@
 {{range $name := .Props}}
 {{with $p := index $.Entry.Property $name}}
-<div class="entryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$name}}"> [
+<div class="entryInfo info" data-name="{{$name}}"> [
 	<div class="entryInfoTop infoTitle copyable"> [
 		{{$name}}
 		{{if recent $p.UpdatedAt $.UpdateMarkerLasts}}
