@@ -90,12 +90,26 @@ runs with TLS.
 The real client cost is that several megabytes of HTML turn into around 100,000
 DOM nodes.
 
+In thumbnail view the page no longer renders `.entryProperties`. They were
+hidden there, yet held about two thirds of the shot search HTML. An entry
+loads them from `/api/render-entry-properties` when it expands, and switching
+to the normal view reloads the page. For the shot search in thumbnail view:
+
+- HTML: 9.8 MB before, 3.6 MB after (gzip: 240 KB before, 71 KB after).
+- Part search HTML: 17.6 MB before, 5.5 MB after.
+- First frame in Chromium: 1.16 s before, 0.86 s after.
+- `DOMContentLoaded` in Firefox: 0.75 to 1.05 s before, 0.60 to 0.70 s after.
+
+Whitespace from template indentation was also tried. Trimming it in bml cut
+the shot search from 9.8 MB to 5.8 MB, but only 240 KB to 193 KB after gzip,
+and the first frame only by about 0.13 s. It is on hold.
+
 - Repeated sub-entry markup: every `.subEntry` repeats full entry paths in
   `data-entry-path` and `data-copy-key`, and every parent `.entry` renders
   `.subEntryAdderLoader` and `.subEntryAdder` even outside edit mode.
-- Hidden content rendered upfront: all filtered `.entryProperties` and
-  `.subEntryArea` nodes are rendered for every result, even in collapsed
-  thumbnail view or far below the viewport.
+- Hidden content rendered upfront: all `.subEntryArea` nodes are rendered for
+  every result, even far below the viewport. (`.entryProperties` are now
+  skipped in thumbnail view.)
 - Eager startup work in `cmd/forge/asset/entry.js`: `window.onload` loops over
   `.entry`, `.subEntry`, `.statusDot`, `.thumbnail`, `.assigneeInput`,
   `.subEntryAdderInput`, `.dueLabel`, and `.entryInfoTop` to bind handlers and
