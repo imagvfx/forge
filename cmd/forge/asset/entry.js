@@ -1,5 +1,7 @@
 "use strict";
 
+document.addEventListener("DOMContentLoaded", prefetchEntryProperties);
+
 window.onload = () => {
 	const propertyPopupTrigger = ".statusDot, .subEntry, .infoTitle";
 	let mousedownInPropertyPopup = false;
@@ -1613,6 +1615,13 @@ window.onload = () => {
 	loadLinkedEntryStatus(".assetLink", ".assetStatus");
 	loadLinkedEntryStatus(".keyshotLink", ".keyshotStatus");
 	initInfos(document);
+}
+
+// prefetchEntryProperties loads the skipped entry properties in the background.
+// It makes expanding an entry instant once they are loaded.
+// It sends one request, as each request waits behind thumbnail images for a free connection.
+function prefetchEntryProperties() {
+	loadEntryProperties([...document.querySelectorAll(".entry")], () => {});
 }
 
 // initInfos sets up the info elements under root.
