@@ -1654,7 +1654,8 @@ function loadEntryProperties(ents, done) {
 		done();
 		return;
 	}
-	const data = new FormData();
+	// A multipart form can't have more than 1000 parts in Go.
+	const data = new URLSearchParams();
 	const types = new Set();
 	for (const ent of unloaded) {
 		data.append("path", ent.dataset.entryPath);
