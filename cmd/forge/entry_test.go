@@ -414,6 +414,11 @@ var testFinds = []struct {
 		wantRes: []string{"/test/shot/cg/0010", "/test/shot/cg/0010/ani", "/test/shot/cg/0010/lgt", "/test/shot/cg/0010/match", "/test/shot/cg/0010/mdl", "/test/shot/cg/0020", "/test/shot/cg/0020/ani", "/test/shot/cg/0030", "/test/shot/cg/0030/ani"},
 	},
 	{
+		label:   "recursive children of /test/shot/cg/0010 and /test/shot/cg/0020",
+		finder:  forge.EntryFinder{AncestorPaths: []string{"/test/shot/cg/0010", "/test/shot/cg/0020"}},
+		wantRes: []string{"/test/shot/cg/0010/ani", "/test/shot/cg/0010/lgt", "/test/shot/cg/0010/match", "/test/shot/cg/0010/mdl", "/test/shot/cg/0020/ani"},
+	},
+	{
 		label:   "recursive shot children of /test/shot/cg",
 		finder:  forge.EntryFinder{AncestorPath: ptr("/test/shot/cg"), Types: []string{"shot"}},
 		wantRes: []string{"/test/shot/cg/0010", "/test/shot/cg/0020", "/test/shot/cg/0030"},

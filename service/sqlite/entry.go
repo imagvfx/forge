@@ -129,6 +129,16 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		keys = append(keys, "entries.path GLOB ?")
 		vals = append(vals, *find.AncestorPath+"/*")
 	}
+	if len(find.AncestorPaths) != 0 {
+		// Each subquery searches the path index on its own, while GLOBs joined
+		// with OR make SQLite scan every entry.
+		globs := make([]string, 0, len(find.AncestorPaths))
+		for _, p := range find.AncestorPaths {
+			globs = append(globs, "SELECT id FROM entries WHERE path GLOB ?")
+			vals = append(vals, p+"/*")
+		}
+		keys = append(keys, "entries.id IN ("+strings.Join(globs, " UNION ALL ")+")")
+	}
 	if find.ChildPath != nil {
 		if *find.ChildPath != "/" {
 			keys = append(keys, "(? GLOB entries.path || '/*' OR entries.path='/')")

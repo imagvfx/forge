@@ -48,15 +48,16 @@ func (e *Entry) MarshalJSON() ([]byte, error) {
 }
 
 type EntryFinder struct {
-	ID           *int
-	ParentPath   *string
-	ParentPaths  []string
-	AncestorPath *string
-	ChildPath    *string
-	Path         *string
-	Types        []string
-	Properties   []string // Load only these properties when set.
-	Archived     bool     // Don't set manually, it will be automatically set.
+	ID            *int
+	ParentPath    *string
+	ParentPaths   []string
+	AncestorPath  *string
+	AncestorPaths []string
+	ChildPath     *string
+	Path          *string
+	Types         []string
+	Properties    []string // Load only these properties when set.
+	Archived      bool     // Don't set manually, it will be automatically set.
 }
 
 type EntrySearcher struct {
