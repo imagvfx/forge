@@ -584,7 +584,7 @@
 		]
 		<div class="nodisplay"> [
 			<label id="updateThumbnailButton" class="thumbnailButton"> [+
-				<input id="updateThumbnailInput" class="nodisplay" name="file" type="file" accept="image/jpeg, image/png"> []
+				<input id="updateThumbnailInput" class="nodisplay" name="file" type="file" accept="image/jpeg, image/png, image/webp"> []
 			]
 			<label id="deleteThumbnailButton" class="thumbnailButton"> [-]
 			<div id="infoHistoryLink"> [&middot;&middot;&middot;]
