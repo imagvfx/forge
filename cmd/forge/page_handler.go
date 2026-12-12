@@ -863,9 +863,16 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	hasThumbnail := make(map[string]bool)
 	thumbnailPath := make(map[string]string)
 	allEnts := append(subEnts, ent)
+	// Remember checked paths so ancestors shared by entries are fetched once.
+	thumbnailChecked := make(map[string]bool)
 	for _, ent := range allEnts {
+		thumbnailChecked[ent.Path] = true
 		if ent.HasThumbnail {
 			hasThumbnail[ent.Path] = true
+		}
+	}
+	for _, ent := range allEnts {
+		if ent.HasThumbnail {
 			thumbnailPath[ent.Path] = ent.Path
 			continue
 		}
@@ -876,14 +883,17 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				thumbnailPath[ent.Path] = pth
 				break
 			}
-			e, err := h.server.GetEntry(ctx, pth)
-			if err != nil {
-				return fmt.Errorf("check thumbnail info: %w", err)
-			}
-			if e.HasThumbnail {
-				hasThumbnail[pth] = true
-				thumbnailPath[ent.Path] = pth
-				break
+			if !thumbnailChecked[pth] {
+				e, err := h.server.GetEntry(ctx, pth)
+				if err != nil {
+					return fmt.Errorf("check thumbnail info: %w", err)
+				}
+				thumbnailChecked[pth] = true
+				if e.HasThumbnail {
+					hasThumbnail[pth] = true
+					thumbnailPath[ent.Path] = pth
+					break
+				}
 			}
 			if pth == "/" {
 				break
