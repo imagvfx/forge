@@ -185,15 +185,27 @@ against main, in thumbnail view:
 - Throttled: `DOMContentLoaded` moves from 3.6 s to 2.0 s for the part
   search, and from 3.2 s to 2.0 s for the shot search.
 
+Every parent `.entry` also rendered a hidden `.subEntryAdder` input with its
+own keydown handler, though only one is used at a time. Now one input is
+made on demand and moved to the clicked entry. Measured in December 2026
+against main, in thumbnail view:
+
+- Elements: 130k to 122k for the part search, 88k to 86k for the shot search.
+- HTML gzip: 149 KB to 142 KB for the part search, about the same for the
+  shot search. Raw: 8.8 MB to 8.4 MB, and 6.3 MB to 6.1 MB.
+- Local: the first contentful paint and `DOMContentLoaded` stay within the
+  noise, about 1.1 to 1.2 s for the part search and 0.8 to 0.9 s for the shot
+  search.
+
 - Repeated sub-entry markup: every `.subEntry` repeats full entry paths in
   `data-entry-path` and `data-copy-key`, and every parent `.entry` renders
-  `.subEntryAdderLoader` and `.subEntryAdder` even outside edit mode.
+  `.subEntryAdderLoader` even outside edit mode.
 - Hidden content rendered upfront: all `.subEntryArea` nodes are rendered for
   every result, even far below the viewport, and `.entryProperties` too,
   even in thumbnail view.
 - Eager startup work in `cmd/forge/asset/entry.js`: `window.onload` loops over
   `.entry`, `.subEntry`, `.statusDot`, `.thumbnail`, `.assigneeInput`,
-  `.subEntryAdderInput`, `.dueLabel`, and `.entryInfoTop` to bind handlers and
+  `.dueLabel`, and `.entryInfoTop` to bind handlers and
   autocomplete closures, and fires `/api/get-entry` requests for linked assets
   and keyshots.
 - Expensive UI toggles: clicking a `.statusCounter` filter or switching view
@@ -228,8 +240,6 @@ Mostly done; see Server Bottlenecks above. Remaining options:
 
 - Derive sub-entry paths in JS from the parent `.entry` path and `data-sub`
   instead of repeating full paths on every `.subEntry`.
-- Create a single shared `.subEntryAdder` input on demand in edit mode instead
-  of rendering one inside every `.entry`.
 - Replace per-element `window.onload` bindings in `entry.js` with event
   delegation on `.entryArea`, and attach `assigneeInput` autocomplete on focus.
 - CSS `content-visibility: auto` on `.entry` was tried and dropped. In
