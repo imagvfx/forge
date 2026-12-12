@@ -183,6 +183,9 @@ func findUserSettings(tx *sql.Tx, ctx context.Context, find forge.UserSettingFin
 }
 
 func GetUserSetting(db *sql.DB, ctx context.Context, user string) (*forge.UserSetting, error) {
+	if user == "" {
+		return nil, fmt.Errorf("user not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err

@@ -44,6 +44,14 @@ func FindGroupMembers(db *sql.DB, ctx context.Context, find forge.MemberFinder) 
 	return groups, nil
 }
 
+// GroupMembers returns the members of a group.
+func GroupMembers(db *sql.DB, ctx context.Context, group string) ([]*forge.Member, error) {
+	if group == "" {
+		return nil, fmt.Errorf("group not specified")
+	}
+	return FindGroupMembers(db, ctx, forge.MemberFinder{Group: group})
+}
+
 func findGroupMembers(tx *sql.Tx, ctx context.Context, find forge.MemberFinder) ([]*forge.Member, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
@@ -120,6 +128,12 @@ func isGroupMember(tx *sql.Tx, ctx context.Context, group, member string) (bool,
 }
 
 func AddGroupMember(db *sql.DB, ctx context.Context, m *forge.Member) error {
+	if m.Group == "" {
+		return fmt.Errorf("group not specified")
+	}
+	if m.Member == "" {
+		return fmt.Errorf("member not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -180,6 +194,12 @@ func addGroupMember(tx *sql.Tx, ctx context.Context, m *forge.Member) error {
 }
 
 func DeleteGroupMember(db *sql.DB, ctx context.Context, group, member string) error {
+	if group == "" {
+		return fmt.Errorf("group not specified")
+	}
+	if member == "" {
+		return fmt.Errorf("member not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

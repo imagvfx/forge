@@ -84,6 +84,9 @@ func findThumbnails(tx *sql.Tx, ctx context.Context, find forge.ThumbnailFinder)
 }
 
 func GetThumbnail(db *sql.DB, ctx context.Context, path string) (*forge.Thumbnail, error) {
+	if path == "" {
+		return nil, fmt.Errorf("thumbnail path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -112,6 +115,9 @@ func getThumbnail(tx *sql.Tx, ctx context.Context, path string) (*forge.Thumbnai
 }
 
 func AddThumbnail(db *sql.DB, ctx context.Context, thumb *forge.Thumbnail) error {
+	if thumb.EntryPath == "" {
+		return fmt.Errorf("thumbnail path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -172,6 +178,9 @@ func addThumbnail(tx *sql.Tx, ctx context.Context, thumb *forge.Thumbnail) error
 }
 
 func UpdateThumbnail(db *sql.DB, ctx context.Context, upd forge.ThumbnailUpdater) error {
+	if upd.EntryPath == "" {
+		return fmt.Errorf("thumbnail path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -241,6 +250,9 @@ func updateThumbnail(tx *sql.Tx, ctx context.Context, upd forge.ThumbnailUpdater
 }
 
 func DeleteThumbnail(db *sql.DB, ctx context.Context, path string) error {
+	if path == "" {
+		return fmt.Errorf("thumbnail path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

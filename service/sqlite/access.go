@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -34,6 +35,9 @@ func createAccessListTable(tx *sql.Tx) error {
 }
 
 func EntryAccessList(db *sql.DB, ctx context.Context, path string) ([]*forge.Access, error) {
+	if path == "" {
+		return nil, fmt.Errorf("access control path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -47,6 +51,9 @@ func EntryAccessList(db *sql.DB, ctx context.Context, path string) ([]*forge.Acc
 	if err != nil {
 		return nil, err
 	}
+	sort.Slice(accs, func(i, j int) bool {
+		return accs[i].Name < accs[j].Name
+	})
 	return accs, nil
 }
 
@@ -83,6 +90,12 @@ func entryAccessList(tx *sql.Tx, ctx context.Context, path string) ([]*forge.Acc
 
 // EntryAccess returns an access defined in an entry or inherited from the ancestors.
 func EntryAccess(db *sql.DB, ctx context.Context, path, name string) (*forge.Access, error) {
+	if path == "" {
+		return nil, fmt.Errorf("access path not specified")
+	}
+	if name == "" {
+		return nil, fmt.Errorf("access name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -127,6 +140,9 @@ func entryAccess(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Acc
 }
 
 func GetAccessList(db *sql.DB, ctx context.Context, path string) ([]*forge.Access, error) {
+	if path == "" {
+		return nil, fmt.Errorf("access control path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -140,6 +156,9 @@ func GetAccessList(db *sql.DB, ctx context.Context, path string) ([]*forge.Acces
 	if err != nil {
 		return nil, err
 	}
+	sort.Slice(accs, func(i, j int) bool {
+		return accs[i].Name < accs[j].Name
+	})
 	return accs, nil
 }
 
@@ -420,6 +439,9 @@ func (c *accessCache) isMember(tx *sql.Tx, ctx context.Context, group string) (b
 }
 
 func IsAdmin(db *sql.DB, ctx context.Context, user string) (bool, error) {
+	if user == "" {
+		return false, fmt.Errorf("user not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
@@ -445,6 +467,12 @@ func isAdmin(tx *sql.Tx, ctx context.Context, user string) (bool, error) {
 }
 
 func GetAccess(db *sql.DB, ctx context.Context, path, name string) (*forge.Access, error) {
+	if path == "" {
+		return nil, fmt.Errorf("access control path not specified")
+	}
+	if name == "" {
+		return nil, fmt.Errorf("accessor not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -477,6 +505,16 @@ func getAccess(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Acces
 }
 
 func AddAccess(db *sql.DB, ctx context.Context, a *forge.Access) error {
+	if a.EntryPath == "" {
+		return fmt.Errorf("access control path not specified")
+	}
+	if a.Name == "" {
+		return fmt.Errorf("accessor not specified")
+	}
+	err := validateAccessMode(a.Value)
+	if err != nil {
+		return err
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -552,6 +590,18 @@ func addAccess(tx *sql.Tx, ctx context.Context, a *forge.Access) error {
 }
 
 func UpdateAccess(db *sql.DB, ctx context.Context, upd forge.AccessUpdater) error {
+	if upd.EntryPath == "" {
+		return fmt.Errorf("access control path not specified")
+	}
+	if upd.Name == "" {
+		return fmt.Errorf("accessor not specified")
+	}
+	if upd.Value != nil {
+		err := validateAccessMode(*upd.Value)
+		if err != nil {
+			return err
+		}
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -633,6 +683,12 @@ func updateAccess(tx *sql.Tx, ctx context.Context, upd forge.AccessUpdater) erro
 }
 
 func DeleteAccess(db *sql.DB, ctx context.Context, path, name string) error {
+	if path == "" {
+		return fmt.Errorf("access control path not specified")
+	}
+	if name == "" {
+		return fmt.Errorf("accessor not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

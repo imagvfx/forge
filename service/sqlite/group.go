@@ -116,6 +116,9 @@ func findGroups(tx *sql.Tx, ctx context.Context, find forge.GroupFinder) ([]*for
 }
 
 func GetGroup(db *sql.DB, ctx context.Context, name string) (*forge.Group, error) {
+	if name == "" {
+		return nil, fmt.Errorf("group not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -145,6 +148,12 @@ func getGroup(tx *sql.Tx, ctx context.Context, name string) (*forge.Group, error
 }
 
 func AddGroup(db *sql.DB, ctx context.Context, g *forge.Group) error {
+	if g == nil {
+		return fmt.Errorf("nil group")
+	}
+	if g.Name == "" {
+		return fmt.Errorf("group not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -202,6 +211,12 @@ func addGroup(tx *sql.Tx, ctx context.Context, g *forge.Group) error {
 }
 
 func UpdateGroup(db *sql.DB, ctx context.Context, upd forge.GroupUpdater) error {
+	if upd.Name == "" {
+		return fmt.Errorf("name of group not specified")
+	}
+	if upd.NewName != nil && *upd.NewName == "" {
+		return fmt.Errorf("new name of group not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

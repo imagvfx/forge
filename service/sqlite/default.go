@@ -122,6 +122,14 @@ func FindDefaults(db *sql.DB, ctx context.Context, find forge.DefaultFinder) ([]
 	return defaults, nil
 }
 
+// Defaults returns the defaults of an entry type.
+func Defaults(db *sql.DB, ctx context.Context, entryType string) ([]*forge.Default, error) {
+	if entryType == "" {
+		return nil, fmt.Errorf("entry type name not specified")
+	}
+	return FindDefaults(db, ctx, forge.DefaultFinder{EntryType: &entryType})
+}
+
 func findDefaultProperties(tx *sql.Tx, ctx context.Context, find forge.DefaultFinder) ([]*forge.Default, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
@@ -371,6 +379,18 @@ func findDefaultSubEntries(tx *sql.Tx, ctx context.Context, find forge.DefaultFi
 }
 
 func AddDefault(db *sql.DB, ctx context.Context, d *forge.Default) error {
+	if d.EntryType == "" {
+		return fmt.Errorf("default entry type not specified")
+	}
+	if d.Category == "" {
+		return fmt.Errorf("default category not specified")
+	}
+	if d.Name == "" {
+		return fmt.Errorf("default name not specified")
+	}
+	if d.Type == "" {
+		return fmt.Errorf("default type not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -620,6 +640,15 @@ func addDefaultSubEntry(tx *sql.Tx, ctx context.Context, d *forge.Default) error
 }
 
 func UpdateDefault(db *sql.DB, ctx context.Context, upd forge.DefaultUpdater) error {
+	if upd.EntryType == "" {
+		return fmt.Errorf("default entry type not specified")
+	}
+	if upd.Category == "" {
+		return fmt.Errorf("default category not specified")
+	}
+	if upd.Name == "" {
+		return fmt.Errorf("default name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -904,6 +933,15 @@ func updateDefaultSubEntry(tx *sql.Tx, ctx context.Context, upd forge.DefaultUpd
 }
 
 func DeleteDefault(db *sql.DB, ctx context.Context, entryType, ctg, name string) error {
+	if entryType == "" {
+		return fmt.Errorf("default entry type not specified")
+	}
+	if ctg == "" {
+		return fmt.Errorf("default category not specified")
+	}
+	if name == "" {
+		return fmt.Errorf("default name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

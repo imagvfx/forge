@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"github.com/imagvfx/forge"
@@ -56,6 +57,14 @@ func FindLogs(db *sql.DB, ctx context.Context, find forge.LogFinder) ([]*forge.L
 		return nil, err
 	}
 	return props, nil
+}
+
+// EntryLogs returns the logs of an entry.
+func EntryLogs(db *sql.DB, ctx context.Context, path string) ([]*forge.Log, error) {
+	if path == "" {
+		return nil, fmt.Errorf("log path not specified")
+	}
+	return FindLogs(db, ctx, forge.LogFinder{EntryPath: &path})
 }
 
 // when id is empty, it will find logs of root.
@@ -123,6 +132,15 @@ func findLogs(tx *sql.Tx, ctx context.Context, find forge.LogFinder) ([]*forge.L
 }
 
 func GetLogs(db *sql.DB, ctx context.Context, path, ctg, name string) ([]*forge.Log, error) {
+	if path == "" {
+		return nil, fmt.Errorf("log path not specified")
+	}
+	if ctg == "" {
+		return nil, fmt.Errorf("log ctg not specified")
+	}
+	if name == "" {
+		return nil, fmt.Errorf("log name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err

@@ -84,6 +84,9 @@ func findUsers(tx *sql.Tx, ctx context.Context, find forge.UserFinder) ([]*forge
 }
 
 func GetUser(db *sql.DB, ctx context.Context, user string) (*forge.User, error) {
+	if user == "" {
+		return nil, fmt.Errorf("user not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -146,6 +149,12 @@ func getUserID(tx *sql.Tx, ctx context.Context, user string) (int, error) {
 }
 
 func AddUser(db *sql.DB, ctx context.Context, u *forge.User) error {
+	if u == nil {
+		return fmt.Errorf("nil user")
+	}
+	if u.Name == "" {
+		return fmt.Errorf("user not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -237,6 +246,9 @@ func addUser(tx *sql.Tx, ctx context.Context, u *forge.User) error {
 }
 
 func UpdateUser(db *sql.DB, ctx context.Context, upd forge.UserUpdater) error {
+	if upd.Name == "" {
+		return fmt.Errorf("user not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

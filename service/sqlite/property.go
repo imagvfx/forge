@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"sort"
 	"strings"
 	"time"
 
@@ -33,6 +34,9 @@ func createPropertiesTable(tx *sql.Tx) error {
 }
 
 func EntryProperties(db *sql.DB, ctx context.Context, path string) ([]*forge.Property, error) {
+	if path == "" {
+		return nil, fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -46,6 +50,9 @@ func EntryProperties(db *sql.DB, ctx context.Context, path string) ([]*forge.Pro
 	if err != nil {
 		return nil, err
 	}
+	sort.Slice(props, func(i, j int) bool {
+		return props[i].Name < props[j].Name
+	})
 	return props, nil
 }
 
@@ -164,6 +171,12 @@ func needsDefaultValidation(p *forge.Property) bool {
 }
 
 func GetProperty(db *sql.DB, ctx context.Context, path, name string) (*forge.Property, error) {
+	if path == "" {
+		return nil, fmt.Errorf("property path not specified")
+	}
+	if name == "" {
+		return nil, fmt.Errorf("property name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -225,6 +238,12 @@ func UpdateProperties(db *sql.DB, ctx context.Context, upds []forge.PropertyUpda
 }
 
 func UpdateProperty(db *sql.DB, ctx context.Context, upd forge.PropertyUpdater) error {
+	if upd.EntryPath == "" {
+		return fmt.Errorf("property path not specified")
+	}
+	if upd.Name == "" {
+		return fmt.Errorf("property name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

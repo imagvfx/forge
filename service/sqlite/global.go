@@ -41,6 +41,14 @@ func FindGlobals(db *sql.DB, ctx context.Context, find forge.GlobalFinder) ([]*f
 	return gls, nil
 }
 
+// Globals returns the globals of an entry type.
+func Globals(db *sql.DB, ctx context.Context, entryType string) ([]*forge.Global, error) {
+	if entryType == "" {
+		return nil, fmt.Errorf("entry type name not specified")
+	}
+	return FindGlobals(db, ctx, forge.GlobalFinder{EntryType: &entryType})
+}
+
 func findGlobals(tx *sql.Tx, ctx context.Context, find forge.GlobalFinder) ([]*forge.Global, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
@@ -89,6 +97,9 @@ func findGlobals(tx *sql.Tx, ctx context.Context, find forge.GlobalFinder) ([]*f
 }
 
 func GetGlobal(db *sql.DB, ctx context.Context, entryType, name string) (*forge.Global, error) {
+	if entryType == "" {
+		return nil, fmt.Errorf("entry type name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -114,6 +125,15 @@ func getGlobal(tx *sql.Tx, ctx context.Context, entryType, name string) (*forge.
 }
 
 func AddGlobal(db *sql.DB, ctx context.Context, g *forge.Global) error {
+	if g.EntryType == "" {
+		return fmt.Errorf("global entry type not specified")
+	}
+	if g.Name == "" {
+		return fmt.Errorf("global name not specified")
+	}
+	if g.Type == "" {
+		return fmt.Errorf("global type not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -172,6 +192,15 @@ func addGlobal(tx *sql.Tx, ctx context.Context, g *forge.Global) error {
 }
 
 func UpdateGlobal(db *sql.DB, ctx context.Context, upd forge.GlobalUpdater) error {
+	if upd.EntryType == "" {
+		return fmt.Errorf("global entry type not specified")
+	}
+	if upd.Name == "" {
+		return fmt.Errorf("global name not specified")
+	}
+	if upd.Type != nil && *upd.Type == "" {
+		return fmt.Errorf("global type not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -229,6 +258,12 @@ func updateGlobal(tx *sql.Tx, ctx context.Context, upd forge.GlobalUpdater) erro
 }
 
 func DeleteGlobal(db *sql.DB, ctx context.Context, entryType, name string) error {
+	if entryType == "" {
+		return fmt.Errorf("global entry type not specified")
+	}
+	if name == "" {
+		return fmt.Errorf("global name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

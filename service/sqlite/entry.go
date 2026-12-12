@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -89,6 +90,30 @@ func FindEntries(db *sql.DB, ctx context.Context, find forge.EntryFinder) ([]*fo
 	if err != nil {
 		return nil, err
 	}
+	return ents, nil
+}
+
+// SubEntries returns the direct children of an entry.
+func SubEntries(db *sql.DB, ctx context.Context, path string) ([]*forge.Entry, error) {
+	if path == "" {
+		return nil, fmt.Errorf("entry path not specified")
+	}
+	return FindEntries(db, ctx, forge.EntryFinder{ParentPath: &path})
+}
+
+// ParentEntries returns the parents of an entry, from the root down.
+// It does not include the entry itself.
+func ParentEntries(db *sql.DB, ctx context.Context, path string) ([]*forge.Entry, error) {
+	if path == "" {
+		return nil, fmt.Errorf("entry path not specified")
+	}
+	ents, err := FindEntries(db, ctx, forge.EntryFinder{ChildPath: &path})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(ents, func(i, j int) bool {
+		return ents[i].Path < ents[j].Path
+	})
 	return ents, nil
 }
 
@@ -254,6 +279,9 @@ func loadEntryProperties(tx *sql.Tx, ctx context.Context, ents []*forge.Entry, n
 }
 
 func CountAllSubEntries(db *sql.DB, ctx context.Context, path string) (int, error) {
+	if path == "" {
+		return 0, fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -296,6 +324,9 @@ func countAllSubEntries(tx *sql.Tx, ctx context.Context, path string) (int, erro
 }
 
 func GetEntry(db *sql.DB, ctx context.Context, path string) (*forge.Entry, error) {
+	if path == "" {
+		return nil, fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -443,6 +474,9 @@ func getEntryType(tx *sql.Tx, ctx context.Context, path string) (string, error) 
 }
 
 func AddEntry(db *sql.DB, ctx context.Context, e *forge.Entry) error {
+	if e.Path == "" {
+		return fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -728,6 +762,12 @@ func addEntry(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 }
 
 func RenameEntry(db *sql.DB, ctx context.Context, path, newName string) error {
+	if path == "" {
+		return fmt.Errorf("entry path not specified")
+	}
+	if newName == "" {
+		return fmt.Errorf("new entry name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -867,6 +907,9 @@ func updateEntryPath(tx *sql.Tx, ctx context.Context, path, newPath string) erro
 }
 
 func ArchiveEntry(db *sql.DB, ctx context.Context, path string) error {
+	if path == "" {
+		return fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -918,6 +961,9 @@ func archiveEntry(tx *sql.Tx, ctx context.Context, path string) error {
 }
 
 func UnarchiveEntry(db *sql.DB, ctx context.Context, path string) error {
+	if path == "" {
+		return fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -969,6 +1015,9 @@ func unarchiveEntry(tx *sql.Tx, ctx context.Context, path string) error {
 }
 
 func DeleteEntry(db *sql.DB, ctx context.Context, path string) error {
+	if path == "" {
+		return fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -1055,6 +1104,9 @@ func deleteEntry(tx *sql.Tx, ctx context.Context, path string) error {
 }
 
 func DeleteEntryRecursive(db *sql.DB, ctx context.Context, path string) error {
+	if path == "" {
+		return fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

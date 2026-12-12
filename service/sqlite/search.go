@@ -14,6 +14,9 @@ import (
 )
 
 func SearchEntries(db *sql.DB, ctx context.Context, search forge.EntrySearcher) ([]*forge.Entry, error) {
+	if search.SearchRoot == "" {
+		return nil, fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -647,6 +650,9 @@ func buildAllSubQueryCond(sub string, conds []sqlCond, inclusive bool) sqlCond {
 // Currently it only works well with text properties. Not sure I want more as it is only used
 // for search by id now.
 func SearchEntriesByPropertyValues(db *sql.DB, ctx context.Context, path, prop string, vals []string) ([]*forge.Entry, error) {
+	if path == "" {
+		return nil, fmt.Errorf("entry path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err

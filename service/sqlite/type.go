@@ -246,6 +246,12 @@ func addEntryType(tx *sql.Tx, ctx context.Context, name string) error {
 }
 
 func RenameEntryType(db *sql.DB, ctx context.Context, name, newName string) error {
+	if name == "" {
+		return fmt.Errorf("current entry type name not specified")
+	}
+	if newName == "" {
+		return fmt.Errorf("new entry type name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -312,6 +318,9 @@ func renameEntryType(tx *sql.Tx, ctx context.Context, name, newName string) erro
 }
 
 func DeleteEntryType(db *sql.DB, ctx context.Context, name string) error {
+	if name == "" {
+		return fmt.Errorf("entry type name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

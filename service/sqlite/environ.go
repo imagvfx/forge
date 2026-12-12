@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -32,6 +33,9 @@ func createEnvironsTable(tx *sql.Tx) error {
 }
 
 func EntryEnvirons(db *sql.DB, ctx context.Context, path string) ([]*forge.Property, error) {
+	if path == "" {
+		return nil, fmt.Errorf("environ path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -45,6 +49,9 @@ func EntryEnvirons(db *sql.DB, ctx context.Context, path string) ([]*forge.Prope
 	if err != nil {
 		return nil, err
 	}
+	sort.Slice(envs, func(i, j int) bool {
+		return envs[i].Name < envs[j].Name
+	})
 	return envs, nil
 }
 
@@ -79,6 +86,9 @@ func entryEnvirons(tx *sql.Tx, ctx context.Context, path string) ([]*forge.Prope
 // GetEnvirons get environs defined in an entry.
 // It doesn't count inherited environs unlike EntryEnvirons.
 func GetEnvirons(db *sql.DB, ctx context.Context, path string) ([]*forge.Property, error) {
+	if path == "" {
+		return nil, fmt.Errorf("environ path not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -92,6 +102,9 @@ func GetEnvirons(db *sql.DB, ctx context.Context, path string) ([]*forge.Propert
 	if err != nil {
 		return nil, err
 	}
+	sort.Slice(envs, func(i, j int) bool {
+		return envs[i].Name < envs[j].Name
+	})
 	return envs, nil
 }
 
@@ -151,6 +164,12 @@ func findEnvirons(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) ([
 
 // EntryEnviron returns an environ defined in an entry or inherited from the ancestors.
 func EntryEnviron(db *sql.DB, ctx context.Context, path, name string) (*forge.Property, error) {
+	if path == "" {
+		return nil, fmt.Errorf("environ path not specified")
+	}
+	if name == "" {
+		return nil, fmt.Errorf("environ name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -195,6 +214,12 @@ func entryEnviron(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Pr
 }
 
 func GetEnviron(db *sql.DB, ctx context.Context, path, name string) (*forge.Property, error) {
+	if path == "" {
+		return nil, fmt.Errorf("environ path not specified")
+	}
+	if name == "" {
+		return nil, fmt.Errorf("environ name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -223,6 +248,15 @@ func getEnviron(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Prop
 }
 
 func AddEnviron(db *sql.DB, ctx context.Context, e *forge.Property) error {
+	if e.EntryPath == "" {
+		return fmt.Errorf("environ path not specified")
+	}
+	if e.Name == "" {
+		return fmt.Errorf("environ name not specified")
+	}
+	if e.Type == "" {
+		return fmt.Errorf("environ type not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -296,6 +330,12 @@ func addEnviron(tx *sql.Tx, ctx context.Context, e *forge.Property) error {
 }
 
 func UpdateEnviron(db *sql.DB, ctx context.Context, upd forge.PropertyUpdater) error {
+	if upd.EntryPath == "" {
+		return fmt.Errorf("environ path not specified")
+	}
+	if upd.Name == "" {
+		return fmt.Errorf("environ name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -378,6 +418,12 @@ func updateEnviron(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) e
 }
 
 func DeleteEnviron(db *sql.DB, ctx context.Context, path, name string) error {
+	if path == "" {
+		return fmt.Errorf("environ path not specified")
+	}
+	if name == "" {
+		return fmt.Errorf("environ name not specified")
+	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

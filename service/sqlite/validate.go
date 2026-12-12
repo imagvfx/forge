@@ -663,3 +663,14 @@ func traverseChat(chat string, id string, f func(string, int) (string, error), d
 	output := strings.Join(outs, sep)
 	return output, done, nil
 }
+
+// validateAccessMode checks that an access mode is read only or read write.
+func validateAccessMode(mode string) error {
+	if mode == "" {
+		return fmt.Errorf("access mode not specified")
+	}
+	if mode != "r" && mode != "rw" {
+		return fmt.Errorf("unknown access type")
+	}
+	return nil
+}
