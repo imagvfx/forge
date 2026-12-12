@@ -2238,7 +2238,9 @@ function refreshInfoValue(path, ctg, name, v) {
 			if (!d) {
 				d = document.createElement("div");
 				d.classList.add("recentlyUpdatedDot");
-				dotParent.appendChild(d);
+				// Keep it where the template puts it, before the history link or the archived label.
+				const next = dotParent.querySelector(":scope > #infoHistoryLink, :scope > .archivedLabel");
+				dotParent.insertBefore(d, next);
 			}
 		}
 	}
