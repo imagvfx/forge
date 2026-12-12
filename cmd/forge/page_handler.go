@@ -752,6 +752,46 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 		parents = parents[n:]
 	}
+	// Read descendants of the exposed types together for the sub entries
+	// that expose the same types, in chunks.
+	typedSubs := make(map[string][]string)
+	for _, sub := range subEnts {
+		valids := []string{}
+		for _, typ := range subEntryTypes[sub.Type] {
+			if !validType[typ] {
+				continue
+			}
+			valids = append(valids, typ)
+		}
+		if len(valids) == 0 {
+			continue
+		}
+		key := strings.Join(valids, " ")
+		typedSubs[key] = append(typedSubs[key], sub.Path)
+	}
+	descendants := make(map[string][]*forge.Entry)
+	for key, paths := range typedSubs {
+		for len(paths) != 0 {
+			n := min(len(paths), 500)
+			found, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPaths: paths[:n], Types: strings.Fields(key), Properties: subProps})
+			if err != nil {
+				return err
+			}
+			// Give each entry to every ancestor of this chunk, as sub entries can nest.
+			inChunk := make(map[string]bool)
+			for _, p := range paths[:n] {
+				inChunk[p] = true
+			}
+			for _, e := range found {
+				for p := filepath.Dir(e.Path); p != "/"; p = filepath.Dir(p) {
+					if inChunk[p] {
+						descendants[p] = append(descendants[p], e)
+					}
+				}
+			}
+			paths = paths[n:]
+		}
+	}
 	subEntriesByParent := make(map[*forge.Entry][]*forge.Entry)
 	for _, sub := range subEnts {
 		typs, ok := subEntryTypes[sub.Type]
@@ -763,19 +803,8 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			// get direct children
 			subEntList = append(subEntList, children[sub.Path]...)
 		} else {
-			// find grand children of the type recursively
-			valids := []string{}
-			for _, typ := range typs {
-				if !validType[typ] {
-					continue
-				}
-				valids = append(valids, typ)
-			}
-			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPath: &sub.Path, Types: valids, Properties: subProps})
-			if err != nil {
-				return err
-			}
-			subEntList = append(subEntList, subs...)
+			// use descendants of the exposed types read above
+			subEntList = append(subEntList, descendants[sub.Path]...)
 		}
 		subEntriesByParent[sub] = subEntList
 	}
