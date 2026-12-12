@@ -147,8 +147,8 @@ func TestHandleRenderInfoValues(t *testing.T) {
 		paths []string
 		want  []string
 	}{
-		{"property", "plate", []string{"/proj/s01", "/proj/a01"}, []string{"<div class='infoValue'><div class='pathText'>/plate/path</div></div>"}},
-		{"environ", "ROOT", []string{"/proj"}, []string{"<div class='infoValue'><div>a&lt;b</div></div>"}},
+		{"property", "plate", []string{"/proj/s01", "/proj/a01"}, []string{"<div class='infoValue'><div class='infoLine pathText'>/plate/path</div></div>"}},
+		{"environ", "ROOT", []string{"/proj"}, []string{"<div class='infoValue'><div class='infoLine'>a&lt;b</div></div>"}},
 		{"access", "admin@imagvfx.com", []string{"/proj"}, []string{`<div class="infoValue">rw</div>`}},
 	}
 	api := &apiHandler{db: db}

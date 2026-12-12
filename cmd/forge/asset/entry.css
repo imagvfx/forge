@@ -711,7 +711,7 @@
 	color: rgba(150, 15, 15, 0.7);
 }
 
-.infoValue > div {
+.infoLine {
 	padding-bottom: 0.3rem;
 }
 

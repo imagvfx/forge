@@ -315,11 +315,11 @@ func infoValueElement(p *forge.Property) template.HTML {
 			// p.Type == text, etc...
 			line = template.HTMLEscapeString(line)
 			if strings.HasPrefix(line, "/") {
-				t += "<div class='pathText'>" + line + "</div>"
+				t += "<div class='infoLine pathText'>" + line + "</div>"
 			} else if strings.HasPrefix(line, "https://") {
-				t += "<div class='externalLinkContainer'><div class='externalLinkIcon'></div><a class='externalLink' href='" + line + "' target='_blank'>" + line[8:] + "</a></div>"
+				t += "<div class='infoLine externalLinkContainer'><div class='externalLinkIcon'></div><a class='externalLink' href='" + line + "' target='_blank'>" + line[8:] + "</a></div>"
 			} else {
-				t += "<div>" + line + "</div>"
+				t += "<div class='infoLine'>" + line + "</div>"
 			}
 		}
 	}
