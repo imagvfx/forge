@@ -2,12 +2,14 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
 	"image"
+	"io"
 	"log"
 	"net/http"
 	"path"
@@ -57,18 +59,29 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 			ctx = forge.ContextWithUserName(ctx, session["user"])
 			return handleFunc(ctx, w, r)
 		}()
-		h.WriteResponse(w, msg, err)
+		h.WriteResponse(w, r, msg, err)
 	}
 }
 
-func (h *apiHandler) WriteResponse(w http.ResponseWriter, m any, e error) {
-	w.WriteHeader(httpStatusFromError(e))
+// WriteResponse writes the message and error as JSON.
+// A large response is compressed when the client accepts gzip.
+func (h *apiHandler) WriteResponse(w http.ResponseWriter, r *http.Request, m any, e error) {
 	errStr := ""
 	if e != nil {
 		errStr = e.Error()
 	}
 	resp, _ := json.Marshal(forge.APIResponse{Msg: m, Err: errStr})
-	_, err := w.Write(resp)
+	var out io.Writer = w
+	if len(resp) > 1024 && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Add("Vary", "Accept-Encoding")
+		gz := gzip.NewWriter(w)
+		defer gz.Close()
+		out = gz
+	}
+	w.WriteHeader(httpStatusFromError(e))
+	_, err := out.Write(resp)
 	if err != nil {
 		log.Print(err)
 	}
