@@ -201,6 +201,7 @@ func CompareProperty(t string, a, b string) int {
 
 type PropertyFinder struct {
 	EntryID   *int
+	EntryIDs  []int
 	EntryPath *string
 	Name      *string
 	Names     []string

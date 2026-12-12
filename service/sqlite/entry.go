@@ -200,17 +200,36 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		}
 		ents = append(ents, e)
 	}
-	for _, e := range ents {
-		e.Property = make(map[string]*forge.Property)
-		props, err := entryPropertiesByID(tx, ctx, e.ID, find.Properties)
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range props {
-			e.Property[p.Name] = p
-		}
+	err = loadEntryProperties(tx, ctx, ents, find.Properties)
+	if err != nil {
+		return nil, err
 	}
 	return ents, nil
+}
+
+// loadEntryProperties fills the entries' properties.
+// It loads only the named properties when names is not empty.
+func loadEntryProperties(tx *sql.Tx, ctx context.Context, ents []*forge.Entry, names []string) error {
+	// Load properties in chunks to keep the query under SQLite's variable limit.
+	entByPath := make(map[string]*forge.Entry)
+	ids := make([]int, 0, len(ents))
+	for _, e := range ents {
+		e.Property = make(map[string]*forge.Property)
+		entByPath[e.Path] = e
+		ids = append(ids, e.ID)
+	}
+	for len(ids) != 0 {
+		n := min(len(ids), 500)
+		props, err := findProperties(tx, ctx, forge.PropertyFinder{EntryIDs: ids[:n], Names: names})
+		if err != nil {
+			return err
+		}
+		for _, p := range props {
+			entByPath[p.EntryPath].Property[p.Name] = p
+		}
+		ids = ids[n:]
+	}
+	return nil
 }
 
 func CountAllSubEntries(db *sql.DB, ctx context.Context, path string) (int, error) {

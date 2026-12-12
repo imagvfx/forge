@@ -53,10 +53,6 @@ func entryProperties(tx *sql.Tx, ctx context.Context, path string) ([]*forge.Pro
 	return findProperties(tx, ctx, forge.PropertyFinder{EntryPath: &path})
 }
 
-func entryPropertiesByID(tx *sql.Tx, ctx context.Context, entry_id int, names []string) ([]*forge.Property, error) {
-	return findProperties(tx, ctx, forge.PropertyFinder{EntryID: &entry_id, Names: names})
-}
-
 // when id is empty, it will find properties of root.
 func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) ([]*forge.Property, error) {
 	keys := make([]string, 0)
@@ -74,6 +70,12 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 	if find.EntryID != nil {
 		keys = append(keys, "entries.id=?")
 		vals = append(vals, *find.EntryID)
+	}
+	if len(find.EntryIDs) != 0 {
+		keys = append(keys, "entries.id IN (?"+strings.Repeat(", ?", len(find.EntryIDs)-1)+")")
+		for _, id := range find.EntryIDs {
+			vals = append(vals, id)
+		}
 	}
 	if find.EntryPath != nil {
 		keys = append(keys, "entries.path=?")
