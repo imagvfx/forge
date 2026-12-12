@@ -269,8 +269,7 @@
 
 .dirEntryThumbnailContainer {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: start;
+	flex-direction: column;
 }
 
 .dirEntryInfoContainer {

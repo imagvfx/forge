@@ -859,31 +859,33 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 		subEntryGroups[sub.Path] = groups
 	}
-	endStatus := make(map[string]map[string]bool)
+	// The dir entry shows its due like a sub entry, so it needs its end status too.
+	// TODO: weird way to get all sub types, fix when we have a global one.
+	endTypes := []string{ent.Type}
 	for typ, gtyps := range subEntryTypes {
-		// TODO: weird way to get all sub types, fix when we have a global one.
-		typs := gtyps
-		typs = append(typs, typ)
-		for _, t := range typs {
-			if endStatus[t] != nil {
-				continue
+		endTypes = append(endTypes, typ)
+		endTypes = append(endTypes, gtyps...)
+	}
+	endStatus := make(map[string]map[string]bool)
+	for _, t := range endTypes {
+		if endStatus[t] != nil {
+			continue
+		}
+		endStatus[t] = make(map[string]bool)
+		g, err := h.server.GetGlobal(ctx, t, "end_status")
+		if err != nil {
+			var e *forge.NotFoundError
+			if !errors.As(err, &e) {
+				return err
 			}
-			endStatus[t] = make(map[string]bool)
-			g, err := h.server.GetGlobal(ctx, t, "end_status")
-			if err != nil {
-				var e *forge.NotFoundError
-				if !errors.As(err, &e) {
-					return err
-				}
-				continue
+			continue
+		}
+		stats := strings.Fields(g.Value)
+		for _, s := range stats {
+			if s == "_" {
+				s = ""
 			}
-			stats := strings.Fields(g.Value)
-			for _, s := range stats {
-				if s == "_" {
-					s = ""
-				}
-				endStatus[t][s] = true
-			}
+			endStatus[t][s] = true
 		}
 	}
 	// Get possible status for entry types defines it.

@@ -461,7 +461,7 @@ window.onload = () => {
 		const dueLabel = event.target.closest(".dueLabel");
 		if (dueLabel != null && !(event.altKey || event.metaKey) && !inEditMode) {
 			const due = dueLabel.dataset.due;
-			let ent = dueLabel.closest(".entry");
+			let ent = dueLabel.closest(".dirEntry, .entry");
 			const gs = dueLabel.closest(".subEntryItem");
 			if (gs) {
 				ent = gs.querySelector(".subEntry");
@@ -1349,14 +1349,22 @@ window.onload = () => {
 		input.value = called;
 		input.dataset.oldValue = called;
 		input.onfocus = () => {
+			if (input.closest(".dirEntry")) {
+				// The dir entry is editable outside of edit mode, like its infos.
+				return;
+			}
 			const editMode = subEntArea.classList.contains("editMode");
 			if (!editMode) {
 				input.blur();
 			}
 		}
 		autoComplete(input, AllUserLabels, AllUserNames, (value) => {
-			const thisEnt = input.closest(".entry");
-			let selectedEnts = selectedEntries();
+			const thisEnt = input.closest(".dirEntry, .entry");
+			let selectedEnts = [];
+			if (thisEnt.classList.contains("entry")) {
+				// The dir entry is not selected along with the entries.
+				selectedEnts = selectedEntries();
+			}
 			if (selectedEnts.length != 0) {
 				if (!selectedEnts.includes(thisEnt)) {
 					thisEnt.classList.add("selected");

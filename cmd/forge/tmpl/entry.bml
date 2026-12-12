@@ -153,6 +153,16 @@
 							<a class="thumbnail {{if $.DirEntry.HasThumbnail}}exists{{else if $thumbnailPath}}inherited{{end}}"> [
 								<img class="thumbnailImg" src="/thumbnail{{$thumbnailPath}}" loading="lazy"> []
 							]
+							{{$ent := $.DirEntry}}
+							<div class="subInfoArea"> [
+								{{with $p := index $ent.Property "assignee"}}<div contenteditable="true" class="assigneeInput {{if eq $.User.Name $p.Value}}my{{end}}" value="{{$p.Eval}}" data-assignee="{{$p.Value}}" placeholder="assignee"> [{{$p.Eval}}]{{end}}
+								{{with $p := index $ent.Property "reviewer"}}{{if $p.Value}}<div class="reviewerLabel" data-reviewer="{{$p.Value}}"> [▸ {{$p.Eval}}]{{end}}{{end}}
+								{{with $p := index $ent.Property "undistort_resolution"}}{{if $p.Value}}<span class="undistortInfo" title="undistorted"> []{{end}}{{end}}
+								{{$status := ""}}{{with $p := index $ent.Property "status"}}{{$status = $p.Value}}{{end}}
+								{{if not (index $.EndStatus $ent.Type $status)}}
+								{{with $p := index $ent.Property "due"}}{{if $p.Value}}<div class="dueLabel" data-due="{{$p.Value}}" title="{{$p.Value}}"> []{{end}}{{end}}
+								{{end}}
+							]
 						]
 						<div class="dirEntryInfoContainer"> [
 							<!-- Property Expand Toggle -->
