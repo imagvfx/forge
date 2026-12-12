@@ -224,8 +224,6 @@ var pageHandlerFuncs = template.FuncMap{
 
 // infoValueElement renders the value of an info for the entry page.
 func infoValueElement(p *forge.Property) template.HTML {
-	// If you are going to modify this function,
-	// You should also modify 'refreshInfoValue' function in asset/entry.js.
 	if p.ValueError != nil {
 		return template.HTML("<div class='invalid infoValue'>" + p.ValueError.Error() + "</div>")
 	}

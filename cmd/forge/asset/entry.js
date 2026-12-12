@@ -2276,38 +2276,8 @@ function updateFromPropertyPicker() {
 		}
 		nameInput.dataset.error = "";
 		nameInput.dataset.modified = "";
-		// Only property has a batch API.
-		if (ctg == "property") {
-			const refreshPaths = [];
-			for (const path of paths) {
-				if (document.querySelector(`.info[data-entry-path='${path}'][data-category='property'][data-name='${prop}']`)) {
-					refreshPaths.push(path);
-				}
-			}
-			getProperties(refreshPaths, prop, (props) => {
-				for (const p of props) {
-					refreshInfoValue(p.Path, ctg, prop, p);
-				}
-			});
-		} else {
-			const dirEntry = document.querySelector(".dirEntry");
-			const dirPath = dirEntry.dataset.entryPath;
-			if (paths.includes(dirPath)) {
-				const info = dirEntry.querySelector(`.info[data-entry-path='${dirPath}'][data-category='${ctg}'][data-name='${prop}']`);
-				if (info) {
-					const data = new FormData();
-					data.append("path", dirPath);
-					data.append("name", prop);
-					postForge(`/api/get-${ctg}`, data, (p, err) => {
-						if (err) {
-							printErrorStatus(err);
-							return;
-						}
-						refreshInfoValue(dirPath, ctg, prop, p);
-					});
-				}
-			}
-		}
+		const refreshPaths = paths.filter((path) => document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${prop}']`));
+		refreshInfoValues(refreshPaths, ctg, prop);
 		if (popupHandle.classList.contains("infoTitle")) {
 			popup.classList.remove("expose");
 			popupHandle.classList.remove("popupHandle");
@@ -2318,171 +2288,39 @@ function updateFromPropertyPicker() {
 	});
 }
 
-// escapeHTML escapes HTML special characters in a string.
-function escapeHTML(s) {
-	return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;");
+// refreshInfoValues replaces the value of an info at each path with the one rendered by the server.
+function refreshInfoValues(paths, ctg, name) {
+	if (paths.length == 0) {
+		return;
+	}
+	const data = new FormData();
+	for (const path of paths) {
+		data.append("path", path);
+	}
+	data.append("category", ctg);
+	data.append("name", name);
+	postForge("/api/render-info-values", data, (vals, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		for (const v of vals) {
+			refreshInfoValue(v.Path, ctg, name, v);
+		}
+	});
 }
 
-function refreshInfoValue(path, ctg, name, p) {
-	// If you are going to modify this function,
-	// You should also modify 'infoValueElement' handler function in page_handler.go.
-
+// refreshInfoValue puts the rendered value v into the info element.
+function refreshInfoValue(path, ctg, name, v) {
 	const infoElem = document.querySelector(`.info[data-entry-path='${path}'][data-category='${ctg}'][data-name='${name}']`);
 	if (!infoElem) {
 		return
 	}
-	const valueElem = infoElem.querySelector(".infoValue");
-	valueElem.innerHTML = "";
-	valueElem.classList.remove("invalid");
-	const evaled = p.Eval;
-	if (p.Type == "tag") {
-		let show = "";
-		const toks = path.split("/");
-		if (toks.length != 1) {
-			show = toks[1];
-		}
-		for (let line of evaled.split("\n")) {
-			line = line.trim();
-			const a = document.createElement("a");
-			a.classList.add("tagLink");
-			a.href = `/${show}?search=${p.Name}=${encodeURIComponent(line)}`
-			const text = document.createTextNode(line);
-			a.appendChild(text);
-			valueElem.appendChild(a);
-		}
-	} else if (p.Type == "entry_link") {
-		for (const line of evaled.split("\n")) {
-			const pth = line.trim();
-			if (pth == "") {
-				continue;
-			}
-			const a = document.createElement("a");
-			a.classList.add("entryLink");
-			a.href = pth
-			const text = document.createTextNode(pth);
-			a.appendChild(text);
-			valueElem.appendChild(a);
-		}
-	} else if (p.Type == "search") {
-		for (let line of evaled.split("\n")) {
-			line = line.trim();
-			const toks = line.split(/[|](.*)/s);
-			const name = toks[0];
-			const query = toks[1];
-			const div = document.createElement("div");
-			div.classList.add("searchLink");
-			div.dataset.searchFrom = p.Path;
-			div.dataset.searchQuery = query;
-			div.textContent = name;
-			valueElem.appendChild(div);
-		}
-	} else if (p.Type == "chat") {
-		function conv(msg, d) {
-			let output = "";
-			const sep = `\n${"|".repeat(d)}* `;
-			const chats = msg.split(sep)
-			for (let i = 0; i < chats.length; i++) {
-				const chat = chats[i];
-				if (chat == "") {
-					continue
-				}
-				const nextSep = `\n${"|".repeat(d+1)}* `;
-				let idx = chat.indexOf(nextSep);
-				if (idx < 0) {
-					idx = chat.length;
-				}
-				const thisChat = chat.slice(0, idx);
-				const replies = chat.slice(idx+nextSep.length);
-				idx = thisChat.indexOf("\n");
-				if (idx < 0) {
-					console.log(thisChat);
-					throw new Error("invalid chat data: a");
-				}
-				const head = thisChat.slice(0, idx);
-				const body = thisChat.slice(idx+1);
-				const toks = head.split(" ");
-				if (toks.length != 3) {
-					throw new Error("invalid chat data: b");
-				}
-				const who = toks[1];
-				const when = toks[2];
-				let open = "";
-				if (d != 0) {
-					open = "open";
-				} else if (i == chats.length-1) {
-					// last base chat should be shown
-					open = "open";
-				}
-				output += `<details class='detailContent' ${open}>`
-				output += "<summary>"
-				output += `<span class='convToCalled' data-user='${escapeHTML(who)}'>${escapeHTML(CalledByName[who] ?? who)}</span> `
-				try {
-					const d = new Date(when);
-					if (Number.isNaN(d.getTime())) {
-						throw new Error("invalid chat data: c");
-					}
-					const year = d.getFullYear();
-					const month = String(d.getMonth() + 1).padStart(2, '0');
-					const day = String(d.getDate()).padStart(2, '0');
-					output += `${year}-${month}-${day}`;
-				} catch {
-					throw new Error("invalid chat data");
-				}
-				output += "</summary>"
-				output += "<div class='detailContent'>"
-				const lines = body.split("\n");
-				for (const line of lines) {
-					if (!line.startsWith(`${"|".repeat(d+1)} `)) {
-						throw new Error("invalid chat data")
-					}
-					output += `<div>${escapeHTML(line.slice(d+2))}</div>`
-				}
-				output += "</div>"
-				if (replies != "") {
-					output += conv(replies, d+1);
-				}
-				output += "</details>"
-			}
-			return output
-		}
-		try {
-			valueElem.innerHTML = conv(evaled, 0);
-		} catch (e) {
-			valueElem.classList.add("invalid");
-			valueElem.textContent = `${e.message}: ${evaled}`;
-		}
-	} else {
-		for (let line of evaled.split("\n")) {
-			line = line.trim();
-			if (line == "") {
-				valueElem.innerHTML += "<br>"
-				continue
-			}
-			const div = document.createElement("div");
-			const text = document.createTextNode(line);
-			div.appendChild(text);
-			if (line.startsWith("/")) {
-				div.classList.add("pathText");
-			} else if (line.startsWith("https://")) {
-				div.textContent = "";
-				div.classList.add("externalLinkContainer");
-				const icon = document.createElement("div");
-				icon.classList.add("externalLinkIcon");
-				div.appendChild(icon);
-				const a = document.createElement("a");
-				a.classList.add("externalLink");
-				a.href = line;
-				a.target = "_blank"; // open a new tab
-				a.textContent = line.slice(8);
-				div.appendChild(a);
-			}
-			valueElem.appendChild(div);
-		}
-	}
-
+	infoElem.querySelector(".infoValue").outerHTML = v.HTML;
+	initInfos(infoElem);
 	// Look UpdatedAt to check it was actually updated.
 	// It might not, if new value is same as the old one.
-	const updated = new Date(p.UpdatedAt);
+	const updated = new Date(v.UpdatedAt);
 	const now = Date.now();
 	const delta = (now - updated);
 	const day = 24 * 60 * 60 * 1000;
