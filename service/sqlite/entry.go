@@ -309,6 +309,74 @@ func getEntry(tx *sql.Tx, ctx context.Context, path string) (*forge.Entry, error
 	return ents[0], nil
 }
 
+// HasThumbnails reports whether the entry of each path has a thumbnail.
+// It returns forge.NotFoundError when an entry is missing or not readable.
+func HasThumbnails(db *sql.DB, ctx context.Context, paths []string) (map[string]bool, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	// Read paths in chunks to keep the query under SQLite's variable limit.
+	access := newAccessCache(ctx)
+	has := make(map[string]bool)
+	for i := 0; i < len(paths); i += 500 {
+		chunk := paths[i:min(i+500, len(paths))]
+		err := hasThumbnails(tx, ctx, access, chunk, has)
+		if err != nil {
+			return nil, err
+		}
+	}
+	for _, p := range paths {
+		if _, ok := has[p]; !ok {
+			return nil, forge.NotFound("entry not found: %v", p)
+		}
+	}
+	err = tx.Commit()
+	if err != nil {
+		return nil, err
+	}
+	return has, nil
+}
+
+// hasThumbnails records in has whether each readable entry of the paths has a thumbnail.
+func hasThumbnails(tx *sql.Tx, ctx context.Context, access *accessCache, paths []string, has map[string]bool) error {
+	vals := make([]any, 0, len(paths))
+	for _, p := range paths {
+		vals = append(vals, p)
+	}
+	rows, err := tx.QueryContext(ctx, `
+		SELECT entries.path, thumbnails.id IS NOT NULL
+		FROM entries
+		LEFT JOIN thumbnails ON entries.id = thumbnails.entry_id
+		WHERE entries.path IN (?`+strings.Repeat(", ?", len(paths)-1)+`)
+	`,
+		vals...,
+	)
+	if err != nil {
+		return fmt.Errorf("find thumbnails: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var path string
+		var thumb bool
+		err := rows.Scan(&path, &thumb)
+		if err != nil {
+			return err
+		}
+		err = access.read(tx, ctx, path)
+		if err != nil {
+			var e *forge.NotFoundError
+			if !errors.As(err, &e) {
+				return err
+			}
+			continue
+		}
+		has[path] = thumb
+	}
+	return rows.Err()
+}
+
 func getEntryByID(tx *sql.Tx, ctx context.Context, id int) (*forge.Entry, error) {
 	ents, err := findEntries(tx, ctx, forge.EntryFinder{ID: &id, Archived: true})
 	if err != nil {

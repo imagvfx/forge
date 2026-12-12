@@ -98,6 +98,10 @@ func (s *Service) GetEntry(ctx context.Context, path string) (*forge.Entry, erro
 	return GetEntry(s.db, ctx, path)
 }
 
+func (s *Service) HasThumbnails(ctx context.Context, paths []string) (map[string]bool, error) {
+	return HasThumbnails(s.db, ctx, paths)
+}
+
 func (s *Service) AddEntry(ctx context.Context, ent *forge.Entry) error {
 	return AddEntry(s.db, ctx, ent)
 }

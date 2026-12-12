@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"path"
 	"reflect"
 	"sort"
@@ -800,6 +801,28 @@ func TestEntries(t *testing.T) {
 		if !reflect.DeepEqual(got, f.wantRes) {
 			t.Fatalf("find: %v: got %q, want %q", f.label, got, f.wantRes)
 		}
+	}
+
+	// test thumbnail flags
+	err = server.AddThumbnail(adminContext(), "/test/shot/cg/0010", image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	if err != nil {
+		t.Fatalf("add thumbnail: %v", err)
+	}
+	has, err := server.HasThumbnails(adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/0020"})
+	if err != nil {
+		t.Fatalf("has thumbnails: %v", err)
+	}
+	wantHas := map[string]bool{"/test/shot/cg/0010": true, "/test/shot/cg/0020": false}
+	if !reflect.DeepEqual(has, wantHas) {
+		t.Fatalf("has thumbnails: got %v, want %v", has, wantHas)
+	}
+	_, err = server.HasThumbnails(adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/9999"})
+	if !equalError(errors.New("entry not found: /test/shot/cg/9999"), err) {
+		t.Fatalf("has thumbnails of a missing path: got err %q", errorString(err))
+	}
+	_, err = server.HasThumbnails(userContext("uninvited@imagvfx.com"), []string{"/test/shot/cg/0010"})
+	if !equalError(errors.New("entry not found: /test/shot/cg/0010"), err) {
+		t.Fatalf("has thumbnails without read access: got err %q", errorString(err))
 	}
 
 	// test delete

@@ -27,6 +27,7 @@ type Service interface {
 	SearchEntriesByPropertyValues(ctx context.Context, path string, prop string, vals []string) ([]*Entry, error)
 	CountAllSubEntries(ctx context.Context, path string) (int, error)
 	GetEntry(ctx context.Context, path string) (*Entry, error)
+	HasThumbnails(ctx context.Context, paths []string) (map[string]bool, error)
 	AddEntry(ctx context.Context, ent *Entry) error
 	RenameEntry(ctx context.Context, path string, newName string) error
 	ArchiveEntry(ctx context.Context, path string) error

@@ -36,6 +36,11 @@ func (s *Server) GetEntry(ctx context.Context, path string) (*Entry, error) {
 	return ent, nil
 }
 
+// HasThumbnails reports whether the entry of each path has a thumbnail.
+func (s *Server) HasThumbnails(ctx context.Context, paths []string) (map[string]bool, error) {
+	return s.svc.HasThumbnails(ctx, paths)
+}
+
 func (s *Server) FindEntries(ctx context.Context, find EntryFinder) ([]*Entry, error) {
 	return s.svc.FindEntries(ctx, find)
 }
