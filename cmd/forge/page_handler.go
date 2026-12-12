@@ -892,34 +892,46 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			hasThumbnail[ent.Path] = true
 		}
 	}
+	// An entry without a thumbnail inherits the nearest ancestor's.
+	// Walk up from all entries together, and read the unchecked paths of each
+	// step at once.
+	lookup := make(map[string]string)
 	for _, ent := range allEnts {
-		if ent.HasThumbnail {
-			thumbnailPath[ent.Path] = ent.Path
-			continue
-		}
-		// The entry doesn't have thumbnail, try inherit from the ancestor's.
-		pth := ent.Path
-		for {
+		lookup[ent.Path] = ent.Path
+	}
+	for len(lookup) != 0 {
+		unchecked := make([]string, 0)
+		queued := make(map[string]bool)
+		for entPath, pth := range lookup {
+			for thumbnailChecked[pth] && !hasThumbnail[pth] && pth != "/" {
+				pth = filepath.Dir(pth)
+			}
 			if hasThumbnail[pth] {
-				thumbnailPath[ent.Path] = pth
-				break
+				thumbnailPath[entPath] = pth
+				delete(lookup, entPath)
+				continue
 			}
-			if !thumbnailChecked[pth] {
-				e, err := h.server.GetEntry(ctx, pth)
-				if err != nil {
-					return fmt.Errorf("check thumbnail info: %w", err)
-				}
-				thumbnailChecked[pth] = true
-				if e.HasThumbnail {
-					hasThumbnail[pth] = true
-					thumbnailPath[ent.Path] = pth
-					break
-				}
+			if thumbnailChecked[pth] {
+				// Reached the root without a thumbnail.
+				delete(lookup, entPath)
+				continue
 			}
-			if pth == "/" {
-				break
+			lookup[entPath] = pth
+			if !queued[pth] {
+				queued[pth] = true
+				unchecked = append(unchecked, pth)
 			}
-			pth = filepath.Dir(pth)
+		}
+		if len(unchecked) == 0 {
+			break
+		}
+		has, err := h.server.HasThumbnails(ctx, unchecked)
+		if err != nil {
+			return fmt.Errorf("check thumbnail info: %w", err)
+		}
+		for pth, ok := range has {
+			thumbnailChecked[pth] = true
+			hasThumbnail[pth] = ok
 		}
 	}
 	entryPinned := false
