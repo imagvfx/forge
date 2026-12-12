@@ -203,7 +203,7 @@ func main() {
 	appSessionMan := NewAppSessionManager()
 	// appSessionMan.DebugStatus()
 	login := &loginHandler{
-		server: server,
+		db: db,
 		oidc: &forge.OIDC{
 			ClientID:     os.Getenv("OIDC_CLIENT_ID"),
 			ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
@@ -214,9 +214,9 @@ func main() {
 		devUser: devUser,
 	}
 	page := &pageHandler{
-		server: server,
-		cfg:    cfg,
-		login:  login,
+		db:    db,
+		cfg:   cfg,
+		login: login,
 	}
 	api := &apiHandler{
 		db:     db,

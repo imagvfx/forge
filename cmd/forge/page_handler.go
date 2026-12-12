@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"crypto/md5"
+	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -18,7 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
-	"github.com/imagvfx/forge/server"
+	"github.com/imagvfx/forge/service/sqlite"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -52,9 +53,9 @@ func handleError(w http.ResponseWriter, err error) {
 }
 
 type pageHandler struct {
-	server *server.Server
-	cfg    *forge.Config
-	login  *loginHandler
+	db    *sql.DB
+	cfg   *forge.Config
+	login *loginHandler
 }
 
 func (h *pageHandler) Handler(handleFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request) error) http.HandlerFunc {
@@ -123,16 +124,16 @@ func isTempStatus(ent *forge.Entry) bool {
 func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	path := r.URL.Path
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
 	userWritable := false
-	err = h.server.UserWrite(ctx, path)
+	err = sqlite.UserWrite(h.db, ctx, path)
 	if err != nil {
 		var ne *forge.NotFoundError
 		var ue *forge.UnauthorizedError
@@ -142,11 +143,11 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	} else {
 		userWritable = true
 	}
-	setting, err := h.server.GetUserSetting(ctx, user)
+	setting, err := sqlite.GetUserSetting(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	pageSetting, err := h.server.GetUserDataSection(ctx, user, "entry_page")
+	pageSetting, err := sqlite.GetUserDataSection(h.db, ctx, user, "entry_page")
 	if err != nil {
 		var e *forge.NotFoundError
 		if !errors.As(err, &e) {
@@ -155,19 +156,19 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		// prevent nil dereference
 		pageSetting = &forge.UserDataSection{}
 	}
-	ent, err := h.server.GetEntry(ctx, path)
+	ent, err := sqlite.GetEntry(h.db, ctx, path)
 	if err != nil {
 		return err
 	}
-	props, err := h.server.EntryProperties(ctx, path)
+	props, err := sqlite.EntryProperties(h.db, ctx, path)
 	if err != nil {
 		return err
 	}
-	envs, err := h.server.EntryEnvirons(ctx, path)
+	envs, err := sqlite.EntryEnvirons(h.db, ctx, path)
 	if err != nil {
 		return err
 	}
-	acs, err := h.server.EntryAccessList(ctx, path)
+	acs, err := sqlite.EntryAccessList(h.db, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -182,7 +183,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	searchEntryType := r.FormValue("search_entry_type")
 	if _, ok := r.Form["search_entry_type"]; ok {
 		if searchEntryType != setting.EntryPageSearchEntryType {
-			err := h.server.UpdateUserSetting(ctx, user, "entry_page_search_entry_type", searchEntryType)
+			err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_search_entry_type", Value: searchEntryType})
 			if err != nil {
 				return err
 			}
@@ -250,7 +251,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 					}
 				}
 				for _, p := range paths {
-					ent, err := h.server.GetEntry(ctx, p)
+					ent, err := sqlite.GetEntry(h.db, ctx, p)
 					if err != nil {
 						var e *forge.NotFoundError
 						if !errors.As(err, &e) {
@@ -270,7 +271,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 					}
 					vals = append(vals, q)
 				}
-				ents, err := h.server.SearchEntriesByPropertyValues(ctx, path, byProp, vals)
+				ents, err := sqlite.SearchEntriesByPropertyValues(h.db, ctx, path, byProp, vals)
 				if err != nil {
 					return err
 				}
@@ -282,7 +283,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			if !queryHasType && searchEntryType != "" {
 				typeQuery = "type=" + searchEntryType
 			}
-			ents, err := h.server.SearchEntries(ctx, path, typeQuery+" "+query)
+			ents, err := sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: path, Keywords: strings.Fields(typeQuery + " " + query)})
 			if err != nil {
 				return err
 			}
@@ -295,7 +296,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	}
 	if !resultsFromSearch {
 		// Normal entry page
-		subEnts, err = h.server.SubEntries(ctx, path)
+		subEnts, err = sqlite.SubEntries(h.db, ctx, path)
 		if err != nil {
 			return err
 		}
@@ -306,7 +307,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		subEnts = make([]*forge.Entry, 0)
 		for _, ent := range origSubEnts {
 			for _, name := range subNames {
-				ent, err := h.server.GetEntry(ctx, ent.Path+"/"+name)
+				ent, err := sqlite.GetEntry(h.db, ctx, ent.Path+"/"+name)
 				if err != nil {
 					var e *forge.NotFoundError
 					if !errors.As(err, &e) {
@@ -332,7 +333,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				continue
 			}
 			// get parent of the type, if there is.
-			ancs, err := h.server.FindEntries(ctx, forge.EntryFinder{
+			ancs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{
 				ChildPath: &ent.Path,
 				Types:     getTypes,
 			})
@@ -399,7 +400,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			byGroup := subEntsByTypeByGroup[e.Type]
 			parent := filepath.Dir(e.Path)
 			if _, ok := entryByPath[parent]; !ok {
-				p, err := h.server.GetEntry(ctx, parent)
+				p, err := sqlite.GetEntry(h.db, ctx, parent)
 				if err != nil {
 					return err
 				}
@@ -435,7 +436,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			}
 			var e *forge.Entry
 			if _, ok := entryByPath[path]; !ok {
-				e, err = h.server.GetEntry(ctx, path)
+				e, err = sqlite.GetEntry(h.db, ctx, path)
 				if err != nil {
 					var e *forge.NotFoundError
 					if !errors.As(err, &e) {
@@ -467,7 +468,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	}
 	for _, at := range searchAt {
 		atSearches := make([][2]string, 0)
-		show, err := h.server.GetEntry(ctx, at)
+		show, err := sqlite.GetEntry(h.db, ctx, at)
 		if err != nil {
 			return err
 		}
@@ -613,12 +614,12 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			return cmp <= 0
 		})
 	}
-	baseTypes, err := h.server.FindBaseEntryTypes(ctx)
+	baseTypes, err := sqlite.FindBaseEntryTypes(h.db, ctx)
 	if err != nil {
 		return err
 	}
 	for _, typ := range baseTypes {
-		defaults, err := h.server.Defaults(ctx, typ)
+		defaults, err := sqlite.Defaults(h.db, ctx, typ)
 		if err != nil {
 			return err
 		}
@@ -637,7 +638,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			continue
 		}
 		// global property filter
-		g, err := h.server.GetGlobal(ctx, typ, "property_filter")
+		g, err := sqlite.GetGlobal(h.db, ctx, typ, "property_filter")
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -687,7 +688,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	subEntryTypes := make(map[string][]string)
 	showSubEntry := make(map[string]bool)
 	summarySubEntry := make(map[string]bool)
-	validTypes, err := h.server.FindEntryTypes(ctx)
+	validTypes, err := sqlite.FindEntryTypes(h.db, ctx)
 	if err != nil {
 		return err
 	}
@@ -701,7 +702,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			continue
 		}
 		// expose_sub_entries might have entry types to expose later.
-		subtypes, err := h.server.GetGlobal(ctx, sub.Type, "expose_sub_entries")
+		subtypes, err := sqlite.GetGlobal(h.db, ctx, sub.Type, "expose_sub_entries")
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -712,7 +713,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		showSubEntry[sub.Type] = true
 		subEntryTypes[sub.Type] = strings.Fields(subtypes.Value)
 		// summary_sub_entries needs expose_sub_entries to effect
-		_, err = h.server.GetGlobal(ctx, sub.Type, "summary_sub_entries")
+		_, err = sqlite.GetGlobal(h.db, ctx, sub.Type, "summary_sub_entries")
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -743,7 +744,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	children := make(map[string][]*forge.Entry)
 	for len(parents) != 0 {
 		n := min(len(parents), 500)
-		subs, err := h.server.FindEntries(ctx, forge.EntryFinder{ParentPaths: parents[:n], Properties: subProps})
+		subs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{ParentPaths: parents[:n], Properties: subProps})
 		if err != nil {
 			return err
 		}
@@ -774,7 +775,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	for key, paths := range typedSubs {
 		for len(paths) != 0 {
 			n := min(len(paths), 500)
-			found, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPaths: paths[:n], Types: strings.Fields(key), Properties: subProps})
+			found, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{AncestorPaths: paths[:n], Types: strings.Fields(key), Properties: subProps})
 			if err != nil {
 				return err
 			}
@@ -872,7 +873,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			continue
 		}
 		endStatus[t] = make(map[string]bool)
-		g, err := h.server.GetGlobal(ctx, t, "end_status")
+		g, err := sqlite.GetGlobal(h.db, ctx, t, "end_status")
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -892,7 +893,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	possibleStatus := make(map[string][]forge.Status)
 	for _, typ := range baseTypes {
 		status := make([]forge.Status, 0)
-		p, err := h.server.GetGlobal(ctx, typ, "possible_status")
+		p, err := sqlite.GetGlobal(h.db, ctx, typ, "possible_status")
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -957,7 +958,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		if len(unchecked) == 0 {
 			break
 		}
-		has, err := h.server.HasThumbnails(ctx, unchecked)
+		has, err := sqlite.HasThumbnails(h.db, ctx, unchecked)
 		if err != nil {
 			return fmt.Errorf("check thumbnail info: %w", err)
 		}
@@ -977,7 +978,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	var nextEntry *forge.Entry
 	if !resultsFromSearch && ent.Path != "/" {
 		// Normal entry page
-		siblings, err := h.server.SubEntries(ctx, filepath.Dir(ent.Path))
+		siblings, err := sqlite.SubEntries(h.db, ctx, filepath.Dir(ent.Path))
 		if err != nil {
 			return err
 		}
@@ -1004,11 +1005,11 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			nextEntry = siblings[n]
 		}
 	}
-	users, err := h.server.ActiveUsers(ctx)
+	users, err := sqlite.ActiveUsers(h.db, ctx)
 	if err != nil {
 		return err
 	}
-	disabledUsers, err := h.server.DisabledUsers(ctx)
+	disabledUsers, err := sqlite.DisabledUsers(h.db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1104,32 +1105,32 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 
 func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
 	path := r.FormValue("path")
-	ent, err := h.server.GetEntry(ctx, path)
+	ent, err := sqlite.GetEntry(h.db, ctx, path)
 	if err != nil {
 		return err
 	}
 	ctg := r.FormValue("category")
 	name := r.FormValue("name")
 	if ctg != "" || name != "" {
-		logs, err := h.server.GetLogs(ctx, path, ctg, name)
+		logs, err := sqlite.GetLogs(h.db, ctx, path, ctg, name)
 		if err != nil {
 			return err
 		}
 		// when item type is user, we need their name alog with id
-		users, err := h.server.ActiveUsers(ctx)
+		users, err := sqlite.ActiveUsers(h.db, ctx)
 		if err != nil {
 			return err
 		}
-		disabledUsers, err := h.server.DisabledUsers(ctx)
+		disabledUsers, err := sqlite.DisabledUsers(h.db, ctx)
 		if err != nil {
 			return err
 		}
@@ -1178,7 +1179,7 @@ func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter
 		}
 		return nil
 	} else {
-		logs, err := h.server.EntryLogs(ctx, path)
+		logs, err := sqlite.EntryLogs(h.db, ctx, path)
 		if err != nil {
 			return err
 		}
@@ -1209,7 +1210,7 @@ func (h *pageHandler) handleThumbnail(ctx context.Context, w http.ResponseWriter
 		return fmt.Errorf("invalid thumbnail path")
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/thumbnail")
-	thumb, err := h.server.GetThumbnail(ctx, path)
+	thumb, err := sqlite.GetThumbnail(h.db, ctx, path)
 	if err != nil {
 		return err
 	}
@@ -1236,19 +1237,19 @@ func (h *pageHandler) handleUsers(ctx context.Context, w http.ResponseWriter, r 
 		editMode = true
 	}
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	users, err := h.server.ActiveUsers(ctx)
+	users, err := sqlite.ActiveUsers(h.db, ctx)
 	if err != nil {
 		return err
 	}
-	disabledUsers, err := h.server.DisabledUsers(ctx)
+	disabledUsers, err := sqlite.DisabledUsers(h.db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1275,21 +1276,21 @@ func (h *pageHandler) handleUsers(ctx context.Context, w http.ResponseWriter, r 
 
 func (h *pageHandler) handleGroups(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	groups, err := h.server.AllGroups(ctx)
+	groups, err := sqlite.FindGroups(h.db, ctx, forge.GroupFinder{})
 	if err != nil {
 		return err
 	}
 	members := make(map[string][]*forge.Member)
 	for _, g := range groups {
-		mems, err := h.server.GroupMembers(ctx, g.Name)
+		mems, err := sqlite.GroupMembers(h.db, ctx, g.Name)
 		if err != nil {
 			return err
 		}
@@ -1315,15 +1316,15 @@ func (h *pageHandler) handleGroups(ctx context.Context, w http.ResponseWriter, r
 
 func (h *pageHandler) handleEntryTypes(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	typeNames, err := h.server.FindBaseEntryTypes(ctx)
+	typeNames, err := sqlite.FindBaseEntryTypes(h.db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1345,11 +1346,11 @@ func (h *pageHandler) handleEntryTypes(ctx context.Context, w http.ResponseWrite
 
 func (h *pageHandler) handleEachEntryType(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
@@ -1358,7 +1359,7 @@ func (h *pageHandler) handleEachEntryType(ctx context.Context, w http.ResponseWr
 	if tname == "" {
 		return fmt.Errorf("entry type not specified")
 	}
-	allTypeNames, err := h.server.FindEntryTypes(ctx)
+	allTypeNames, err := sqlite.FindEntryTypes(h.db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1385,11 +1386,11 @@ func (h *pageHandler) handleEachEntryType(ctx context.Context, w http.ResponseWr
 	}
 	types := make([]*EntryType, 0)
 	for _, tname := range typeNames {
-		globals, err := h.server.Globals(ctx, tname)
+		globals, err := sqlite.Globals(h.db, ctx, tname)
 		if err != nil {
 			return err
 		}
-		defaults, err := h.server.Defaults(ctx, tname)
+		defaults, err := sqlite.Defaults(h.db, ctx, tname)
 		if err != nil {
 			return err
 		}
@@ -1418,19 +1419,19 @@ func (h *pageHandler) handleEachEntryType(ctx context.Context, w http.ResponseWr
 
 func (h *pageHandler) handleSetting(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	setting, err := h.server.GetUserSetting(ctx, user)
+	setting, err := sqlite.GetUserSetting(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	data, err := h.server.FindUserData(ctx, forge.UserDataFinder{User: user})
+	data, err := sqlite.FindUserData(h.db, ctx, forge.UserDataFinder{User: user})
 	if err != nil {
 		return err
 	}
@@ -1454,16 +1455,16 @@ func (h *pageHandler) handleSetting(ctx context.Context, w http.ResponseWriter, 
 
 func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	u, err := h.server.GetUser(ctx, user)
+	u, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
-	isAdmin, err := h.server.IsAdmin(ctx, user)
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
 	section := strings.TrimPrefix(r.URL.Path, "/user-data/")
-	data, err := h.server.FindUserData(ctx, forge.UserDataFinder{User: user, Section: &section})
+	data, err := sqlite.FindUserData(h.db, ctx, forge.UserDataFinder{User: user, Section: &section})
 	if err != nil {
 		return err
 	}
@@ -1489,7 +1490,7 @@ func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter,
 
 func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	_, err := h.server.GetUser(ctx, user)
+	_, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
@@ -1505,7 +1506,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 	exposeSub := make(map[string]bool)
 	exposeSubTypes := make(map[string][]string)
 
-	validTypes, err := h.server.FindEntryTypes(ctx)
+	validTypes, err := sqlite.FindEntryTypes(h.db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1519,13 +1520,13 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 	allSubEntry := make(map[string]map[string]bool)      // [type][sub-entry]
 	subEntry := make(map[string]map[string]*forge.Entry) // [path][sub-entry]entry
 	for _, pth := range paths {
-		ent, err := h.server.GetEntry(ctx, pth)
+		ent, err := sqlite.GetEntry(h.db, ctx, pth)
 		if err != nil {
 			return err
 		}
 		if ents[ent.Type] == nil {
 			ents[ent.Type] = make([]*forge.Entry, 0)
-			glbs, err := h.server.Globals(ctx, ent.Type)
+			glbs, err := sqlite.Globals(h.db, ctx, ent.Type)
 			if err != nil {
 				return err
 			}
@@ -1550,7 +1551,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 			}
 		}
 		ents[ent.Type] = append(ents[ent.Type], ent)
-		th, err := h.server.GetThumbnail(ctx, pth)
+		th, err := sqlite.GetThumbnail(h.db, ctx, pth)
 		if err != nil {
 			var notFound *forge.NotFoundError
 			if !errors.As(err, &notFound) {
@@ -1567,7 +1568,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		subEnts := make([]*forge.Entry, 0)
 		subTypes := exposeSubTypes[ent.Type]
 		if len(subTypes) == 0 {
-			subs, err := h.server.SubEntries(ctx, pth)
+			subs, err := sqlite.SubEntries(h.db, ctx, pth)
 			if err != nil {
 				return err
 			}
@@ -1579,7 +1580,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 					valids = append(valids, typ)
 				}
 			}
-			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{AncestorPath: &ent.Path, Types: valids})
+			subs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{AncestorPath: &ent.Path, Types: valids})
 			if err != nil {
 				return err
 			}
@@ -1605,7 +1606,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 	propIndex := make(map[string]map[string]int) // [type][property]index
 	for typ := range ents {
 		var props []string
-		globals, err := h.server.Globals(ctx, typ)
+		globals, err := sqlite.Globals(h.db, ctx, typ)
 		if err != nil {
 			return err
 		}
@@ -1617,7 +1618,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		}
 		if props == nil {
 			props = make([]string, 0)
-			defs, err := h.server.Defaults(ctx, typ)
+			defs, err := sqlite.Defaults(h.db, ctx, typ)
 			if err != nil {
 				return err
 			}
@@ -1766,7 +1767,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 
 func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
-	_, err := h.server.GetUser(ctx, user)
+	_, err := sqlite.GetUser(h.db, ctx, user)
 	if err != nil {
 		return err
 	}
@@ -1774,11 +1775,11 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 	if root == "" {
 		return fmt.Errorf("please specify root path to backup")
 	}
-	rootEnt, err := h.server.GetEntry(ctx, root)
+	rootEnt, err := sqlite.GetEntry(h.db, ctx, root)
 	if err != nil {
 		return err
 	}
-	ents, err := h.server.SearchEntries(ctx, root, "name:")
+	ents, err := sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: root, Keywords: strings.Fields("name:")})
 	if err != nil {
 		return err
 	}
@@ -1790,7 +1791,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 			entsPerType[ent.Type] = make([]*forge.Entry, 0)
 		}
 		entsPerType[ent.Type] = append(entsPerType[ent.Type], ent)
-		thumb, err := h.server.GetThumbnail(ctx, ent.Path)
+		thumb, err := sqlite.GetThumbnail(h.db, ctx, ent.Path)
 		if err != nil {
 			var notFound *forge.NotFoundError
 			if !errors.As(err, &notFound) {
@@ -1825,12 +1826,12 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		var envs []*forge.Property
 		if ent.Path == root {
 			// should save inherited environ for backup root
-			envs, err = h.server.EntryEnvirons(ctx, ent.Path)
+			envs, err = sqlite.EntryEnvirons(h.db, ctx, ent.Path)
 			if err != nil {
 				return err
 			}
 		} else {
-			envs, err = h.server.GetEnvirons(ctx, ent.Path)
+			envs, err = sqlite.GetEnvirons(h.db, ctx, ent.Path)
 			if err != nil {
 				return err
 			}
@@ -1849,12 +1850,12 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		var accs []*forge.Access
 		if ent.Path == root {
 			// should save inherited accesses for backup root
-			accs, err = h.server.EntryAccessList(ctx, ent.Path)
+			accs, err = sqlite.EntryAccessList(h.db, ctx, ent.Path)
 			if err != nil {
 				return err
 			}
 		} else {
-			accs, err = h.server.GetAccessList(ctx, ent.Path)
+			accs, err = sqlite.GetAccessList(h.db, ctx, ent.Path)
 			if err != nil {
 				return err
 			}

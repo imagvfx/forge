@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -14,11 +15,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
-	"github.com/imagvfx/forge/server"
+	"github.com/imagvfx/forge/service/sqlite"
 )
 
 type loginHandler struct {
-	server  *server.Server
+	db      *sql.DB
 	oidc    *forge.OIDC
 	apps    *AppSessionManager
 	devUser string
@@ -144,7 +145,7 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		called := op.Name
 		ctx := forge.ContextWithContextID(r.Context(), uuid.NewString())
 		ctx = forge.ContextWithUserName(ctx, user)
-		_, err = h.server.GetUser(ctx, user)
+		_, err = sqlite.GetUser(h.db, ctx, user)
 		if err != nil {
 			var e *forge.NotFoundError
 			if !errors.As(err, &e) {
@@ -154,7 +155,7 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 				Name:   user,
 				Called: called,
 			}
-			err := h.server.AddUser(ctx, u)
+			err := sqlite.AddUser(h.db, ctx, u)
 			if err != nil {
 				return err
 			}

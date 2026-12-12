@@ -29,6 +29,18 @@ func FindUsers(db *sql.DB, ctx context.Context, find forge.UserFinder) ([]*forge
 	return users, nil
 }
 
+// ActiveUsers returns the users who are not disabled.
+func ActiveUsers(db *sql.DB, ctx context.Context) ([]*forge.User, error) {
+	disabled := false
+	return FindUsers(db, ctx, forge.UserFinder{Disabled: &disabled})
+}
+
+// DisabledUsers returns the users who are disabled.
+func DisabledUsers(db *sql.DB, ctx context.Context) ([]*forge.User, error) {
+	disabled := true
+	return FindUsers(db, ctx, forge.UserFinder{Disabled: &disabled})
+}
+
 func findUsers(tx *sql.Tx, ctx context.Context, find forge.UserFinder) ([]*forge.User, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
