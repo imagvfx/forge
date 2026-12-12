@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/server"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -51,7 +52,7 @@ func handleError(w http.ResponseWriter, err error) {
 }
 
 type pageHandler struct {
-	server *forge.Server
+	server *server.Server
 	cfg    *forge.Config
 	login  *loginHandler
 }

@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/server"
 	"github.com/imagvfx/forge/service/sqlite"
 )
 
 // testDB returns a sql db and a server for a test, caller is responsible for close when the process ends.
-func testDB(t *testing.T) (*sql.DB, *forge.Server, error) {
+func testDB(t *testing.T) (*sql.DB, *server.Server, error) {
 	tempDir := t.TempDir()
 	tempDB := filepath.Join(tempDir, "temp.db")
 	db, err := sqlite.Open(tempDB)
@@ -23,7 +24,7 @@ func testDB(t *testing.T) (*sql.DB, *forge.Server, error) {
 	}
 	svc := sqlite.NewService(db)
 	cfg := &forge.Config{}
-	server := forge.NewServer(svc, cfg)
+	server := server.NewServer(svc, cfg)
 	return db, server, nil
 }
 

@@ -14,10 +14,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/server"
 )
 
 type loginHandler struct {
-	server  *forge.Server
+	server  *server.Server
 	oidc    *forge.OIDC
 	apps    *AppSessionManager
 	devUser string

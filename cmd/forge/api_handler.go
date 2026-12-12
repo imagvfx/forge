@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/server"
 	"github.com/xuri/excelize/v2"
 
 	_ "image/jpeg"
@@ -28,7 +29,7 @@ import (
 )
 
 type apiHandler struct {
-	server *forge.Server
+	server *server.Server
 	apps   *AppSessionManager
 }
 

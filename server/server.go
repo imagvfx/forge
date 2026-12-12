@@ -1,4 +1,4 @@
-package forge
+package server
 
 import (
 	"bytes"
@@ -9,15 +9,16 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/imagvfx/forge"
 	"golang.org/x/image/draw"
 )
 
 type Server struct {
-	svc Service
-	cfg *Config
+	svc forge.Service
+	cfg *forge.Config
 }
 
-func NewServer(svc Service, cfg *Config) *Server {
+func NewServer(svc forge.Service, cfg *forge.Config) *Server {
 	s := &Server{
 		svc: svc,
 		cfg: cfg,
@@ -25,7 +26,7 @@ func NewServer(svc Service, cfg *Config) *Server {
 	return s
 }
 
-func (s *Server) GetEntry(ctx context.Context, path string) (*Entry, error) {
+func (s *Server) GetEntry(ctx context.Context, path string) (*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
@@ -41,15 +42,15 @@ func (s *Server) HasThumbnails(ctx context.Context, paths []string) (map[string]
 	return s.svc.HasThumbnails(ctx, paths)
 }
 
-func (s *Server) FindEntries(ctx context.Context, find EntryFinder) ([]*Entry, error) {
+func (s *Server) FindEntries(ctx context.Context, find forge.EntryFinder) ([]*forge.Entry, error) {
 	return s.svc.FindEntries(ctx, find)
 }
 
-func (s *Server) SubEntries(ctx context.Context, path string) ([]*Entry, error) {
+func (s *Server) SubEntries(ctx context.Context, path string) ([]*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.FindEntries(ctx, EntryFinder{
+	ents, err := s.svc.FindEntries(ctx, forge.EntryFinder{
 		ParentPath: &path,
 	})
 	if err != nil {
@@ -59,11 +60,11 @@ func (s *Server) SubEntries(ctx context.Context, path string) ([]*Entry, error) 
 }
 
 // ParentEntries returns parent entries from root to a given entry (but without the entry).
-func (s *Server) ParentEntries(ctx context.Context, path string) ([]*Entry, error) {
+func (s *Server) ParentEntries(ctx context.Context, path string) ([]*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.FindEntries(ctx, EntryFinder{
+	ents, err := s.svc.FindEntries(ctx, forge.EntryFinder{
 		ChildPath: &path,
 	})
 	sort.Slice(ents, func(i, j int) bool {
@@ -75,11 +76,11 @@ func (s *Server) ParentEntries(ctx context.Context, path string) ([]*Entry, erro
 	return ents, nil
 }
 
-func (s *Server) SearchEntries(ctx context.Context, path, query string) ([]*Entry, error) {
+func (s *Server) SearchEntries(ctx context.Context, path, query string) ([]*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
-	ents, err := s.svc.SearchEntries(ctx, EntrySearcher{
+	ents, err := s.svc.SearchEntries(ctx, forge.EntrySearcher{
 		SearchRoot: path,
 		Keywords:   strings.Fields(query),
 	})
@@ -89,7 +90,7 @@ func (s *Server) SearchEntries(ctx context.Context, path, query string) ([]*Entr
 	return ents, nil
 }
 
-func (s *Server) SearchEntriesByPropertyValues(ctx context.Context, path, prop string, vals []string) ([]*Entry, error) {
+func (s *Server) SearchEntriesByPropertyValues(ctx context.Context, path, prop string, vals []string) ([]*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
@@ -111,7 +112,7 @@ func (s *Server) AddEntry(ctx context.Context, path, typ string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	e := &Entry{
+	e := &forge.Entry{
 		Path: path,
 		Type: typ,
 	}
@@ -240,11 +241,11 @@ func (s *Server) DeleteEntryType(ctx context.Context, name string) error {
 	return nil
 }
 
-func (s *Server) Defaults(ctx context.Context, entType string) ([]*Default, error) {
+func (s *Server) Defaults(ctx context.Context, entType string) ([]*forge.Default, error) {
 	if entType == "" {
 		return nil, fmt.Errorf("entry type name not specified")
 	}
-	defaults, err := s.svc.FindDefaults(ctx, DefaultFinder{EntryType: &entType})
+	defaults, err := s.svc.FindDefaults(ctx, forge.DefaultFinder{EntryType: &entType})
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +265,7 @@ func (s *Server) AddDefault(ctx context.Context, entType, ctg, name, typ, value 
 	if typ == "" {
 		return fmt.Errorf("default type not specified")
 	}
-	d := &Default{
+	d := &forge.Default{
 		EntryType: entType,
 		Category:  ctg,
 		Name:      name,
@@ -288,7 +289,7 @@ func (s *Server) UpdateDefault(ctx context.Context, entType, ctg, name string, n
 	if name == "" {
 		return fmt.Errorf("default name not specified")
 	}
-	upd := DefaultUpdater{
+	upd := forge.DefaultUpdater{
 		EntryType: entType,
 		Category:  ctg,
 		Name:      name,
@@ -320,18 +321,18 @@ func (s *Server) DeleteDefault(ctx context.Context, entType, ctg, name string) e
 	return nil
 }
 
-func (s *Server) Globals(ctx context.Context, entType string) ([]*Global, error) {
+func (s *Server) Globals(ctx context.Context, entType string) ([]*forge.Global, error) {
 	if entType == "" {
 		return nil, fmt.Errorf("entry type name not specified")
 	}
-	globals, err := s.svc.FindGlobals(ctx, GlobalFinder{EntryType: &entType})
+	globals, err := s.svc.FindGlobals(ctx, forge.GlobalFinder{EntryType: &entType})
 	if err != nil {
 		return nil, err
 	}
 	return globals, nil
 }
 
-func (s *Server) GetGlobal(ctx context.Context, entType, name string) (*Global, error) {
+func (s *Server) GetGlobal(ctx context.Context, entType, name string) (*forge.Global, error) {
 	if entType == "" {
 		return nil, fmt.Errorf("entry type name not specified")
 	}
@@ -352,7 +353,7 @@ func (s *Server) AddGlobal(ctx context.Context, entType, name, typ, value string
 	if typ == "" {
 		return fmt.Errorf("global type not specified")
 	}
-	sg := &Global{
+	sg := &forge.Global{
 		EntryType: entType,
 		Name:      name,
 		Type:      typ,
@@ -375,7 +376,7 @@ func (s *Server) UpdateGlobal(ctx context.Context, entType, name, typ, value str
 	if typ == "" {
 		return fmt.Errorf("global type not specified")
 	}
-	upd := GlobalUpdater{
+	upd := forge.GlobalUpdater{
 		EntryType: entType,
 		Name:      name,
 		Type:      &typ,
@@ -402,7 +403,7 @@ func (s *Server) DeleteGlobal(ctx context.Context, entType, name string) error {
 	return nil
 }
 
-func (s *Server) EntryProperties(ctx context.Context, path string) ([]*Property, error) {
+func (s *Server) EntryProperties(ctx context.Context, path string) ([]*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
 	}
@@ -416,7 +417,7 @@ func (s *Server) EntryProperties(ctx context.Context, path string) ([]*Property,
 	return props, nil
 }
 
-func (s *Server) GetProperty(ctx context.Context, path string, name string) (*Property, error) {
+func (s *Server) GetProperty(ctx context.Context, path string, name string) (*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("property path not specified")
 	}
@@ -437,7 +438,7 @@ func (s *Server) UpdateProperty(ctx context.Context, path string, name, value st
 	if name == "" {
 		return fmt.Errorf("property name not specified")
 	}
-	err := s.svc.UpdateProperty(ctx, PropertyUpdater{
+	err := s.svc.UpdateProperty(ctx, forge.PropertyUpdater{
 		EntryPath: path,
 		Name:      name,
 		Value:     &value,
@@ -448,13 +449,13 @@ func (s *Server) UpdateProperty(ctx context.Context, path string, name, value st
 	return nil
 }
 
-func (s *Server) UpdateProperties(ctx context.Context, upds []PropertyUpdater) error {
+func (s *Server) UpdateProperties(ctx context.Context, upds []forge.PropertyUpdater) error {
 	// Note it directly uses UpdateProperty unlike others methods here.
 	// I will change to use service instead of Server in the future.
 	return s.svc.UpdateProperties(ctx, upds)
 }
 
-func (s *Server) EntryEnvirons(ctx context.Context, path string) ([]*Property, error) {
+func (s *Server) EntryEnvirons(ctx context.Context, path string) ([]*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")
 	}
@@ -468,7 +469,7 @@ func (s *Server) EntryEnvirons(ctx context.Context, path string) ([]*Property, e
 	return envs, nil
 }
 
-func (s *Server) GetEnvirons(ctx context.Context, path string) ([]*Property, error) {
+func (s *Server) GetEnvirons(ctx context.Context, path string) ([]*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")
 	}
@@ -482,7 +483,7 @@ func (s *Server) GetEnvirons(ctx context.Context, path string) ([]*Property, err
 	return envs, nil
 }
 
-func (s *Server) EntryEnviron(ctx context.Context, path, name string) (*Property, error) {
+func (s *Server) EntryEnviron(ctx context.Context, path, name string) (*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")
 	}
@@ -496,7 +497,7 @@ func (s *Server) EntryEnviron(ctx context.Context, path, name string) (*Property
 	return e, nil
 }
 
-func (s *Server) GetEnviron(ctx context.Context, path, name string) (*Property, error) {
+func (s *Server) GetEnviron(ctx context.Context, path, name string) (*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")
 	}
@@ -520,7 +521,7 @@ func (s *Server) AddEnviron(ctx context.Context, path string, name, typ, value s
 	if typ == "" {
 		return fmt.Errorf("environ type not specified")
 	}
-	env := &Property{
+	env := &forge.Property{
 		EntryPath: path,
 		Name:      name,
 		Type:      typ,
@@ -540,7 +541,7 @@ func (s *Server) UpdateEnviron(ctx context.Context, path string, name, value str
 	if name == "" {
 		return fmt.Errorf("environ name not specified")
 	}
-	err := s.svc.UpdateEnviron(ctx, PropertyUpdater{
+	err := s.svc.UpdateEnviron(ctx, forge.PropertyUpdater{
 		EntryPath: path,
 		Name:      name,
 		Value:     &value,
@@ -565,7 +566,7 @@ func (s *Server) DeleteEnviron(ctx context.Context, path string, name string) er
 	return nil
 }
 
-func (s *Server) EntryAccessList(ctx context.Context, path string) ([]*Access, error) {
+func (s *Server) EntryAccessList(ctx context.Context, path string) ([]*forge.Access, error) {
 	if path == "" {
 		return nil, fmt.Errorf("access control path not specified")
 	}
@@ -579,7 +580,7 @@ func (s *Server) EntryAccessList(ctx context.Context, path string) ([]*Access, e
 	return acls, nil
 }
 
-func (s *Server) GetAccessList(ctx context.Context, path string) ([]*Access, error) {
+func (s *Server) GetAccessList(ctx context.Context, path string) ([]*forge.Access, error) {
 	if path == "" {
 		return nil, fmt.Errorf("access control path not specified")
 	}
@@ -593,7 +594,7 @@ func (s *Server) GetAccessList(ctx context.Context, path string) ([]*Access, err
 	return acls, nil
 }
 
-func (s *Server) EntryAccess(ctx context.Context, path, name string) (*Access, error) {
+func (s *Server) EntryAccess(ctx context.Context, path, name string) (*forge.Access, error) {
 	if path == "" {
 		return nil, fmt.Errorf("access path not specified")
 	}
@@ -607,7 +608,7 @@ func (s *Server) EntryAccess(ctx context.Context, path, name string) (*Access, e
 	return a, nil
 }
 
-func (s *Server) GetAccess(ctx context.Context, path string, accessor string) (*Access, error) {
+func (s *Server) GetAccess(ctx context.Context, path string, accessor string) (*forge.Access, error) {
 	if path == "" {
 		return nil, fmt.Errorf("access control path not specified")
 	}
@@ -637,7 +638,7 @@ func (s *Server) AddAccess(ctx context.Context, path string, accessor, mode stri
 	default:
 		return fmt.Errorf("unknown access type")
 	}
-	ac := &Access{
+	ac := &forge.Access{
 		EntryPath: path,
 		Name:      accessor,
 		Value:     mode,
@@ -665,7 +666,7 @@ func (s *Server) UpdateAccess(ctx context.Context, path, accessor, mode string) 
 	default:
 		return fmt.Errorf("unknown access type")
 	}
-	ac := AccessUpdater{
+	ac := forge.AccessUpdater{
 		EntryPath: path,
 		Name:      accessor,
 		Value:     &mode,
@@ -702,11 +703,11 @@ func (s *Server) IsAdmin(ctx context.Context, user string) (bool, error) {
 	return admin, nil
 }
 
-func (s *Server) EntryLogs(ctx context.Context, path string) ([]*Log, error) {
+func (s *Server) EntryLogs(ctx context.Context, path string) ([]*forge.Log, error) {
 	if path == "" {
 		return nil, fmt.Errorf("log path not specified")
 	}
-	logs, err := s.svc.FindLogs(ctx, LogFinder{
+	logs, err := s.svc.FindLogs(ctx, forge.LogFinder{
 		EntryPath: &path,
 	})
 	if err != nil {
@@ -715,7 +716,7 @@ func (s *Server) EntryLogs(ctx context.Context, path string) ([]*Log, error) {
 	return logs, nil
 }
 
-func (s *Server) GetLogs(ctx context.Context, path, ctg, name string) ([]*Log, error) {
+func (s *Server) GetLogs(ctx context.Context, path, ctg, name string) ([]*forge.Log, error) {
 	if path == "" {
 		return nil, fmt.Errorf("log path not specified")
 	}
@@ -732,33 +733,33 @@ func (s *Server) GetLogs(ctx context.Context, path, ctg, name string) ([]*Log, e
 	return logs, nil
 }
 
-func (s *Server) AllUsers(ctx context.Context) ([]*User, error) {
-	users, err := s.svc.FindUsers(ctx, UserFinder{})
+func (s *Server) AllUsers(ctx context.Context) ([]*forge.User, error) {
+	users, err := s.svc.FindUsers(ctx, forge.UserFinder{})
 	if err != nil {
 		return nil, err
 	}
 	return users, nil
 }
 
-func (s *Server) ActiveUsers(ctx context.Context) ([]*User, error) {
+func (s *Server) ActiveUsers(ctx context.Context) ([]*forge.User, error) {
 	disabled := false
-	users, err := s.svc.FindUsers(ctx, UserFinder{Disabled: &disabled})
+	users, err := s.svc.FindUsers(ctx, forge.UserFinder{Disabled: &disabled})
 	if err != nil {
 		return nil, err
 	}
 	return users, nil
 }
 
-func (s *Server) DisabledUsers(ctx context.Context) ([]*User, error) {
+func (s *Server) DisabledUsers(ctx context.Context) ([]*forge.User, error) {
 	disabled := true
-	users, err := s.svc.FindUsers(ctx, UserFinder{Disabled: &disabled})
+	users, err := s.svc.FindUsers(ctx, forge.UserFinder{Disabled: &disabled})
 	if err != nil {
 		return nil, err
 	}
 	return users, nil
 }
 
-func (s *Server) GetUser(ctx context.Context, user string) (*User, error) {
+func (s *Server) GetUser(ctx context.Context, user string) (*forge.User, error) {
 	if user == "" {
 		return nil, fmt.Errorf("user not specified")
 	}
@@ -769,7 +770,7 @@ func (s *Server) GetUser(ctx context.Context, user string) (*User, error) {
 	return u, nil
 }
 
-func (s *Server) AddUser(ctx context.Context, u *User) error {
+func (s *Server) AddUser(ctx context.Context, u *forge.User) error {
 	if u == nil {
 		return fmt.Errorf("nil user")
 	}
@@ -787,7 +788,7 @@ func (s *Server) UpdateUserCalled(ctx context.Context, user, called string) erro
 	if user == "" {
 		return fmt.Errorf("user not specified")
 	}
-	err := s.svc.UpdateUser(ctx, UserUpdater{
+	err := s.svc.UpdateUser(ctx, forge.UserUpdater{
 		Name:   user,
 		Called: &called,
 	})
@@ -801,7 +802,7 @@ func (s *Server) UpdateUserDisabled(ctx context.Context, user string, disabled b
 	if user == "" {
 		return fmt.Errorf("user not specified")
 	}
-	err := s.svc.UpdateUser(ctx, UserUpdater{
+	err := s.svc.UpdateUser(ctx, forge.UserUpdater{
 		Name:     user,
 		Disabled: &disabled,
 	})
@@ -811,7 +812,7 @@ func (s *Server) UpdateUserDisabled(ctx context.Context, user string, disabled b
 	return nil
 }
 
-func (s *Server) GetUserSetting(ctx context.Context, user string) (*UserSetting, error) {
+func (s *Server) GetUserSetting(ctx context.Context, user string) (*forge.UserSetting, error) {
 	if user == "" {
 		return nil, fmt.Errorf("user not specified")
 	}
@@ -823,7 +824,7 @@ func (s *Server) GetUserSetting(ctx context.Context, user string) (*UserSetting,
 }
 
 func (s *Server) UpdateUserSetting(ctx context.Context, user, key string, value any) error {
-	upd := UserSettingUpdater{
+	upd := forge.UserSettingUpdater{
 		User:  user,
 		Key:   key,
 		Value: value,
@@ -843,7 +844,7 @@ func (s *Server) AddUserDataSection(ctx context.Context, user, section string) e
 	return nil
 }
 
-func (s *Server) GetUserDataSection(ctx context.Context, user, section string) (*UserDataSection, error) {
+func (s *Server) GetUserDataSection(ctx context.Context, user, section string) (*forge.UserDataSection, error) {
 	sec, err := s.svc.GetUserDataSection(ctx, user, section)
 	if err != nil {
 		return nil, err
@@ -859,7 +860,7 @@ func (s *Server) DeleteUserDataSection(ctx context.Context, user, section string
 	return nil
 }
 
-func (s *Server) FindUserData(ctx context.Context, find UserDataFinder) ([]*UserDataSection, error) {
+func (s *Server) FindUserData(ctx context.Context, find forge.UserDataFinder) ([]*forge.UserDataSection, error) {
 	data, err := s.svc.FindUserData(ctx, find)
 	if err != nil {
 		return nil, err
@@ -899,19 +900,19 @@ func (s *Server) UserWrite(ctx context.Context, path string) error {
 	return s.svc.UserWrite(ctx, path)
 }
 
-func (s *Server) AllGroups(ctx context.Context) ([]*Group, error) {
-	groups, err := s.svc.FindGroups(ctx, GroupFinder{})
+func (s *Server) AllGroups(ctx context.Context) ([]*forge.Group, error) {
+	groups, err := s.svc.FindGroups(ctx, forge.GroupFinder{})
 	if err != nil {
 		return nil, err
 	}
 	return groups, nil
 }
 
-func (s *Server) GetGroup(ctx context.Context, group string) (*Group, error) {
+func (s *Server) GetGroup(ctx context.Context, group string) (*forge.Group, error) {
 	if group == "" {
 		return nil, fmt.Errorf("group not specified")
 	}
-	groups, err := s.svc.FindGroups(ctx, GroupFinder{Name: &group})
+	groups, err := s.svc.FindGroups(ctx, forge.GroupFinder{Name: &group})
 	if err != nil {
 		return nil, err
 	}
@@ -922,14 +923,14 @@ func (s *Server) GetGroup(ctx context.Context, group string) (*Group, error) {
 	return g, nil
 }
 
-func (s *Server) AddGroup(ctx context.Context, g *Group) error {
+func (s *Server) AddGroup(ctx context.Context, g *forge.Group) error {
 	if g == nil {
 		return fmt.Errorf("nil group")
 	}
 	if g.Name == "" {
 		return fmt.Errorf("group not specified")
 	}
-	sg := &Group{
+	sg := &forge.Group{
 		Name:   g.Name,
 		Called: g.Called,
 	}
@@ -947,7 +948,7 @@ func (s *Server) RenameGroup(ctx context.Context, name string, newName string) e
 	if newName == "" {
 		return fmt.Errorf("new name of group not specified")
 	}
-	g := GroupUpdater{Name: name, NewName: &newName}
+	g := forge.GroupUpdater{Name: name, NewName: &newName}
 	err := s.svc.UpdateGroup(ctx, g)
 	if err != nil {
 		return err
@@ -955,11 +956,11 @@ func (s *Server) RenameGroup(ctx context.Context, name string, newName string) e
 	return nil
 }
 
-func (s *Server) GroupMembers(ctx context.Context, group string) ([]*Member, error) {
+func (s *Server) GroupMembers(ctx context.Context, group string) ([]*forge.Member, error) {
 	if group == "" {
 		return nil, fmt.Errorf("group not specified")
 	}
-	members, err := s.svc.FindGroupMembers(ctx, MemberFinder{Group: group})
+	members, err := s.svc.FindGroupMembers(ctx, forge.MemberFinder{Group: group})
 	if err != nil {
 		return nil, err
 	}
@@ -973,7 +974,7 @@ func (s *Server) AddGroupMember(ctx context.Context, group, member string) error
 	if member == "" {
 		return fmt.Errorf("member not specified")
 	}
-	m := &Member{Group: group, Member: member}
+	m := &forge.Member{Group: group, Member: member}
 	err := s.svc.AddGroupMember(ctx, m)
 	if err != nil {
 		return err
@@ -996,7 +997,7 @@ func (s *Server) DeleteGroupMember(ctx context.Context, group, member string) er
 }
 
 // GetThumbnail gets a thumbnail image of a entry.
-func (s *Server) GetThumbnail(ctx context.Context, path string) (*Thumbnail, error) {
+func (s *Server) GetThumbnail(ctx context.Context, path string) (*forge.Thumbnail, error) {
 	if path == "" {
 		return nil, fmt.Errorf("thumbnail path not specified")
 	}
@@ -1047,7 +1048,7 @@ func (s *Server) AddThumbnail(ctx context.Context, path string, img image.Image)
 	if err != nil {
 		return err
 	}
-	err = s.svc.AddThumbnail(ctx, &Thumbnail{
+	err = s.svc.AddThumbnail(ctx, &forge.Thumbnail{
 		EntryPath: path,
 		Data:      buf.Bytes(),
 	})
@@ -1070,7 +1071,7 @@ func (s *Server) UpdateThumbnail(ctx context.Context, path string, img image.Ima
 	if err != nil {
 		return err
 	}
-	err = s.svc.UpdateThumbnail(ctx, ThumbnailUpdater{
+	err = s.svc.UpdateThumbnail(ctx, forge.ThumbnailUpdater{
 		EntryPath: path,
 		Data:      buf.Bytes(),
 	})

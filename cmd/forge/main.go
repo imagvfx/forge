@@ -12,6 +12,7 @@ import (
 
 	"github.com/gorilla/securecookie"
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/server"
 	"github.com/imagvfx/forge/service/sqlite"
 	"github.com/kybin/bml"
 )
@@ -144,7 +145,7 @@ func main() {
 		log.Fatal(err)
 	}
 	svc := sqlite.NewService(db)
-	server := forge.NewServer(svc, cfg)
+	server := server.NewServer(svc, cfg)
 	if dbCreated {
 		// TODO: when fatal raised from this block,
 		// remaining code will not be called even if we re-run the program,
