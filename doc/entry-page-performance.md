@@ -73,9 +73,19 @@ Lessons from the measurements:
 ## Browser and HTML Bottlenecks
 
 On a fast office LAN, sending several megabytes of raw HTML takes only tens of
-milliseconds. Response compression (`gzip`) takes little CPU time (around
-10-30 ms for 5 MB) and helps on Wi-Fi or VPN links, but it does not reduce the
-browser work after decompression.
+milliseconds. On slower links the raw size matters, so `handleEntry` now sends
+the page with `gzip` when the browser accepts it. The `/decibel` shot search
+dropped from 9.8 MB to 265 KB with no change in server time (about 0.45 s).
+With a simulated 50 Mbps link in Chromium, `DOMContentLoaded` fell from
+2.4 s to 1.0 s. Compression does not reduce the browser work after
+decompression.
+
+Thumbnails are small (about 28 KB) and the server returns each in about 1 ms.
+When a proxy talks HTTP/1.1 to the browser, the browser opens at most six
+connections to it, so thumbnails load in rounds and each round waits for the
+proxy round trip. Lazy loading lowers the count but not the queueing. HTTP/2
+on the browser side removes this limit; Forge itself serves HTTP/2 when it
+runs with TLS.
 
 The real client cost is that several megabytes of HTML turn into around 100,000
 DOM nodes.
@@ -120,8 +130,6 @@ Mostly done; see Server Bottlenecks above. Remaining options:
 - Create the `entries(parent_id)` index in code so new databases have it.
 - Batch typed sub-entry queries if they show up in profiles again.
 - Memoize reference property lookups (users, entry paths) per request.
-- Optionally add `gzip` middleware in `cmd/forge/main.go` when remote or VPN
-  users connect directly without a compressing reverse proxy.
 
 ### Stage 2: Lighter DOM and Lazy Sub-Entries (Same Page Model)
 
@@ -131,8 +139,10 @@ Mostly done; see Server Bottlenecks above. Remaining options:
   of rendering one inside every `.entry`.
 - Replace per-element `window.onload` bindings in `entry.js` with event
   delegation on `.entryArea`, and attach `assigneeInput` autocomplete on focus.
-- Apply CSS `content-visibility: auto` (with `contain-intrinsic-size`) on
-  `.entry` or `.entryListContainer` so off-screen entries skip initial layout.
+- CSS `content-visibility: auto` on `.entry` was tried and dropped. In
+  Chromium it saved only about 0.08 s to the first frame. In Firefox it felt
+  slower, likely because lazy thumbnails inside skipped entries start loading
+  only once the entry is on screen.
 - In thumbnail view or when results exceed a threshold, omit `.subEntry` DOM
   (or show `summary_sub_entries` bars) on initial load and fetch sub-entries on
   expand or when entering edit mode.
