@@ -1470,7 +1470,7 @@ func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter,
 		return err
 	}
 	if len(data) != 1 {
-		return forge.NotFound("not found user data section: " + section)
+		return forge.NotFound("not found user data section: %s", section)
 	}
 	// TODO: change User as *forge.User in every templates
 	recipe := struct {
