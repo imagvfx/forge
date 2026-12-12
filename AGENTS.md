@@ -12,3 +12,9 @@ This repository is already used in production.
   planning, or changing an area they cover.
 - When a branch is done, merge it into `main` locally by default instead of
   pushing it. Push only when asked.
+- For performance work, measure each small step on a copy of the production
+  DB as both a normal user and an admin, and check that the HTML output still
+  matches `main`.
+- Check `EXPLAIN QUERY PLAN` for hot SQLite queries before batching them. Bind
+  whole GLOB patterns (such as `path + "/*"`); a pattern built in SQL cannot
+  use the path index.
