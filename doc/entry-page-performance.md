@@ -152,6 +152,22 @@ Whitespace from template indentation was also tried. Trimming it in bml cut
 the shot search from 9.8 MB to 5.8 MB, but only 240 KB to 193 KB after gzip,
 and the first frame only by about 0.13 s. It is on hold.
 
+Most of the part search markup came from `.entryInfo`: 32k infos made 70%
+of the elements, and 86% of them had an empty value. The UI stays the same,
+but each info now leaves out the empty `.infoValue`, the entry path and
+category it shares with its `.entry`, and the whitespace between its tags.
+Whitespace text nodes went from 215k to 87k. Measured in December 2026
+against main, in thumbnail view:
+
+- HTML gzip: 301 KB to 169 KB for the part search, 245 KB to 174 KB for the
+  shot search. Raw: 12.6 MB to 8.8 MB, and 7.9 MB to 6.3 MB.
+- Server time: about the same.
+- Local: `DOMContentLoaded` of the part search moves from about 1.8 s to
+  1.5 to 1.6 s for an admin, and from 2.0 s to 1.8 s for a normal user. The
+  shot search gains 0.05 to 0.1 s. The empty value alone gave about 0.1 s.
+- Throttled: `DOMContentLoaded` moves from 3.6 s to 2.0 s for the part
+  search, and from 3.2 s to 2.0 s for the shot search.
+
 - Repeated sub-entry markup: every `.subEntry` repeats full entry paths in
   `data-entry-path` and `data-copy-key`, and every parent `.entry` renders
   `.subEntryAdderLoader` and `.subEntryAdder` even outside edit mode.
