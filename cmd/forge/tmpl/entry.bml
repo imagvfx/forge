@@ -518,19 +518,7 @@
 											<img class="thumbnailViewExpander" src="/asset/icon/expander.svg"> []
 										]
 										<div class="entryProperties"> [
-											{{range $name := $propFilters}}
-											{{with $p := index $ent.Property $name}}
-											<div class="entryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$name}}"> [
-												<div class="entryInfoTop infoTitle copyable"> [
-													{{$name}}
-													{{if recent $p.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
-													<div class="recentlyUpdatedDot"> []
-													{{end}}
-												]
-												{{infoValueElement $p}}
-											]
-											{{end}}
-											{{end}}
+											{{template "entry-properties.bml" (entryProperties $ent $propFilters $.UserSetting.UpdateMarkerLasts)}}
 										]
 									]
 								]

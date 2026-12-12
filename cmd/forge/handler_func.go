@@ -15,7 +15,17 @@ import (
 
 var assetVersion = strconv.FormatInt(time.Now().Unix(), 36)
 
+// entryPropertiesRecipe is the data of the entry-properties.bml template.
+type entryPropertiesRecipe struct {
+	Entry             *forge.Entry
+	Props             []string
+	UpdateMarkerLasts int
+}
+
 var pageHandlerFuncs = template.FuncMap{
+	"entryProperties": func(ent *forge.Entry, props []string, updateMarkerLasts int) entryPropertiesRecipe {
+		return entryPropertiesRecipe{Entry: ent, Props: props, UpdateMarkerLasts: updateMarkerLasts}
+	},
 	"assetVer": func() string {
 		return assetVersion
 	},
