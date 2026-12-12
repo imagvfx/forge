@@ -727,6 +727,30 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			subProps = append(subProps, prop)
 		}
 	}
+	// Read direct children of the sub entries together, in chunks.
+	parents := make([]string, 0)
+	for _, sub := range subEnts {
+		typs, ok := subEntryTypes[sub.Type]
+		if !ok {
+			continue
+		}
+		if len(typs) == 0 {
+			parents = append(parents, sub.Path)
+		}
+	}
+	children := make(map[string][]*forge.Entry)
+	for len(parents) != 0 {
+		n := min(len(parents), 500)
+		subs, err := h.server.FindEntries(ctx, forge.EntryFinder{ParentPaths: parents[:n], Properties: subProps})
+		if err != nil {
+			return err
+		}
+		for _, s := range subs {
+			parent := filepath.Dir(s.Path)
+			children[parent] = append(children[parent], s)
+		}
+		parents = parents[n:]
+	}
 	subEntriesByParent := make(map[*forge.Entry][]*forge.Entry)
 	for _, sub := range subEnts {
 		typs, ok := subEntryTypes[sub.Type]
@@ -736,11 +760,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		subEntList := make([]*forge.Entry, 0)
 		if len(typs) == 0 {
 			// get direct children
-			subs, err := h.server.FindEntries(ctx, forge.EntryFinder{ParentPath: &sub.Path, Properties: subProps})
-			if err != nil {
-				return err
-			}
-			subEntList = subs
+			subEntList = append(subEntList, children[sub.Path]...)
 		} else {
 			// find grand children of the type recursively
 			valids := []string{}

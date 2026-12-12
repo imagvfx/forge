@@ -113,6 +113,13 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		vals = append(vals, *find.ParentPath)
 		joins = append(joins, "LEFT JOIN entries AS parents ON entries.parent_id = parents.id")
 	}
+	if len(find.ParentPaths) != 0 {
+		keys = append(keys, "parents.path IN (?"+strings.Repeat(", ?", len(find.ParentPaths)-1)+")")
+		for _, p := range find.ParentPaths {
+			vals = append(vals, p)
+		}
+		joins = append(joins, "LEFT JOIN entries AS parents ON entries.parent_id = parents.id")
+	}
 	if find.AncestorPath != nil {
 		// Bind the whole pattern, so GLOB can use the path index.
 		keys = append(keys, "entries.path GLOB ?")

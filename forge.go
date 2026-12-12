@@ -50,6 +50,7 @@ func (e *Entry) MarshalJSON() ([]byte, error) {
 type EntryFinder struct {
 	ID           *int
 	ParentPath   *string
+	ParentPaths  []string
 	AncestorPath *string
 	ChildPath    *string
 	Path         *string
