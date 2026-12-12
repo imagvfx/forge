@@ -6,30 +6,65 @@ renders its exposed sub-entries (`part`).
 
 ## Server Bottlenecks
 
-A single search for 1,000 shots with 6 parts each touches around 7,000 entries
-and triggers tens of thousands of SQLite queries.
+A single search for 1,000 shots with 6 parts each touches around 7,000 entries.
+Before the fixes below, it triggered tens of thousands of SQLite queries.
 
-- Sub-entry loop per result: `handleEntry` in `cmd/forge/page_handler.go` calls
-  `SubEntries` or `FindEntries` in a separate transaction per matched shot.
-- Missing `entries(parent_id)` index: `entries` indexes `path`, `archived`, and
-  `type_id`, but not `parent_id`, so parent-based child lookups scan more rows
-  than needed.
-- Per-entry access checks: `entryRowsToEntries` and `findEntries` call
-  `userRead` on every entry. For non-admin users, `userAccessMode` in
-  `service/sqlite/access.go` walks up to `/` and queries access rules and group
-  memberships again for every entry, even when thousands of entries share the
-  same parent path.
-- Per-entry property queries and evaluation: every entry runs its own
-  `entryPropertiesByID` query. Inside `findProperties`, reference types such as
-  `user`, `entry_path`, and `entry_name` run extra queries per property in
-  `service/sqlite/eval.go`.
-- Unused sub-entry properties: `.subEntry` items in `cmd/forge/tmpl/entry.bml`
-  only show `status`, `assignee`, `reviewer`, and `due`, yet the server loads
-  and evaluates every property on each sub-entry.
-- Uncached missing thumbnails: `handleEntry` caches ancestor paths that have a
-  thumbnail, but does not cache ancestors without one. Many shots without
-  thumbnails repeatedly call `GetEntry` (including full property loads) up to
-  `/`.
+Fixed:
+
+- Full table scans for typed sub-entries: `FindEntries` with `AncestorPath`
+  built the GLOB pattern inside SQL (`path GLOB ? || '/*'`), so SQLite could
+  not use the path index and scanned every entry. The part search ran this
+  once per part (about 2,900 times). Binding the whole pattern
+  (`path GLOB ?` with `path + "/*"`) turns it into an index range search.
+- Per-entry access checks: `userAccessMode` walked up to `/` and queried
+  access rules and group memberships again for every entry. Access modes are
+  now cached by path for each lookup, so siblings reuse their parent's result.
+  The cache follows the rule "a path's own rules, or else its parent's mode",
+  so it stays correct if deny rules or per-entry rules are added later.
+- Per-entry property queries: found entries now load their properties in
+  batches of 500 IDs instead of one query per entry.
+- Unused sub-entry properties: the entry page loads only the properties that
+  sub-entries show (`status`, `assignee`, `reviewer`, `due`) plus their sort
+  property.
+- Repeated thumbnail lookups: the thumbnail inheritance loop fetched the entry
+  itself and each ancestor again for every entry without a thumbnail. It now
+  fetches each path once per request.
+- Sub-entry loop per result: direct children of matched entries are read in
+  batches of 500 parents (`EntryFinder.ParentPaths`) instead of one query per
+  entry.
+
+Remaining:
+
+- Typed sub-entries (`AncestorPath` with types) still run one query per
+  matched entry. Each query is now cheap thanks to the path index.
+- Reference properties such as `user`, `entry_path`, and `entry_name` still
+  run extra queries per property in `service/sqlite/eval.go`.
+- The code does not create an `entries(parent_id)` index. The production DB
+  copy used for benchmarks already has `index_entries_parent_id`, so the
+  results below include it.
+
+## Server Measurements
+
+Benchmarks ran on a copy of the production DB in dev mode, timing
+`/decibel?search_entry_type=<type>` for a normal user and an admin. The HTML
+output matched the old code in every case.
+
+- Admin, shot search: 1.01 s before, 0.48 s after.
+- Admin, part search: 3.35 s before, 1.09 s after.
+- Normal user, shot search: 1.47 s before, 0.55 s after.
+- Normal user, part search: 4.51 s before, 1.35 s after.
+
+Lessons from the measurements:
+
+- The single largest gain came from one query plan (the GLOB scan), not from
+  cutting the number of queries. Check `EXPLAIN QUERY PLAN` before batching.
+- In-process SQLite queries are cheap. Loading access rules for many paths in
+  one query gave almost no gain over the per-path cache.
+- go-sqlite3 runs `sqlite3_step` in a separate goroutine, so pprof cannot tell
+  which query is slow. Timing the SQL helper functions directly found it.
+- A larger rewrite (about +870 lines) reached similar speed to the final
+  changes (about +210 lines plus a one-line GLOB fix). Measure each small step
+  before adding more.
 
 ## Browser and HTML Bottlenecks
 
@@ -76,16 +111,11 @@ cleanly.
 
 ### Stage 1: Backend Batching and Caching (No UI Change)
 
-- Add an index on `entries(parent_id)`.
-- Cache negative thumbnail lookups during `handleEntry` and use a lightweight
-  thumbnail existence lookup instead of `GetEntry`.
-- Fetch exposed sub-entries for all matched parents in one batched query rather
-  than one transaction per parent.
-- Load only `status`, `assignee`, `reviewer`, and `due` (or a light entry
-  projection) for exposed sub-entries.
-- Batch property loading with `entry_id IN (...)` and memoize users, entry
-  paths, group memberships, and ancestor access modes per request or
-  transaction.
+Mostly done; see Server Bottlenecks above. Remaining options:
+
+- Create the `entries(parent_id)` index in code so new databases have it.
+- Batch typed sub-entry queries if they show up in profiles again.
+- Memoize reference property lookups (users, entry paths) per request.
 - Optionally add `gzip` middleware in `cmd/forge/main.go` when remote or VPN
   users connect directly without a compressing reverse proxy.
 
