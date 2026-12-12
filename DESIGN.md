@@ -87,6 +87,9 @@ to a user or a group. Rules inherit down the entry tree.
   access, and enabled users can always read `/`. Closer entries override
   ancestors. On the same entry, a user rule overrides group rules; across
   multiple groups, the most permissive mode wins.
+- Locality: a path's mode comes only from the rules on the path itself, or
+  else from its parent's mode. New rule kinds (such as deny rules) should keep
+  this shape, so a parent's result can be reused for its children.
 - Existence hiding: missing read access is reported as not found so callers
   cannot tell whether a hidden entry exists. Read-only access rejects writes
   as unauthorized.
