@@ -4,19 +4,21 @@ import (
 	"bytes"
 	"fmt"
 	"image"
-	"image/png"
 
+	"github.com/deepteams/webp"
 	"golang.org/x/image/draw"
 )
 
-// thumbnailPNG resizes an image to the thumbnail size and encodes it as png.
-func thumbnailPNG(img image.Image) ([]byte, error) {
+// thumbnailWebP resizes an image to the thumbnail size and encodes it as lossy webp.
+func thumbnailWebP(img image.Image) ([]byte, error) {
 	if img == nil {
 		return nil, fmt.Errorf("thumbnail image not specified")
 	}
-	thumb := resizeImage(img, 192, 108)
+	thumb := resizeImage(img, 512, 288)
+	opts := webp.DefaultOptions()
+	opts.Quality = 90
 	buf := new(bytes.Buffer)
-	err := png.Encode(buf, thumb)
+	err := webp.Encode(buf, thumb, opts)
 	if err != nil {
 		return nil, err
 	}

@@ -810,9 +810,9 @@ func TestEntries(t *testing.T) {
 	}
 
 	// test thumbnail flags
-	thumbData, err := thumbnailPNG(image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	thumbData, err := thumbnailWebP(image.NewRGBA(image.Rect(0, 0, 4, 4)))
 	if err != nil {
-		t.Fatalf("thumbnail png: %v", err)
+		t.Fatalf("thumbnail webp: %v", err)
 	}
 	err = sqlite.AddThumbnail(db, adminContext(), &forge.Thumbnail{EntryPath: "/test/shot/cg/0010", Data: thumbData})
 	if err != nil {

@@ -1,9 +1,10 @@
 module github.com/imagvfx/forge
 
-go 1.23
+go 1.24.2
 
 require (
 	github.com/BurntSushi/toml v0.4.1
+	github.com/deepteams/webp v1.2.9
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/securecookie v1.1.1
 	github.com/kybin/bml v0.0.6

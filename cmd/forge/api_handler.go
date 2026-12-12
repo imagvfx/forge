@@ -890,7 +890,7 @@ func (h *apiHandler) handleAddThumbnail(ctx context.Context, w http.ResponseWrit
 	if err != nil {
 		return nil, err
 	}
-	data, err := thumbnailPNG(img)
+	data, err := thumbnailWebP(img)
 	if err != nil {
 		return nil, err
 	}
@@ -915,7 +915,7 @@ func (h *apiHandler) handleUpdateThumbnail(ctx context.Context, w http.ResponseW
 	if err != nil {
 		return nil, err
 	}
-	data, err := thumbnailPNG(img)
+	data, err := thumbnailWebP(img)
 	if err != nil {
 		return nil, err
 	}
@@ -1506,7 +1506,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 						return nil
 					}
 				}
-				data, err := thumbnailPNG(img)
+				data, err := thumbnailWebP(img)
 				if err != nil {
 					return err
 				}
