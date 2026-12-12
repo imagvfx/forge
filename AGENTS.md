@@ -10,8 +10,9 @@ This repository is already used in production.
 - Use `biome lint` to lint JS, CSS, and JSON files after editing them.
 - Check `doc/` and read relevant design or performance notes before discussing,
   planning, or changing an area they cover.
-- When a branch is done, merge it into `main` locally by default instead of
-  pushing it. Push only when asked.
+- This repository merges branches into `main` locally instead of pushing them.
+  Merge only when the user asks, not right after the work is done. Push only
+  when asked.
 - For performance work, measure each small step on a copy of the production
   DB as both a normal user and an admin, and check that the HTML output still
   matches `main`.
