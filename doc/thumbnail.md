@@ -1,7 +1,15 @@
 # Thumbnail Format
 
-Thumbnails are stored as 512x288 lossy WebP at quality 90 and shown at
-256x144 CSS pixels. This note explains why.
+Thumbnails are stored as lossy WebP at quality 90, fitting in 512x288, and
+shown in a 256x144 CSS pixel box. This note explains why.
+
+## Image Ratio
+
+Thumbnails keep the image ratio and have no margins. A frame that is not
+16:9 is stored smaller than 512x288, and the page, Excel and canal fill the
+rest with their own background. Baked-in margins would show as black or
+white boxes on a background of the other color. Thumbnails uploaded before
+this keep their margins until they are uploaded again.
 
 ## WebP Instead of PNG
 
@@ -9,7 +17,7 @@ PNG is lossless, so photo-like frames stay large. At 256x144, PNG averaged
 about 52KB per frame, and lossy WebP at q75 to q85 was 4.5KB to 6.7KB.
 Lossless WebP was about 36KB, so it does not save much over PNG.
 
-Lossy WebP keeps alpha, so the transparent margins from `resizeImage` work.
+Lossy WebP keeps alpha, so transparent images stay transparent.
 
 deepteams/webp and gen2brain/webp gave about the same sizes. deepteams/webp
 was about 3 times faster and is pure Go, so it was chosen. It needs Go 1.24.
@@ -89,11 +97,11 @@ platform.
 
 ## Excel Export
 
-Excel cannot show WebP, so the Excel download and backup use a 192x108 JPEG
-at quality 90, called tiny. The picture scale in the sheet is set for this
-size. Uploads store the tiny JPEG next to the WebP. Old thumbnails do not have
-one, so an export converts them on the spot and stores the result. It is
-derived data, so this write skips the access check and the log.
+Excel cannot show WebP, so the Excel download and backup use a JPEG fitting
+in 192x108 at quality 90, called tiny. Uploads store the tiny JPEG next to
+the WebP. Old thumbnails do not have one, so an export converts them on the
+spot and stores the result. It is derived data, so this write skips the
+access check and the log.
 
 Measured on a download of 800 shots, converting one by one:
 
@@ -104,9 +112,12 @@ Measured on a download of 800 shots, converting one by one:
   0.47MB.
 - Stored tiny JPEG: 0.43 seconds as an admin, 0.6 seconds as a normal user.
 
-JPEG has no alpha, so the transparent margins from `resizeImage` are filled
-with white, which stands out less than black. They only appear when the
-source is not 16:9.
+JPEG has no alpha, so transparent parts are filled with white.
+
+The sheet is streamed, so excelize places pictures as if the cells had the
+default size. The export also sets the column width and row height on the
+file side, so the picture scale and offset can center the tiny JPEG in its
+cell.
 
 Converting in goroutines was tried and dropped to keep the code simple.
 

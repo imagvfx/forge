@@ -129,7 +129,7 @@ type Thumbnail struct {
 	ID        int
 	EntryPath string
 	Data      []byte
-	// Tiny is a 192x108 jpeg of Data. Old thumbnails do not have it.
+	// Tiny is a jpeg of Data fitting in 192x108. Old thumbnails do not have it.
 	Tiny []byte
 }
 

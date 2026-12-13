@@ -23,9 +23,10 @@ stay in `service/sqlite`.
 - `cmd/forge/handler_func.go`: template helper functions for BML templates.
 - `cmd/forge/login_handler.go`: Google OIDC login, callback, and logout.
 - `cmd/forge/session.go`: `securecookie` helpers and `AppSessionManager`.
-- `cmd/forge/thumbnail.go`: resizes uploaded images to 512x288 webp and a
-  192x108 tiny jpeg for Excel. Excel export converts old thumbnails without
-  tiny on the spot and stores them with `SetTinyThumbnails`.
+- `cmd/forge/thumbnail.go`: resizes uploaded images, keeping the ratio, to
+  webp fitting in 512x288 and a tiny jpeg fitting in 192x108 for Excel.
+  Excel export converts old thumbnails without tiny on the spot and stores
+  them with `SetTinyThumbnails`.
 - `cmd/forge/sub_entry.go`: `readSubEntries` reads exposed sub-entries of many
   parents in batches, for the entry page and the Excel download.
 - `cmd/forge/tmpl/`: BML templates and templated CSS (`entry.bml.css`).
