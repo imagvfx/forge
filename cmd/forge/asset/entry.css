@@ -345,6 +345,9 @@
 
 .thumbnail .thumbnailImg {
 	visibility: hidden;
+	/* Thumbnails keep the image ratio, so center them in the box. */
+	width: 100%;
+	object-fit: contain;
 }
 
 .thumbnail:is(.exists, .inherited) .thumbnailImg {

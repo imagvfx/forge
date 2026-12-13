@@ -11,7 +11,7 @@ import (
 	"golang.org/x/image/draw"
 )
 
-// makeThumbnails resizes an image to 512x288 lossy webp, and to a tiny jpeg.
+// makeThumbnails resizes an image to fit in 512x288 as lossy webp, and to a tiny jpeg.
 // The tiny one is made from the resized image, like excelThumbnail does.
 func makeThumbnails(img image.Image) (data, tiny []byte, err error) {
 	if img == nil {
@@ -45,14 +45,15 @@ func excelThumbnail(thumb *forge.Thumbnail) ([]byte, error) {
 	return tinyThumbnail(img)
 }
 
-// tinyThumbnail resizes an image to 192x108 and encodes it as jpeg.
-// Excel cannot show webp, and its picture scale is set for this size.
-// Jpeg encodes faster than png, and has no alpha, so the margins are white.
+// tinyThumbnail resizes an image to fit in 192x108 and encodes it as jpeg.
+// Excel cannot show webp.
+// Jpeg encodes faster than png, and has no alpha, so transparent parts are white.
 // ApproxBiLinear is much faster than CatmullRom and looks the same at this size.
 func tinyThumbnail(img image.Image) ([]byte, error) {
-	thumb := image.NewRGBA(image.Rect(0, 0, 192, 108))
+	small := resizeImage(img, 192, 108, draw.ApproxBiLinear)
+	thumb := image.NewRGBA(small.Bounds())
 	draw.Draw(thumb, thumb.Bounds(), image.White, image.Point{}, draw.Src)
-	draw.Draw(thumb, thumb.Bounds(), resizeImage(img, 192, 108, draw.ApproxBiLinear), image.Point{}, draw.Over)
+	draw.Draw(thumb, thumb.Bounds(), small, image.Point{}, draw.Over)
 	buf := new(bytes.Buffer)
 	err := jpeg.Encode(buf, thumb, &jpeg.Options{Quality: 90})
 	if err != nil {
@@ -61,26 +62,16 @@ func tinyThumbnail(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// resizeImage fits an image into the given size, keeping its aspect ratio.
-// The margins are left transparent.
+// resizeImage scales an image to fit in the given size, keeping its ratio.
+// It has no margins, so whatever shows the image fills the rest with its
+// own background.
 func resizeImage(img image.Image, width, height int, scaler draw.Scaler) image.Image {
-	thumb := image.NewRGBA(image.Rect(0, 0, width, height))
-	thumbBounds := thumb.Bounds()
 	imgWidth := float64(img.Bounds().Dx())
 	imgHeight := float64(img.Bounds().Dy())
-	xs := imgWidth / float64(width)
-	ys := imgHeight / float64(height)
-	if xs > ys {
-		scaledHeight := int(imgHeight / xs)
-		marginY := (height - scaledHeight) / 2
-		thumbBounds.Min.Y += marginY
-		thumbBounds.Max.Y -= marginY
-	} else {
-		scaledWidth := int(imgWidth / ys)
-		marginX := (width - scaledWidth) / 2
-		thumbBounds.Min.X += marginX
-		thumbBounds.Max.X -= marginX
-	}
-	scaler.Scale(thumb, thumbBounds, img, img.Bounds(), draw.Over, nil)
+	scale := min(float64(width)/imgWidth, float64(height)/imgHeight)
+	w := max(int(imgWidth*scale+0.5), 1)
+	h := max(int(imgHeight*scale+0.5), 1)
+	thumb := image.NewRGBA(image.Rect(0, 0, w, h))
+	scaler.Scale(thumb, thumb.Bounds(), img, img.Bounds(), draw.Over, nil)
 	return thumb
 }
