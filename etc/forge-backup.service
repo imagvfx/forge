@@ -1,0 +1,20 @@
+# Copies forge.db into a dated file once a day with forge-backup.timer,
+# then prunes old copies with forge-backup-prune.sh.
+#
+# Install:
+#   cp forge-backup-prune.sh /usr/local/bin/forge-backup-prune
+#   BACKUP_DIR=/srv/forge/backup forge-backup-prune -n  # check what goes
+#   cp forge-backup.service forge-backup.timer /etc/systemd/system/
+#   systemctl enable --now forge-backup.timer
+#
+# Change WorkingDirectory and BACKUP_DIR to match the server.
+
+[Unit]
+Description=Forge DB backup
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/forge
+Environment=BACKUP_DIR=/srv/forge/backup
+ExecStart=/usr/bin/env bash -c 'mkdir -p "$BACKUP_DIR" && sqlite3 forge.db "VACUUM INTO \'$BACKUP_DIR/forge-$(date +%%Y%%m%%d-%%H%%M%%S).db\'"'
+ExecStartPost=/usr/local/bin/forge-backup-prune
