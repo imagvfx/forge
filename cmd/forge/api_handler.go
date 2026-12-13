@@ -30,6 +30,10 @@ import (
 	_ "golang.org/x/image/tiff"
 )
 
+// maxRequestSize caps an api request body.
+// It is large enough for excel files with thumbnails in bulk updates.
+const maxRequestSize = 256 << 20
+
 type apiHandler struct {
 	db   *sql.DB
 	apps *AppSessionManager
@@ -41,6 +45,12 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 			if r.Method != "POST" {
 				return nil, fmt.Errorf("need POST, got %v", r.Method)
 			}
+			if r.ContentLength > maxRequestSize {
+				// Round up so a request just over the limit does not show the limit.
+				got := (r.ContentLength + 1<<20 - 1) >> 20
+				return nil, fmt.Errorf("request too large: limited to %dMiB, got %dMiB", maxRequestSize>>20, got)
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
 			var session map[string]string
 			if r.FormValue("session") != "" {
 				// app
