@@ -48,6 +48,11 @@ archived to hide them from default views and searches without deleting them.
   type can be inferred from the parent's allowed or predefined sub-entry rules.
 - Tree operations: renaming an entry updates all descendant paths; deleting an
   entry removes its subtree and all attached data.
+- Thumbnails: an uploaded image is stored at its own ratio without margins,
+  so each view fills the rest with its own background. A smaller JPEG copy is
+  kept for places that cannot show the main format, such as Excel. It is
+  derived data: replacing the image clears it, and an export can fill it in
+  without access checks or logs. See `doc/thumbnail.md`.
 
 ### Property
 
