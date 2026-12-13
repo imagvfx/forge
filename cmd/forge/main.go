@@ -21,6 +21,9 @@ var Tmpl *template.Template
 // secureCookie is used to save or clear sessions.
 var secureCookie *securecookie.SecureCookie
 
+// secureSession lets the session cookie be sent only over https.
+var secureSession bool
+
 func portForward(httpsPort string) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		to := "https://" + strings.Split(r.Host, ":")[0] + ":" + httpsPort + r.URL.Path
@@ -120,6 +123,7 @@ func main() {
 		log.Fatal(err)
 	}
 	secureCookie = securecookie.New(hash, block)
+	secureSession = !insecure
 
 	cfg, err := forge.LoadConfig("config/")
 	if err != nil {

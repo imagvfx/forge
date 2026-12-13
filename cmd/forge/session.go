@@ -13,9 +13,12 @@ func setSession(w http.ResponseWriter, session map[string]string) error {
 		return err
 	}
 	c := &http.Cookie{
-		Name:  "session",
-		Value: encoded,
-		Path:  "/",
+		Name:     "session",
+		Value:    encoded,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   secureSession,
+		SameSite: http.SameSiteLaxMode,
 	}
 	http.SetCookie(w, c)
 	return nil
