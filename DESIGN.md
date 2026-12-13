@@ -103,3 +103,19 @@ to a user or a group. Rules inherit down the entry tree.
 - Defaults: type-level default access rules are copied onto entries when added
   or created.
 
+### Audit Log
+
+Every change is logged. One request shares one context ID, so a bulk update
+can be viewed and undone as a unit.
+
+- Revert: a change can be reverted for one item, or for every item in its
+  context. Each item goes back to its value before the change, or to the
+  default when there is none. Tag and entry link values flip the added and
+  removed lines instead, so later edits to other lines stay.
+- A revert changes every item or none: if the user cannot change one of them,
+  the whole revert fails, so a bulk update is never left half undone.
+- Items that already hold the earlier value are skipped. A revert is a normal
+  change and is logged under its own context.
+- Context view: the changes of a context are listed by entry, and entries the
+  user cannot read are left out.
+
