@@ -119,3 +119,15 @@ can be viewed and undone as a unit.
 - Context view: the changes of a context are listed by entry, and entries the
   user cannot read are left out.
 
+
+### Session
+
+A login starts a session that the server keeps, and the browser holds it in
+a cookie.
+
+- Logout ends the session on the server, so a copy of the cookie stops
+  working too.
+- An app login gets its own session, so a browser logout keeps the app signed
+  in.
+- Sessions end after 30 days. Older cookies with no server session are
+  accepted until they expire.

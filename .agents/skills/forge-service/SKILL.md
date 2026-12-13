@@ -51,6 +51,8 @@ name.
 - `user_settings` (`setting.go`): per-user UI preferences including
   `show_archived`.
 - `user_data` (`user_data.go`): arbitrary per-user section/key/value data.
+- `sessions` (`session.go`): login session ids with `user` and `created_at`.
+  `AddSession` removes rows older than 30 days, the `securecookie` lifetime.
 
 ## Property Validation and Evaluation
 

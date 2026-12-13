@@ -77,6 +77,13 @@ context.
   `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. New users are auto-created on first
   login.
 - Sessions are stored in the `session` cookie encoded with `securecookie`.
+  The cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` unless `-insecure`.
+- Each login adds a row in `sessions` and puts its id in the cookie as `sid`.
+  `checkSession` runs on every page and API request: a deleted `sid` sends
+  pages to `/login` and fails API calls with `please login`. A cookie with no
+  `sid` (made before this) is accepted until it expires.
+- `/logout` deletes the `sid` row, then clears the cookie. An app login gets
+  its own `sid`, so a browser logout keeps the app signed in.
 - External apps wait on `/api/app-login` with a `key` while the user logs in
   through a browser with `app_session_key`. `AppSessionManager` delivers the
   encoded session over a channel with a 5-minute timeout.
