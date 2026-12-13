@@ -40,7 +40,8 @@ func createEntriesTable(tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_entries_archived ON entries (archived)`)
+	// The archived index made search skip the path index, so drop it.
+	_, err = tx.Exec(`DROP INDEX IF EXISTS index_entries_archived`)
 	if err != nil {
 		return err
 	}

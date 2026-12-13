@@ -168,7 +168,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	vals := make([]any, 0)
 	whereArchived := "TRUE"
 	if !showArchived {
-		whereArchived = "entries.archived=0"
+		// The + keeps SQLite from searching by archived instead of path.
+		whereArchived = "+entries.archived=0"
 	}
 	whereRoot := "entries.path GLOB ?"
 	vals = append(vals, search.SearchRoot+`/*`)
