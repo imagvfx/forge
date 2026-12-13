@@ -246,6 +246,19 @@ a:hover {
 	font-size: 0.9rem;
 }
 
+.confirmLink {
+	display: inline-block;
+	padding: 0.5rem 1.2rem 0;
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
+	outline: none;
+}
+
+.confirmLink:hover,
+.confirmLink:focus {
+	color: var(--color-text);
+}
+
 .confirmButtons {
 	padding: 1rem 1.2rem;
 	display: flex;

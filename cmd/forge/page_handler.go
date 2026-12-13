@@ -1914,3 +1914,87 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 	xl.WriteTo(w)
 	return nil
 }
+
+// handleUpdatedBy shows what a context changed, as the entries and their items.
+func (h *pageHandler) handleUpdatedBy(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
+	user := forge.UserNameFromContext(ctx)
+	u, err := sqlite.GetUser(h.db, ctx, user)
+	if err != nil {
+		return err
+	}
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
+	if err != nil {
+		return err
+	}
+	ctxID := r.FormValue("ctx_id")
+	logs, err := sqlite.ContextLogs(h.db, ctx, ctxID)
+	if err != nil {
+		return err
+	}
+	// Group the items by entry, in the order they changed.
+	type change struct {
+		Path  string
+		Items []string
+	}
+	changes := make([]*change, 0)
+	byPath := make(map[string]*change)
+	seen := make(map[string]bool)
+	items := make([]string, 0)
+	seenItem := make(map[string]bool)
+	for _, l := range logs {
+		if l.Category != "property" && l.Category != "environ" {
+			continue
+		}
+		item := l.Name
+		key := l.EntryPath + "\x00" + item
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		c := byPath[l.EntryPath]
+		if c == nil {
+			c = &change{Path: l.EntryPath}
+			byPath[l.EntryPath] = c
+			changes = append(changes, c)
+		}
+		c.Items = append(c.Items, item)
+		if !seenItem[item] {
+			seenItem[item] = true
+			items = append(items, item)
+		}
+	}
+	// Sort the names as Revert does, so they read the same in its dialog.
+	sort.Strings(items)
+	for _, c := range changes {
+		sort.Strings(c.Items)
+	}
+	summary := ""
+	if len(changes) != 0 {
+		unit := "entries"
+		if len(changes) == 1 {
+			unit = "entry"
+		}
+		summary = fmt.Sprintf("Changed %v on %v %v.", strings.Join(items, ", "), len(changes), unit)
+	}
+	var first *forge.Log
+	if len(logs) != 0 {
+		first = logs[0]
+		first.When = first.When.Local()
+	}
+	recipe := struct {
+		User        *forge.User
+		UserIsAdmin bool
+		ContextID   string
+		First       *forge.Log
+		Summary     string
+		Changes     []*change
+	}{
+		User:        u,
+		UserIsAdmin: isAdmin,
+		ContextID:   ctxID,
+		First:       first,
+		Summary:     summary,
+		Changes:     changes,
+	}
+	return Tmpl.ExecuteTemplate(w, "updated-by.bml", recipe)
+}

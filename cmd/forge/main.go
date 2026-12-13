@@ -229,6 +229,7 @@ func main() {
 	mux.HandleFunc("/logout", login.HandleLogout)
 	mux.HandleFunc("/", page.Handler(page.handleEntry))
 	mux.HandleFunc("/logs", page.Handler(page.handleEntryLogs))
+	mux.HandleFunc("/updated-by", page.Handler(page.handleUpdatedBy))
 	mux.HandleFunc("/thumbnail/", page.Handler(page.handleThumbnail))
 	mux.HandleFunc("/users", page.Handler(page.handleUsers))
 	mux.HandleFunc("/groups", page.Handler(page.handleGroups))

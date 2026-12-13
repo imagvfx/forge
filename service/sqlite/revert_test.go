@@ -176,3 +176,33 @@ func TestRevertEnviron(t *testing.T) {
 		t.Fatalf("got %q, want e1", e.Value)
 	}
 }
+
+func TestContextLogs(t *testing.T) {
+	db, ctx := revertTestDB(t)
+	setProps(t, db, ctx, "bulk", []string{"/a", "/b"}, map[string]string{"note": "new"})
+	logs, err := ContextLogs(db, ctx, "bulk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]string, 0)
+	for _, l := range logs {
+		got = append(got, l.EntryPath+" "+l.Name)
+	}
+	want := []string{"/a note", "/b note"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	_, err = ContextLogs(db, ctx, "")
+	if err == nil {
+		t.Fatal("empty context id: want an error")
+	}
+	// bob has no access to the entries.
+	bob := forge.ContextWithUserName(context.Background(), "bob@x.com")
+	logs, err = ContextLogs(db, bob, "bulk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(logs) != 0 {
+		t.Fatalf("bob: got %d logs, want none", len(logs))
+	}
+}

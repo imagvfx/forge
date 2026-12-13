@@ -139,6 +139,40 @@ func findLogs(tx *sql.Tx, ctx context.Context, find forge.LogFinder) ([]*forge.L
 	return logs, nil
 }
 
+// ContextLogs returns the logs of a context, of the entries the user can read.
+func ContextLogs(db *sql.DB, ctx context.Context, ctxID string) ([]*forge.Log, error) {
+	if ctxID == "" {
+		// Old logs have no context, so it would return all of them.
+		return nil, fmt.Errorf("context id not specified")
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	logs, err := findLogs(tx, ctx, forge.LogFinder{ContextID: &ctxID})
+	if err != nil {
+		return nil, err
+	}
+	access := newAccessCache(ctx)
+	readable := make([]*forge.Log, 0, len(logs))
+	for _, l := range logs {
+		mode, err := access.mode(tx, ctx, l.EntryPath)
+		if err != nil {
+			return nil, err
+		}
+		if mode == nil {
+			continue
+		}
+		readable = append(readable, l)
+	}
+	err = tx.Commit()
+	if err != nil {
+		return nil, err
+	}
+	return readable, nil
+}
+
 func GetLogs(db *sql.DB, ctx context.Context, path, ctg, name string) ([]*forge.Log, error) {
 	if path == "" {
 		return nil, fmt.Errorf("log path not specified")

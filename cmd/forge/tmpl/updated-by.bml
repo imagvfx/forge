@@ -1,0 +1,62 @@
+<!doctype html>
+<html> [
+	<head> [
+		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
+		<style> [```
+.changeHeader {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+.changeMeta {
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
+}
+
+.changeSummary {
+	margin-bottom: 1rem;
+}
+
+.change {
+	padding: 0.15rem 0;
+	display: flex;
+	align-items: baseline;
+	white-space: pre;
+	color: #888;
+}
+
+.change a {
+	color: black;
+}
+
+.change span {
+	font-size: 0.78em;
+}
+		```]
+	]
+	<body> [
+		{{template "nav.bml" $}}
+		<div class="main"> [
+			<div class="one"> [
+				<div class="changeHeader"> [
+					<h4> [Updated by {{$.ContextID}}]
+					{{if $.First}}
+					<div class="changeMeta"> [{{$.First.User}} · {{$.First.When.Format "2006/01/02 15:04:05"}}]
+					{{end}}
+				]
+				{{if $.Summary}}
+				<div class="changeSummary"> [{{$.Summary}}]
+				{{end}}
+				{{range $c := $.Changes}}
+				<div class="change"> [
+					<a href="{{$c.Path}}"> [{{$c.Path}}]
+					<span> [.{{if eq (len $c.Items) 1}}{{index $c.Items 0}}{{else}}{{"{"}}{{range $i, $n := $c.Items}}{{if $i}}, {{end}}{{$n}}{{end}}{{"}"}}{{end}}]
+				]
+				{{else}}
+				<div> [No changes to show.]
+				{{end}}
+			]
+		]
+	]
+]

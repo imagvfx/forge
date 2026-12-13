@@ -48,6 +48,10 @@ pre {
 	color: #AAA;
 }
 
+.historyContext:hover {
+	color: var(--color-text);
+}
+
 .revertLink {
 	margin-right: 0.5rem;
 	font-size: 0.6rem;
@@ -84,12 +88,14 @@ pre {
 							<pre> [{{$log.Value}}]
 						]
 						<div class="historyMeta"> [
+							{{if $log.ContextID}}
+							<a class="historyContext" href="/updated-by?ctx_id={{$log.ContextID}}" title="show what this update changed"> [{{$log.ContextID}}]
+							{{end}}
 							<div style="flex:1"> []
 							{{if and $canRevert (eq $log.Action "update") (ne $log.Type "chat") $log.ContextID}}
 							<span class="revertLink" data-ctx="{{$log.ContextID}}" title="set this item back to before this change" onclick="revertLog(this, false)"> [revert]
 							<span class="revertLink" data-ctx="{{$log.ContextID}}" title="set every item changed with this back" onclick="revertLog(this, true)"> [revert all]
 							{{end}}
-							<div class="historyContext"> [{{$log.ContextID}}]
 						]
 					]
 					<div style="height:2rem"> []
@@ -126,10 +132,18 @@ window.revertLog = (el, all) => {
 			printErrorStatus(err);
 			return;
 		}
+		// Non-breaking spaces keep "this entry" and "from N entries" on one line.
 		const n = res.Paths.length;
+		let message = `Revert ${res.Names.join(", ")} of\u00a0this\u00a0entry?`;
+		let link;
+		if (all) {
+			message = `Revert ${res.Names.join(", ")} from\u00a0${n}\u00a0${n === 1 ? "entry" : "entries"}?`;
+			link = { text: "show entries", url: `/updated-by?ctx_id=${encodeURIComponent(el.dataset.ctx)}` };
+		}
 		const ok = await confirmDialog({
 			title: all ? "Revert All" : "Revert",
-			message: `Revert ${res.Names.join(", ")} from ${n} ${n === 1 ? "entry" : "entries"}?`,
+			message: message,
+			link: link,
 			action: "Revert",
 		});
 		if (!ok) {

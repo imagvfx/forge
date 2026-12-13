@@ -13,9 +13,10 @@ function printErrorStatus(e) {
 }
 
 // confirmDialog shows a modal to confirm an action, and resolves to whether it is confirmed.
+// It shows a link under the message, when given as {text, url}.
 // Cancel has focus first, and the arrow keys move it between the buttons.
 // A click on the backdrop cancels.
-window.confirmDialog = ({ title, message, action }) => {
+window.confirmDialog = ({ title, message, link, action }) => {
 	return new Promise((resolve) => {
 		const dlg = document.createElement("dialog");
 		dlg.className = "confirmDialog";
@@ -26,6 +27,13 @@ window.confirmDialog = ({ title, message, action }) => {
 		messageEl.className = "confirmMessage";
 		messageEl.textContent = message;
 		dlg.append(titleEl, messageEl);
+		if (link) {
+			const linkEl = document.createElement("a");
+			linkEl.className = "confirmLink";
+			linkEl.textContent = link.text;
+			linkEl.href = link.url;
+			dlg.append(linkEl);
+		}
 		const buttons = document.createElement("div");
 		buttons.className = "confirmButtons";
 		const cancel = document.createElement("button");
