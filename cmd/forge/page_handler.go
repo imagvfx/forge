@@ -1640,7 +1640,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 				if err != nil {
 					return err
 				}
-				thumbData, err := excelThumbnail(thumb.Data)
+				thumbData, err := excelThumbnail(thumb)
 				if err != nil {
 					return err
 				}
@@ -1869,7 +1869,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 				if err != nil {
 					return err
 				}
-				thumbData, err := excelThumbnail(thumb.Data)
+				thumbData, err := excelThumbnail(thumb)
 				if err != nil {
 					return err
 				}

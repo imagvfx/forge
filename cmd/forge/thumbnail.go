@@ -7,6 +7,7 @@ import (
 	"image/jpeg"
 
 	"github.com/deepteams/webp"
+	"github.com/imagvfx/forge"
 	"golang.org/x/image/draw"
 )
 
@@ -31,9 +32,13 @@ func makeThumbnails(img image.Image) (data, tiny []byte, err error) {
 	return buf.Bytes(), tiny, nil
 }
 
-// excelThumbnail converts a stored thumbnail to a tiny jpeg for Excel.
-func excelThumbnail(data []byte) ([]byte, error) {
-	img, _, err := image.Decode(bytes.NewReader(data))
+// excelThumbnail returns the tiny jpeg of a thumbnail for Excel.
+// Old thumbnails do not have one, so it is made from the data on the spot.
+func excelThumbnail(thumb *forge.Thumbnail) ([]byte, error) {
+	if thumb.Tiny != nil {
+		return thumb.Tiny, nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(thumb.Data))
 	if err != nil {
 		return nil, err
 	}

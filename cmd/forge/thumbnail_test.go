@@ -7,6 +7,8 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"testing"
+
+	"github.com/imagvfx/forge"
 )
 
 func TestMakeThumbnails(t *testing.T) {
@@ -42,7 +44,7 @@ func TestExcelThumbnail(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, in := range [][]byte{webpData, pngBuf.Bytes()} {
-		data, err := excelThumbnail(in)
+		data, err := excelThumbnail(&forge.Thumbnail{Data: in})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -54,7 +56,11 @@ func TestExcelThumbnail(t *testing.T) {
 			t.Fatalf("got %v %vx%v, want jpeg 192x108", format, cfg.Width, cfg.Height)
 		}
 	}
-	_, err = excelThumbnail([]byte("not an image"))
+	data, err := excelThumbnail(&forge.Thumbnail{Data: []byte("not an image"), Tiny: []byte("tiny")})
+	if err != nil || string(data) != "tiny" {
+		t.Fatalf("with tiny: got %q, %v", data, err)
+	}
+	_, err = excelThumbnail(&forge.Thumbnail{Data: []byte("not an image")})
 	if err == nil {
 		t.Fatal("want error")
 	}
