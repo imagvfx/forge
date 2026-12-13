@@ -1598,6 +1598,10 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		}
 		// fit width for thumbnails, 16 here isn't sized in pixel.
 		sheet.SetColWidth(1, 1, 16)
+		err = sheet.SetPanes(&excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
+		if err != nil {
+			return err
+		}
 
 		cell, err := excelize.CoordinatesToCellName(1, 1)
 		if err != nil {
@@ -1832,6 +1836,10 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 			return err
 		}
 		sheet.SetColWidth(1, 1, 16) // thumbnail column width, 16 isn't sized in pixel.
+		err = sheet.SetPanes(&excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
+		if err != nil {
+			return err
+		}
 		firstEnt := ents[0]
 		props := make([]string, 0, len(firstEnt.Property))
 		for prop := range firstEnt.Property {
