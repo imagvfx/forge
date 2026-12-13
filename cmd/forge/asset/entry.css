@@ -350,6 +350,11 @@
 	object-fit: contain;
 }
 
+.thumbnail:is(.exists, .inherited) {
+	/* Show the page background around thumbnails that are not 16:9. */
+	background-color: transparent;
+}
+
 .thumbnail:is(.exists, .inherited) .thumbnailImg {
 	visibility: visible;
 }
