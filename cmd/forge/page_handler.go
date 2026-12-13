@@ -1585,6 +1585,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		}
 	}
 	xl := excelize.NewFile()
+	madeTiny := make([]*forge.Thumbnail, 0)
 	sheet_idx := 0
 	for typ, typeEnts := range ents {
 		if sheet_idx == 0 {
@@ -1640,9 +1641,14 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 				if err != nil {
 					return err
 				}
+				made := thumb.Tiny == nil
 				thumbData, err := excelThumbnail(thumb)
 				if err != nil {
 					return err
+				}
+				if made {
+					thumb.Tiny = thumbData
+					madeTiny = append(madeTiny, thumb)
 				}
 				err = xl.AddPictureFromBytes(typ, thumbCell, &excelize.Picture{
 					Extension: ".jpg",
@@ -1714,6 +1720,11 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		sheet.Flush()
 
 		sheet_idx++
+	}
+	// Store the tiny jpegs made on the spot, so the next export is faster.
+	err = sqlite.SetTinyThumbnails(h.db, ctx, madeTiny)
+	if err != nil {
+		log.Printf("set tiny thumbnails: %v", err)
 	}
 	w.Header().Set("Content-Type", "application/vnd.ms-excel")
 	w.Header().Set("Content-Disposition", "attachment;") // filename should be set in the client script.
@@ -1824,6 +1835,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		entryAccessList[ent.Path] = strings.Join(accessList, "\n")
 	}
 	xl := excelize.NewFile()
+	madeTiny := make([]*forge.Thumbnail, 0)
 	sheet_idx := 0
 	for typ, ents := range entsPerType {
 		if sheet_idx == 0 {
@@ -1869,9 +1881,14 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 				if err != nil {
 					return err
 				}
+				made := thumb.Tiny == nil
 				thumbData, err := excelThumbnail(thumb)
 				if err != nil {
 					return err
+				}
+				if made {
+					thumb.Tiny = thumbData
+					madeTiny = append(madeTiny, thumb)
 				}
 				err = xl.AddPictureFromBytes(typ, thumbCell, &excelize.Picture{
 					Extension: ".jpg",
@@ -1904,6 +1921,11 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		}
 		sheet.Flush()
 		sheet_idx++
+	}
+	// Store the tiny jpegs made on the spot, so the next export is faster.
+	err = sqlite.SetTinyThumbnails(h.db, ctx, madeTiny)
+	if err != nil {
+		log.Printf("set tiny thumbnails: %v", err)
 	}
 	w.Header().Set("Content-Type", "application/vnd.ms-excel")
 	w.Header().Set("Content-Disposition", "attachment;") // filename should be set in the client script.

@@ -836,6 +836,19 @@ func TestEntries(t *testing.T) {
 	if thumb.Tiny != nil {
 		t.Fatalf("tiny after updating data only: got %q, want nil", thumb.Tiny)
 	}
+	old := &forge.Thumbnail{ID: thumb.ID, Data: []byte("old"), Tiny: []byte("old tiny")}
+	thumb.Tiny = []byte("set")
+	err = sqlite.SetTinyThumbnails(db, adminContext(), []*forge.Thumbnail{old, thumb})
+	if err != nil {
+		t.Fatalf("set tiny thumbnails: %v", err)
+	}
+	thumb, err = sqlite.GetThumbnail(db, adminContext(), "/test/shot/cg/0010")
+	if err != nil {
+		t.Fatalf("get thumbnail: %v", err)
+	}
+	if string(thumb.Tiny) != "set" {
+		t.Fatalf("tiny after set: got %q", thumb.Tiny)
+	}
 	has, err := sqlite.HasThumbnails(db, adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/0020"})
 	if err != nil {
 		t.Fatalf("has thumbnails: %v", err)

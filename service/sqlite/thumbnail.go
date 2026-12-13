@@ -321,3 +321,30 @@ func deleteThumbnail(tx *sql.Tx, ctx context.Context, path string) error {
 	}
 	return nil
 }
+
+// SetTinyThumbnails stores tiny jpegs made from thumbnails read before.
+// A tiny is derived from its thumbnail, so this skips the access check and
+// the log, and is meant for thumbnails the user could already read.
+// A thumbnail that has a tiny or new data since it was read is skipped.
+func SetTinyThumbnails(db *sql.DB, ctx context.Context, thumbs []*forge.Thumbnail) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, thumb := range thumbs {
+		_, err := tx.ExecContext(ctx, `
+			UPDATE thumbnails
+			SET tiny=?
+			WHERE id=? AND tiny IS NULL AND data=?
+		`,
+			thumb.Tiny,
+			thumb.ID,
+			thumb.Data,
+		)
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
