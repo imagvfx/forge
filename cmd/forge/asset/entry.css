@@ -338,8 +338,9 @@
 }
 
 .entry .thumbnail {
-	width: 128px;
-	height: 72px;
+	width: var(--thumbnail-width);
+	height: auto;
+	aspect-ratio: 16 / 9;
 }
 
 .thumbnail .thumbnailImg {
@@ -716,6 +717,7 @@
 }
 
 .entryArea {
+	--thumbnail-width: 128px;
 	flex: 1;
 	background-color: var(--color-bg-subtle);
 	padding: 1.5rem 1.2rem;
@@ -763,7 +765,8 @@
 
 .entryList {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+	/* Fit the thumbnail with its border and the entry padding. */
+	grid-template-columns: repeat(auto-fill, minmax(calc(var(--thumbnail-width) + 2px + 1.2rem), 1fr));
 	margin: 1rem 0 1.5rem 0;
 	border: 1px solid var(--color-border);
 	border-radius: 4px;
