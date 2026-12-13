@@ -206,3 +206,27 @@ func TestContextLogs(t *testing.T) {
 		t.Fatalf("bob: got %d logs, want none", len(logs))
 	}
 }
+
+func TestRevertDenied(t *testing.T) {
+	db, ctx := revertTestDB(t)
+	setProps(t, db, ctx, "bulk", []string{"/a", "/b"}, map[string]string{"note": "new"})
+	bob := forge.ContextWithUserName(context.Background(), "bob@x.com")
+	// bob cannot see /a and /b.
+	_, err := Revert(db, bob, forge.Reverter{ContextID: "bulk"}, true)
+	want := "cannot revert: this update changed entries you cannot see"
+	if err == nil || err.Error() != want {
+		t.Fatalf("hidden: got %v, want %q", err, want)
+	}
+	// bob can only read /a and /b.
+	for _, p := range []string{"/a", "/b"} {
+		err = AddAccess(db, ctx, &forge.Access{EntryPath: p, Name: "bob@x.com", Value: "r"})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err = Revert(db, bob, forge.Reverter{ContextID: "bulk"}, true)
+	want = "cannot revert: no permission to change note of /a"
+	if err == nil || err.Error() != want {
+		t.Fatalf("read only: got %v, want %q", err, want)
+	}
+}

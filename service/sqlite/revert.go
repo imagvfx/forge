@@ -81,7 +81,11 @@ func revert(tx *sql.Tx, ctx context.Context, rev forge.Reverter) (*forge.RevertR
 		var notFound *forge.NotFoundError
 		if errors.As(err, &notFound) {
 			// Do not tell the path of an entry the user cannot see.
-			return nil, err
+			return nil, forge.NotFound("cannot revert: this update changed entries you cannot see")
+		}
+		var unauthorized *forge.UnauthorizedError
+		if errors.As(err, &unauthorized) {
+			return nil, forge.Unauthorized("cannot revert: no permission to change %v of %v", l.Name, l.EntryPath)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%v %v: %w", l.EntryPath, l.Name, err)
