@@ -86,3 +86,27 @@ AVIF was not tested. It is usually 20 to 30 percent smaller than WebP, which
 is only a few KB per thumbnail. There is no mature pure Go encoder, encoding
 and decoding are heavier, and support in the canal web view differs by
 platform.
+
+## Excel Export
+
+Excel cannot show WebP, so the Excel download and backup convert each
+thumbnail to a 192x108 JPEG at quality 90. The picture scale in the sheet is
+set for this size.
+
+Measured on a download of 800 shots, converting one by one:
+
+- One thumbnail: decode 2.6ms, `ApproxBiLinear` resize 0.5ms, PNG encode
+  1.7ms.
+- PNG: 4.7 seconds, 33KB per picture. `BestSpeed` saved only 0.4 seconds.
+- JPEG: 3.7 seconds, 7.6KB per picture, and the file shrank from 1.48MB to
+  0.47MB.
+
+JPEG has no alpha, so the transparent margins from `resizeImage` turn black.
+They only appear when the source is not 16:9.
+
+Converting in goroutines was tried and dropped to keep the code simple.
+
+The column is named `*thumbnail`, not `thumbnail`. Bulk update reads only a
+column named `thumbnail`, so uploading an exported file does not replace the
+stored thumbnails with these small JPEGs. Files exported before this change
+still have a `thumbnail` column and would do so.

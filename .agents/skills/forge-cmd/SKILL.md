@@ -23,7 +23,10 @@ stay in `service/sqlite`.
 - `cmd/forge/handler_func.go`: template helper functions for BML templates.
 - `cmd/forge/login_handler.go`: Google OIDC login, callback, and logout.
 - `cmd/forge/session.go`: `securecookie` helpers and `AppSessionManager`.
-- `cmd/forge/thumbnail.go`: resizes uploaded images and encodes them as png.
+- `cmd/forge/thumbnail.go`: resizes uploaded images to 512x288 webp, and
+  converts them to 192x108 jpeg for Excel.
+- `cmd/forge/sub_entry.go`: `readSubEntries` reads exposed sub-entries of many
+  parents in batches, for the entry page and the Excel download.
 - `cmd/forge/tmpl/`: BML templates and templated CSS (`entry.bml.css`).
 - `cmd/forge/asset/`: client-side JS, static CSS, icons, and images served
   under `/asset/`.
@@ -87,9 +90,12 @@ context.
 - Exposed sub-entries come from the `expose_sub_entries` global of the entry
   type. An empty value shows direct children (read in batches with
   `ParentPaths`); a list of types finds descendants of those types with
-  `AncestorPath`.
+  `AncestorPaths`. `readSubEntries` does both.
 - `.subEntry` items use only `status`, `assignee`, `reviewer`, and `due`, plus
   the type's `EntryPageSortProperty`, so `handleEntry` loads only those.
   `statusSummary` counts the evaluated `status`.
 - An entry without a thumbnail inherits the closest ancestor's thumbnail.
   `handleEntry` checks each path once per request.
+- Excel download and backup put thumbnails in a `*thumbnail` column. Bulk
+  update reads only a column named `thumbnail`, so uploading an exported file
+  keeps the stored thumbnails.
