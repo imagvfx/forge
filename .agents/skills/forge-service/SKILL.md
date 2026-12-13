@@ -38,7 +38,8 @@ name.
   `default_properties`.
 - `environs` (`environ.go`): per-entry typed key-value pairs that inherit down
   the entry tree.
-- `thumbnails` (`thumbnail.go`): WebP bytes per entry (older ones are PNG).
+- `thumbnails` (`thumbnail.go`): WebP bytes per entry (older ones are PNG),
+  and an optional tiny JPEG. Updating `data` without `tiny` clears it.
 - `logs` (`log.go`): audit logs with `ctx_id`, `entry_id`, `user`, `action`,
   `ctg`, `name`, `typ`, `val`, and `time`.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,

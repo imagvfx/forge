@@ -89,9 +89,11 @@ platform.
 
 ## Excel Export
 
-Excel cannot show WebP, so the Excel download and backup convert each
-thumbnail to a 192x108 JPEG at quality 90. The picture scale in the sheet is
-set for this size.
+Excel cannot show WebP, so the Excel download and backup use a 192x108 JPEG
+at quality 90, called tiny. The picture scale in the sheet is set for this
+size. Uploads store the tiny JPEG next to the WebP. Old thumbnails do not have
+one, so an export converts them on the spot and stores the result. It is
+derived data, so this write skips the access check and the log.
 
 Measured on a download of 800 shots, converting one by one:
 
@@ -100,9 +102,11 @@ Measured on a download of 800 shots, converting one by one:
 - PNG: 4.7 seconds, 33KB per picture. `BestSpeed` saved only 0.4 seconds.
 - JPEG: 3.7 seconds, 7.6KB per picture, and the file shrank from 1.48MB to
   0.47MB.
+- Stored tiny JPEG: 0.43 seconds as an admin, 0.6 seconds as a normal user.
 
-JPEG has no alpha, so the transparent margins from `resizeImage` turn black.
-They only appear when the source is not 16:9.
+JPEG has no alpha, so the transparent margins from `resizeImage` are filled
+with white, which stands out less than black. They only appear when the
+source is not 16:9.
 
 Converting in goroutines was tried and dropped to keep the code simple.
 
