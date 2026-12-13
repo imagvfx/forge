@@ -338,8 +338,8 @@
 }
 
 .entry .thumbnail {
-	width: 256px;
-	height: 144px;
+	width: 128px;
+	height: 72px;
 }
 
 .thumbnail .thumbnailImg {
@@ -763,7 +763,7 @@
 
 .entryList {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
 	margin: 1rem 0 1.5rem 0;
 	border: 1px solid var(--color-border);
 	border-radius: 4px;
