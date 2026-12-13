@@ -300,6 +300,35 @@ window.onload = () => {
 				});
 				return;
 			}
+			opt = event.target.closest(".entryListOption.thumbnailSizeOption");
+			if (opt) {
+				const area = document.querySelector(".entryArea");
+				if (opt.dataset.value) {
+					area.classList.remove("largeThumbnail");
+					opt.dataset.value = "";
+				} else {
+					area.classList.add("largeThumbnail");
+					opt.dataset.value = "1";
+				}
+				const data = new FormData();
+				data.append("section", "entry_page");
+				postForge("/api/ensure-user-data-section", data, (_, err) => {
+					if (err) {
+						printErrorStatus(err);
+						return;
+					}
+					const d = new FormData();
+					d.append("section", "entry_page");
+					d.append("key", "large_thumbnail");
+					d.append("value", opt.dataset.value);
+					postForge("/api/set-user-data", d, (_, err) => {
+						if (err) {
+							printErrorStatus(err);
+						}
+					});
+				});
+				return;
+			}
 			opt = event.target.closest(".entryListOption.deleteEntryOption");
 			if (opt) {
 				const selEnts = selectedEntries();

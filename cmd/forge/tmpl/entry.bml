@@ -258,7 +258,7 @@
 					]
 				]
 				{{end}}
-				<div class="entryArea {{if $.UserSetting.EntryPageExpandProperty}}expandProperty{{end}}" data-view="{{$.UserSetting.SearchView}}" data-group-by=""> [
+				<div class="entryArea {{if $.UserSetting.EntryPageExpandProperty}}expandProperty{{end}} {{if index $.PageSetting.Data "large_thumbnail"}}largeThumbnail{{end}}" data-view="{{$.UserSetting.SearchView}}" data-group-by=""> [
 					<div class="entryListOptions"> [
 						<div class="entryListOption editModeOption" title="turn on/off edit-mode" data-value=""> []
 						<div class="entryListSeparator"> []
@@ -267,6 +267,7 @@
 							<img class="thumbnailViewOption" src="/asset/icon/thumbnail-view.svg"> []
 						]
 						<div class="entryListOption expandPropertyOption" title="expand/shrink property" data-expand="{{$.UserSetting.EntryPageExpandProperty}}"> []
+						<div class="entryListOption thumbnailSizeOption" title="small/large thumbnail" data-value="{{index $.PageSetting.Data "large_thumbnail"}}"> []
 						<div class="flexSpacer"> []
 						<select class="entryListOption groupByOption" {{with or (not $.ResultsFromSearch) $.GroupByOverride}}data-disabled="1" disabled{{end}}> [
 							<option value="" {{if eq $.UserSetting.EntryGroupBy ""}}selected{{end}}> [(group by)]

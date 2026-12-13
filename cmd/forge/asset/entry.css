@@ -724,6 +724,10 @@
 	padding-bottom: 16rem;
 }
 
+.entryArea.largeThumbnail {
+	--thumbnail-width: 256px;
+}
+
 .entryListContainer.hidden {
 	display: none;
 }
@@ -857,6 +861,15 @@
 
 .entryListOption.expandPropertyOption[data-expand="true"] {
 	background-image: url("/asset/icon/expand-property.svg");
+}
+
+.entryListOption.thumbnailSizeOption {
+	background-image: url("/asset/icon/compact-view.svg");
+	background-size: 1.4rem;
+}
+
+.entryListOption.thumbnailSizeOption:not([data-value=""]) {
+	background-image: url("/asset/icon/detail-view.svg");
 }
 
 .entryArea:not(.editMode) .entryListOption.deleteEntryOption {
