@@ -41,7 +41,9 @@ name.
 - `thumbnails` (`thumbnail.go`): WebP bytes per entry (older ones are PNG),
   and an optional tiny JPEG. Updating `data` without `tiny` clears it.
 - `logs` (`log.go`): audit logs with `ctx_id`, `entry_id`, `user`, `action`,
-  `ctg`, `name`, `typ`, `val`, and `time`.
+  `ctg`, `name`, `typ`, `val`, and `time`. `index_logs_ctx_id` serves
+  `ContextLogs`, which lists a context's logs the user can read. `revert.go`
+  holds `Revert`, which can run as a dry run to report what it would change.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,
   `member.go`): shared table for users (`is_group=false`) and groups
   (`is_group=true`), plus memberships.
@@ -98,8 +100,9 @@ according to the caller's `show_archived` setting.
 - Bind whole GLOB patterns (`path GLOB ?` with `path + "/*"`) so SQLite uses
   `index_entries_path`. A pattern built in SQL (`? || '/*'`) scans the table.
   `ChildPath` matches the other way around and cannot use the index.
-- The code does not create an `entries(parent_id)` index, though production
-  databases have one.
+- `Init` drops `index_entries_archived`, because SQLite picked it over the path
+  index for search. Search filters with `+entries.archived=0` so the column
+  cannot pick an index.
 - The bundled SQLite allows 32766 variables per query. Batched `IN` lists use
   chunks of 500.
 - Check slow queries with `EXPLAIN QUERY PLAN`. pprof cannot tell which query

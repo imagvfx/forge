@@ -30,8 +30,10 @@ stay in `service/sqlite`.
 - `cmd/forge/sub_entry.go`: `readSubEntries` reads exposed sub-entries of many
   parents in batches, for the entry page and the Excel download.
 - `cmd/forge/tmpl/`: BML templates and templated CSS (`entry.bml.css`).
+  `updated-by.bml` lists the changes of one `ctx_id` (`/updated-by`), linked
+  from the item history, which also posts reverts to `/api/revert`.
 - `cmd/forge/asset/`: client-side JS, static CSS, icons, and images served
-  under `/asset/`.
+  under `/asset/`. `common.js` has `confirmDialog`, the shared confirm popup.
 - `cmd/forge/config/`: `forge.toml` and `entry.toml`.
 - `etc/forge.service`: systemd service unit template.
 
