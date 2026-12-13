@@ -1659,7 +1659,9 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 			return err
 		}
 		labels := make([]any, numProps[typ]+3)
-		labels[0] = "thumbnail"
+		// Bulk update reads only a column named "thumbnail", so the star keeps it
+		// from replacing the stored thumbnails with these small jpegs.
+		labels[0] = "*thumbnail"
 		labels[1] = "parent"
 		labels[2] = "name"
 		for i, prop := range propsExport[typ] {
@@ -1891,8 +1893,10 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 			props = append(props, prop)
 		}
 		sort.Strings(props)
+		// Bulk update reads only a column named "thumbnail", so the star keeps it
+		// from replacing the stored thumbnails with these small jpegs.
 		labels := []any{
-			"thumbnail",
+			"*thumbnail",
 			"path",
 			"env",
 			"access",
