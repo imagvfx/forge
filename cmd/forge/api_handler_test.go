@@ -213,3 +213,26 @@ func TestWriteResponseGzip(t *testing.T) {
 		}
 	}
 }
+
+func TestSameOrigin(t *testing.T) {
+	cases := []struct {
+		origin string
+		want   bool
+	}{
+		{origin: "", want: true},
+		{origin: "https://forge.example.com", want: true},
+		{origin: "https://evil.example.com", want: false},
+		{origin: "http://forge.example.com:8000", want: false},
+		{origin: "null", want: false},
+	}
+	for _, c := range cases {
+		r := httptest.NewRequest("POST", "https://forge.example.com/api/get-entry", nil)
+		if c.origin != "" {
+			r.Header.Set("Origin", c.origin)
+		}
+		got := sameOrigin(r)
+		if got != c.want {
+			t.Errorf("%q: got %v, want %v", c.origin, got, c.want)
+		}
+	}
+}

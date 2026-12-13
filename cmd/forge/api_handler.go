@@ -13,6 +13,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -49,6 +50,9 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 				}
 			} else {
 				// browser
+				if !sameOrigin(r) {
+					return nil, fmt.Errorf("cross-origin request: %v", r.Header.Get("Origin"))
+				}
 				s, err := getSession(r)
 				if err != nil {
 					clearSession(w)
@@ -63,6 +67,20 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 		}()
 		h.WriteResponse(w, r, msg, err)
 	}
+}
+
+// sameOrigin reports whether the request has no Origin header or comes from the same host.
+// Browsers set Origin on POST requests, while apps usually do not.
+func sameOrigin(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	return u.Host == r.Host
 }
 
 // WriteResponse writes the message and error as JSON.
