@@ -730,36 +730,19 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			subProps = append(subProps, prop)
 		}
 	}
-	// Read direct children of the sub entries together, in chunks.
-	parents := make([]string, 0)
+	// Read sub entries of the exposing entries together.
+	parentTypes := make(map[string][]string)
 	for _, sub := range subEnts {
 		typs, ok := subEntryTypes[sub.Type]
 		if !ok {
 			continue
 		}
 		if len(typs) == 0 {
-			parents = append(parents, sub.Path)
+			parentTypes[sub.Path] = nil
+			continue
 		}
-	}
-	children := make(map[string][]*forge.Entry)
-	for len(parents) != 0 {
-		n := min(len(parents), 500)
-		subs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{ParentPaths: parents[:n], Properties: subProps})
-		if err != nil {
-			return err
-		}
-		for _, s := range subs {
-			parent := filepath.Dir(s.Path)
-			children[parent] = append(children[parent], s)
-		}
-		parents = parents[n:]
-	}
-	// Read descendants of the exposed types together for the sub entries
-	// that expose the same types, in chunks.
-	typedSubs := make(map[string][]string)
-	for _, sub := range subEnts {
 		valids := []string{}
-		for _, typ := range subEntryTypes[sub.Type] {
+		for _, typ := range typs {
 			if !validType[typ] {
 				continue
 			}
@@ -768,47 +751,19 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		if len(valids) == 0 {
 			continue
 		}
-		key := strings.Join(valids, " ")
-		typedSubs[key] = append(typedSubs[key], sub.Path)
+		parentTypes[sub.Path] = valids
 	}
-	descendants := make(map[string][]*forge.Entry)
-	for key, paths := range typedSubs {
-		for len(paths) != 0 {
-			n := min(len(paths), 500)
-			found, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{AncestorPaths: paths[:n], Types: strings.Fields(key), Properties: subProps})
-			if err != nil {
-				return err
-			}
-			// Give each entry to every ancestor of this chunk, as sub entries can nest.
-			inChunk := make(map[string]bool)
-			for _, p := range paths[:n] {
-				inChunk[p] = true
-			}
-			for _, e := range found {
-				for p := filepath.Dir(e.Path); p != "/"; p = filepath.Dir(p) {
-					if inChunk[p] {
-						descendants[p] = append(descendants[p], e)
-					}
-				}
-			}
-			paths = paths[n:]
-		}
+	subsByPath, err := readSubEntries(h.db, ctx, parentTypes, subProps)
+	if err != nil {
+		return err
 	}
 	subEntriesByParent := make(map[*forge.Entry][]*forge.Entry)
 	for _, sub := range subEnts {
-		typs, ok := subEntryTypes[sub.Type]
+		_, ok := subEntryTypes[sub.Type]
 		if !ok {
 			continue
 		}
-		subEntList := make([]*forge.Entry, 0)
-		if len(typs) == 0 {
-			// get direct children
-			subEntList = append(subEntList, children[sub.Path]...)
-		} else {
-			// use descendants of the exposed types read above
-			subEntList = append(subEntList, descendants[sub.Path]...)
-		}
-		subEntriesByParent[sub] = subEntList
+		subEntriesByParent[sub] = subsByPath[sub.Path]
 	}
 	for sub, subEntList := range subEntriesByParent {
 		sortEntries(subEntList)
