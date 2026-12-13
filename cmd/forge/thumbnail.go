@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/jpeg"
 
 	"github.com/deepteams/webp"
 	"golang.org/x/image/draw"
@@ -14,7 +15,7 @@ func thumbnailWebP(img image.Image) ([]byte, error) {
 	if img == nil {
 		return nil, fmt.Errorf("thumbnail image not specified")
 	}
-	thumb := resizeImage(img, 512, 288)
+	thumb := resizeImage(img, 512, 288, draw.CatmullRom)
 	opts := webp.DefaultOptions()
 	opts.Quality = 90
 	buf := new(bytes.Buffer)
@@ -25,9 +26,26 @@ func thumbnailWebP(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// excelThumbnail converts a stored thumbnail to a 192x108 jpeg.
+// Excel cannot show webp, and its picture scale is set for this size.
+// Jpeg encodes faster than png, and transparent padding turns black.
+// ApproxBiLinear is much faster than CatmullRom and looks the same at this size.
+func excelThumbnail(data []byte) ([]byte, error) {
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	buf := new(bytes.Buffer)
+	err = jpeg.Encode(buf, resizeImage(img, 192, 108, draw.ApproxBiLinear), &jpeg.Options{Quality: 90})
+	if err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
 // resizeImage fits an image into the given size, keeping its aspect ratio.
 // The margins are left transparent.
-func resizeImage(img image.Image, width, height int) image.Image {
+func resizeImage(img image.Image, width, height int, scaler draw.Scaler) image.Image {
 	thumb := image.NewRGBA(image.Rect(0, 0, width, height))
 	thumbBounds := thumb.Bounds()
 	imgWidth := float64(img.Bounds().Dx())
@@ -45,6 +63,6 @@ func resizeImage(img image.Image, width, height int) image.Image {
 		thumbBounds.Min.X += marginX
 		thumbBounds.Max.X -= marginX
 	}
-	draw.CatmullRom.Scale(thumb, thumbBounds, img, img.Bounds(), draw.Over, nil)
+	scaler.Scale(thumb, thumbBounds, img, img.Bounds(), draw.Over, nil)
 	return thumb
 }

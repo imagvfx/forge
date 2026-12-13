@@ -1689,9 +1689,13 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 				if err != nil {
 					return err
 				}
+				thumbData, err := excelThumbnail(thumb.Data)
+				if err != nil {
+					return err
+				}
 				err = xl.AddPictureFromBytes(typ, thumbCell, &excelize.Picture{
-					Extension: ".png", // thumbnails in forge always saved as png
-					File:      thumb.Data,
+					Extension: ".jpg",
+					File:      thumbData,
 					// It has a bug on scaling images, let's keep our eyes on the new release of excelize.
 					Format: &excelize.GraphicOptions{OffsetX: 1, OffsetY: 1, ScaleX: 0.33, ScaleY: 0.18},
 				})
@@ -1908,9 +1912,13 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 				if err != nil {
 					return err
 				}
+				thumbData, err := excelThumbnail(thumb.Data)
+				if err != nil {
+					return err
+				}
 				err = xl.AddPictureFromBytes(typ, thumbCell, &excelize.Picture{
-					Extension: ".png", // thumbnails in forge always saved as png
-					File:      thumb.Data,
+					Extension: ".jpg",
+					File:      thumbData,
 					// It has a bug on scaling images, let's keep our eyes on the new release of excelize.
 					Format: &excelize.GraphicOptions{OffsetX: 1, OffsetY: 1, ScaleX: 0.33, ScaleY: 0.18},
 				})
