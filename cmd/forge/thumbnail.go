@@ -8,6 +8,7 @@ import (
 
 	"github.com/deepteams/webp"
 	"github.com/imagvfx/forge"
+	"github.com/xuri/excelize/v2"
 	"golang.org/x/image/draw"
 )
 
@@ -43,6 +44,54 @@ func excelThumbnail(thumb *forge.Thumbnail) ([]byte, error) {
 		return nil, err
 	}
 	return tinyThumbnail(img)
+}
+
+// addExcelThumbnail puts a tiny jpeg in the center of the thumbnail cell of a row.
+// The cell is 16 characters wide and 54 points high, which excelize takes as
+// 118x72 pixels.
+// The side that fills the cell ends at the start of the next cell, so it
+// reaches the cell edge even when Excel draws the cell at another pixel size.
+func addExcelThumbnail(xl *excelize.File, sheet string, row int, data []byte) error {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	// The sheet is streamed, so excelize does not know the cell size when it
+	// places the picture, and uses the default size. Tell it the real size.
+	// These only feed that calculation; the streamed sheet is written as is.
+	err = xl.SetColWidth(sheet, "A", "A", 16)
+	if err != nil {
+		return err
+	}
+	err = xl.SetRowHeight(sheet, row, 54)
+	if err != nil {
+		return err
+	}
+	// excelize checks the top offset against the height of the row above.
+	err = xl.SetRowHeight(sheet, row-1, 54)
+	if err != nil {
+		return err
+	}
+	// Leave 1 pixel at the left and top for the cell border.
+	boxW, boxH := 117, 71
+	scale := min(float64(boxW)/float64(cfg.Width), float64(boxH)/float64(cfg.Height))
+	w := min(int(float64(cfg.Width)*scale+0.5), boxW)
+	h := min(int(float64(cfg.Height)*scale+0.5), boxH)
+	cell, err := excelize.CoordinatesToCellName(1, row)
+	if err != nil {
+		return err
+	}
+	return xl.AddPictureFromBytes(sheet, cell, &excelize.Picture{
+		Extension: ".jpg",
+		File:      data,
+		Format: &excelize.GraphicOptions{
+			OffsetX: 1 + (boxW-w)/2,
+			OffsetY: 1 + (boxH-h)/2,
+			// excelize truncates the scaled size, so aim at the middle of the pixel.
+			ScaleX: (float64(w) + 0.5) / float64(cfg.Width),
+			ScaleY: (float64(h) + 0.5) / float64(cfg.Height),
+		},
+	})
 }
 
 // tinyThumbnail resizes an image to fit in 192x108 and encodes it as jpeg.

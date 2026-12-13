@@ -1637,10 +1637,6 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 			// thumbnail at first column
 			thumb := thumbnail[ent.Path]
 			if thumb != nil {
-				thumbCell, err := excelize.CoordinatesToCellName(1, row)
-				if err != nil {
-					return err
-				}
 				made := thumb.Tiny == nil
 				thumbData, err := excelThumbnail(thumb)
 				if err != nil {
@@ -1650,12 +1646,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 					thumb.Tiny = thumbData
 					madeTiny = append(madeTiny, thumb)
 				}
-				err = xl.AddPictureFromBytes(typ, thumbCell, &excelize.Picture{
-					Extension: ".jpg",
-					File:      thumbData,
-					// It has a bug on scaling images, let's keep our eyes on the new release of excelize.
-					Format: &excelize.GraphicOptions{OffsetX: 1, OffsetY: 1, ScaleX: 0.33, ScaleY: 0.18},
-				})
+				err = addExcelThumbnail(xl, typ, row, thumbData)
 				if err != nil {
 					return err
 				}
@@ -1877,10 +1868,6 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 			// thumbnail
 			thumb := thumbnail[ent.Path]
 			if thumb != nil {
-				thumbCell, err := excelize.CoordinatesToCellName(1, row)
-				if err != nil {
-					return err
-				}
 				made := thumb.Tiny == nil
 				thumbData, err := excelThumbnail(thumb)
 				if err != nil {
@@ -1890,12 +1877,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 					thumb.Tiny = thumbData
 					madeTiny = append(madeTiny, thumb)
 				}
-				err = xl.AddPictureFromBytes(typ, thumbCell, &excelize.Picture{
-					Extension: ".jpg",
-					File:      thumbData,
-					// It has a bug on scaling images, let's keep our eyes on the new release of excelize.
-					Format: &excelize.GraphicOptions{OffsetX: 1, OffsetY: 1, ScaleX: 0.33, ScaleY: 0.18},
-				})
+				err = addExcelThumbnail(xl, typ, row, thumbData)
 				if err != nil {
 					return err
 				}
