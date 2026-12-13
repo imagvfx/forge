@@ -890,11 +890,11 @@ func (h *apiHandler) handleAddThumbnail(ctx context.Context, w http.ResponseWrit
 	if err != nil {
 		return nil, err
 	}
-	data, err := thumbnailWebP(img)
+	data, tiny, err := makeThumbnails(img)
 	if err != nil {
 		return nil, err
 	}
-	err = sqlite.AddThumbnail(h.db, ctx, &forge.Thumbnail{EntryPath: entPath, Data: data})
+	err = sqlite.AddThumbnail(h.db, ctx, &forge.Thumbnail{EntryPath: entPath, Data: data, Tiny: tiny})
 	return nil, err
 }
 
@@ -915,11 +915,11 @@ func (h *apiHandler) handleUpdateThumbnail(ctx context.Context, w http.ResponseW
 	if err != nil {
 		return nil, err
 	}
-	data, err := thumbnailWebP(img)
+	data, tiny, err := makeThumbnails(img)
 	if err != nil {
 		return nil, err
 	}
-	err = sqlite.UpdateThumbnail(h.db, ctx, forge.ThumbnailUpdater{EntryPath: entPath, Data: data})
+	err = sqlite.UpdateThumbnail(h.db, ctx, forge.ThumbnailUpdater{EntryPath: entPath, Data: data, Tiny: tiny})
 	return nil, err
 }
 
@@ -1506,14 +1506,14 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 						return nil
 					}
 				}
-				data, err := thumbnailWebP(img)
+				data, tiny, err := makeThumbnails(img)
 				if err != nil {
 					return err
 				}
 				if ent.HasThumbnail {
-					return sqlite.UpdateThumbnail(h.db, ctx, forge.ThumbnailUpdater{EntryPath: entPath, Data: data})
+					return sqlite.UpdateThumbnail(h.db, ctx, forge.ThumbnailUpdater{EntryPath: entPath, Data: data, Tiny: tiny})
 				}
-				return sqlite.AddThumbnail(h.db, ctx, &forge.Thumbnail{EntryPath: entPath, Data: data})
+				return sqlite.AddThumbnail(h.db, ctx, &forge.Thumbnail{EntryPath: entPath, Data: data, Tiny: tiny})
 			}()
 			if err != nil {
 				return nil, err

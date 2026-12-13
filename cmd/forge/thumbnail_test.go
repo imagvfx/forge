@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-func TestThumbnailWebP(t *testing.T) {
-	data, err := thumbnailWebP(image.NewRGBA(image.Rect(0, 0, 400, 100)))
+func TestMakeThumbnails(t *testing.T) {
+	data, tiny, err := makeThumbnails(image.NewRGBA(image.Rect(0, 0, 400, 100)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,11 +21,18 @@ func TestThumbnailWebP(t *testing.T) {
 	if format != "webp" || cfg.Width != 512 || cfg.Height != 288 {
 		t.Fatalf("got %v %vx%v, want webp 512x288", format, cfg.Width, cfg.Height)
 	}
+	cfg, format, err = image.DecodeConfig(bytes.NewReader(tiny))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if format != "jpeg" || cfg.Width != 192 || cfg.Height != 108 {
+		t.Fatalf("tiny: got %v %vx%v, want jpeg 192x108", format, cfg.Width, cfg.Height)
+	}
 }
 
 func TestExcelThumbnail(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 400, 100))
-	webpData, err := thumbnailWebP(img)
+	webpData, _, err := makeThumbnails(img)
 	if err != nil {
 		t.Fatal(err)
 	}

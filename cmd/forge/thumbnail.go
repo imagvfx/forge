@@ -10,20 +10,25 @@ import (
 	"golang.org/x/image/draw"
 )
 
-// thumbnailWebP resizes an image to the thumbnail size and encodes it as lossy webp.
-func thumbnailWebP(img image.Image) ([]byte, error) {
+// makeThumbnails resizes an image to 512x288 lossy webp, and to a tiny jpeg.
+// The tiny one is made from the resized image, like excelThumbnail does.
+func makeThumbnails(img image.Image) (data, tiny []byte, err error) {
 	if img == nil {
-		return nil, fmt.Errorf("thumbnail image not specified")
+		return nil, nil, fmt.Errorf("thumbnail image not specified")
 	}
 	thumb := resizeImage(img, 512, 288, draw.CatmullRom)
 	opts := webp.DefaultOptions()
 	opts.Quality = 90
 	buf := new(bytes.Buffer)
-	err := webp.Encode(buf, thumb, opts)
+	err = webp.Encode(buf, thumb, opts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return buf.Bytes(), nil
+	tiny, err = tinyThumbnail(thumb)
+	if err != nil {
+		return nil, nil, err
+	}
+	return buf.Bytes(), tiny, nil
 }
 
 // excelThumbnail converts a stored thumbnail to a tiny jpeg for Excel.
