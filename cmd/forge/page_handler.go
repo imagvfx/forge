@@ -1475,6 +1475,8 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 	thumbnail := make(map[string]*forge.Thumbnail)       // [path]thumbnail
 	allSubEntry := make(map[string]map[string]bool)      // [type][sub-entry]
 	subEntry := make(map[string]map[string]*forge.Entry) // [path][sub-entry]entry
+	exposing := make([]*forge.Entry, 0)                  // entries exposing sub entries
+	parentTypes := make(map[string][]string)             // [path]sub-entry-types
 	for _, pth := range paths {
 		ent, err := sqlite.GetEntry(h.db, ctx, pth)
 		if err != nil {
@@ -1518,35 +1520,23 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		if !exposeSub[ent.Type] {
 			continue
 		}
+		exposing = append(exposing, ent)
+		parentTypes[pth] = exposeSubTypes[ent.Type]
+	}
+	// Only these properties of sub entries are written.
+	subsByPath, err := readSubEntries(h.db, ctx, parentTypes, []string{"assignee", "status", "due"})
+	if err != nil {
+		return err
+	}
+	for _, ent := range exposing {
 		if allSubEntry[ent.Type] == nil {
 			allSubEntry[ent.Type] = make(map[string]bool)
 		}
-		subEnts := make([]*forge.Entry, 0)
-		subTypes := exposeSubTypes[ent.Type]
-		if len(subTypes) == 0 {
-			subs, err := sqlite.SubEntries(h.db, ctx, pth)
-			if err != nil {
-				return err
-			}
-			subEnts = subs
-		} else {
-			valids := []string{}
-			for _, typ := range subTypes {
-				if validType[typ] {
-					valids = append(valids, typ)
-				}
-			}
-			subs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{AncestorPath: &ent.Path, Types: valids})
-			if err != nil {
-				return err
-			}
-			subEnts = append(subEnts, subs...)
-		}
-		subEntry[pth] = make(map[string]*forge.Entry)
-		for _, sub := range subEnts {
-			subName := sub.Path[len(pth)+1:]
+		subEntry[ent.Path] = make(map[string]*forge.Entry)
+		for _, sub := range subsByPath[ent.Path] {
+			subName := sub.Path[len(ent.Path)+1:]
 			allSubEntry[ent.Type][subName] = true
-			subEntry[pth][subName] = sub
+			subEntry[ent.Path][subName] = sub
 		}
 	}
 	sortedSubEntries := make(map[string][]string)
