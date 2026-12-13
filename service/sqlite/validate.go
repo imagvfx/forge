@@ -46,7 +46,7 @@ func validatePropertyName(name string) error {
 // It saves the result to p.RawValue when it has processed well.
 // It modifies p.Value to make it better form to log.
 // Every type should allow empty Value while its meaning can be different on the type.
-func validateProperty(tx *sql.Tx, ctx context.Context, isEnv bool, p, old *forge.Property) error {
+func validateProperty(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
 	if p == nil {
 		return fmt.Errorf("unable to validate nil property")
 	}
@@ -57,11 +57,6 @@ func validateProperty(tx *sql.Tx, ctx context.Context, isEnv bool, p, old *forge
 	handled, err := validateSpecialProperty(tx, ctx, p, old)
 	if handled {
 		return err
-	}
-	// revert
-	err = restoreProperty(tx, ctx, isEnv, p, old)
-	if err != nil {
-		return fmt.Errorf("restore property: %v", err)
 	}
 	validateFn := map[string]func(*sql.Tx, context.Context, *forge.Property, *forge.Property) error{
 		"timecode":   validateTimecode,
@@ -81,52 +76,6 @@ func validateProperty(tx *sql.Tx, ctx context.Context, isEnv bool, p, old *forge
 		return fmt.Errorf("unknown type of property: %v", p.Type)
 	}
 	return validate(tx, ctx, p, old)
-}
-
-func restoreProperty(tx *sql.Tx, ctx context.Context, isEnv bool, p, old *forge.Property) error {
-	_, ctxID, ok := strings.Cut(p.Value, "#before:")
-	if !ok {
-		return nil
-	}
-	if ctxID == "" {
-		return fmt.Errorf("needs context-id")
-	}
-	if p.Type != "text" {
-		return fmt.Errorf("not implement on %s property", p.Type)
-	}
-	ctg := "property"
-	if isEnv {
-		ctg = "environ"
-	}
-	logs, err := getLogs(tx, ctx, p.EntryPath, ctg, p.Name)
-	if err != nil {
-		return fmt.Errorf("couldn't get logs: %v", err)
-	}
-	findRevertValue := false
-	// when it does not find action to revert, it will set to old value.
-	// so it will be discarded later.
-	p.Value = old.Value
-	for i := len(logs) - 1; i >= 0; i-- {
-		l := logs[i]
-		if findRevertValue {
-			if l.Action == "rename" {
-				continue
-			}
-			// create, update, delete action left.
-			// revert to delete log will just set empty string.
-			v := ""
-			if l.Action == "create" || l.Action == "update" {
-				v = l.Value
-			}
-			p.Value = v
-			break
-		}
-		if l.ContextID == ctxID {
-			findRevertValue = true
-			continue
-		}
-	}
-	return nil
 }
 
 // validateSpecialProperty validates special properties those Forge treats specially.

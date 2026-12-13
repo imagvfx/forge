@@ -142,7 +142,7 @@ func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) 
 		}
 		if p.ID == 0 && p.RawValue != "" && needsDefaultValidation(p) {
 			p.Value = p.RawValue
-			err = validateProperty(tx, ctx, false, p, nil)
+			err = validateProperty(tx, ctx, p, nil)
 			if err != nil {
 				p.ValueError = err
 				props = append(props, p)
@@ -336,7 +336,7 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 	vals := make([]any, 0)
 	if upd.Value != nil {
 		p.Value = *upd.Value
-		err := validateProperty(tx, ctx, false, p, old)
+		err := validateProperty(tx, ctx, p, old)
 		if err != nil {
 			return err
 		}
