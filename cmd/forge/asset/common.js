@@ -12,6 +12,56 @@ function printErrorStatus(e) {
 	statusBar.textContent = e;
 }
 
+// confirmDialog shows a modal to confirm an action, and resolves to whether it is confirmed.
+// Cancel has focus first, and the arrow keys move it between the buttons.
+// A click on the backdrop cancels.
+window.confirmDialog = ({ title, message, action }) => {
+	return new Promise((resolve) => {
+		const dlg = document.createElement("dialog");
+		dlg.className = "confirmDialog";
+		const titleEl = document.createElement("div");
+		titleEl.className = "confirmTitle";
+		titleEl.textContent = title;
+		const messageEl = document.createElement("div");
+		messageEl.className = "confirmMessage";
+		messageEl.textContent = message;
+		dlg.append(titleEl, messageEl);
+		const buttons = document.createElement("div");
+		buttons.className = "confirmButtons";
+		const cancel = document.createElement("button");
+		cancel.className = "confirmCancel";
+		cancel.textContent = "Cancel";
+		cancel.onclick = () => dlg.close();
+		const ok = document.createElement("button");
+		ok.className = "confirmOK";
+		ok.textContent = action;
+		ok.onclick = () => dlg.close("ok");
+		buttons.append(cancel, ok);
+		dlg.append(buttons);
+		dlg.addEventListener("keydown", (ev) => {
+			if (ev.key === "ArrowLeft") {
+				cancel.focus();
+			}
+			if (ev.key === "ArrowRight") {
+				ok.focus();
+			}
+		});
+		dlg.addEventListener("click", (ev) => {
+			const r = dlg.getBoundingClientRect();
+			if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
+				dlg.close();
+			}
+		});
+		dlg.addEventListener("close", () => {
+			dlg.remove();
+			resolve(dlg.returnValue === "ok");
+		});
+		document.body.append(dlg);
+		dlg.showModal();
+		cancel.focus();
+	});
+}
+
 window.submitAPI = (form) => {
 	const api = form.action;
 	const data = new FormData(form)

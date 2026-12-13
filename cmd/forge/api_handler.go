@@ -1590,3 +1590,18 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 	}
 	return nil, nil
 }
+
+// handleRevert reverts the property and environ updates made in a context.
+// With path, ctg and name, it reverts only that item.
+// With non-empty "dryrun", it checks the revert without saving it.
+// It returns the number of entries and the names of the items it reverts.
+func (h *apiHandler) handleRevert(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	rev := forge.Reverter{
+		ContextID: r.FormValue("ctx_id"),
+		EntryPath: r.FormValue("path"),
+		Category:  r.FormValue("ctg"),
+		Name:      r.FormValue("name"),
+	}
+	dryRun := r.FormValue("dryrun") != ""
+	return sqlite.Revert(h.db, ctx, rev, dryRun)
+}

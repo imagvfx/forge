@@ -315,9 +315,25 @@ func (l *Log) String() string {
 }
 
 type LogFinder struct {
+	ContextID *string
 	EntryPath *string
 	Category  *string
 	Name      *string
+}
+
+// Reverter selects the changes of a context to revert.
+// An empty EntryPath selects every change of the context.
+type Reverter struct {
+	ContextID string
+	EntryPath string
+	Category  string
+	Name      string
+}
+
+// RevertResult tells what a revert has changed.
+type RevertResult struct {
+	Paths []string
+	Names []string
 }
 
 type User struct {

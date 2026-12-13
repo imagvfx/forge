@@ -39,6 +39,10 @@ func createLogsTable(tx *sql.Tx) error {
 		return err
 	}
 	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_logs_user ON logs (user)`)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_logs_ctx_id ON logs (ctx_id)`)
 	return err
 }
 
@@ -71,6 +75,10 @@ func EntryLogs(db *sql.DB, ctx context.Context, path string) ([]*forge.Log, erro
 func findLogs(tx *sql.Tx, ctx context.Context, find forge.LogFinder) ([]*forge.Log, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
+	if find.ContextID != nil {
+		keys = append(keys, "logs.ctx_id=?")
+		vals = append(vals, *find.ContextID)
+	}
 	if find.EntryPath != nil {
 		keys = append(keys, "entries.path=?")
 		vals = append(vals, *find.EntryPath)

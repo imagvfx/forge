@@ -309,6 +309,7 @@ func main() {
 	mux.HandleFunc("/api/set-user-data", api.Handler(api.handleSetUserData))
 	mux.HandleFunc("/api/delete-user-data", api.Handler(api.handleDeleteUserData))
 	mux.HandleFunc("/api/bulk-update", api.Handler(api.handleBulkUpdate))
+	mux.HandleFunc("/api/revert", api.Handler(api.handleRevert))
 	fs := http.FileServer(http.Dir("asset"))
 	mux.Handle("/asset/", http.StripPrefix("/asset/", fs))
 	mux.Handle("/favicon.ico", fs)
