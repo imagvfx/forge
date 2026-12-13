@@ -113,5 +113,9 @@ func Init(db *sql.DB) error {
 	if err != nil {
 		return err
 	}
+	err = createSessionsTable(tx)
+	if err != nil {
+		return err
+	}
 	return tx.Commit()
 }

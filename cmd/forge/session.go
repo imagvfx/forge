@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/imagvfx/forge/service/sqlite"
 )
 
 func setSession(w http.ResponseWriter, session map[string]string) error {
@@ -35,6 +39,16 @@ func getSession(r *http.Request) (map[string]string, error) {
 		return nil, err
 	}
 	return value, nil
+}
+
+// checkSession returns forge.NotFoundError when the session was deleted by logout.
+// Sessions made before session ids have none, and are accepted until they expire.
+func checkSession(db *sql.DB, ctx context.Context, session map[string]string) error {
+	sid := session["sid"]
+	if sid == "" {
+		return nil
+	}
+	return sqlite.CheckSession(db, ctx, sid, session["user"])
 }
 
 func clearSession(w http.ResponseWriter) {

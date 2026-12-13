@@ -28,10 +28,15 @@ type loginHandler struct {
 func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	err := func() error {
 		if h.devUser != "" {
+			sid, err := sqlite.AddSession(h.db, r.Context(), h.devUser)
+			if err != nil {
+				return err
+			}
 			session := map[string]string{
 				"user": h.devUser,
+				"sid":  sid,
 			}
-			err := setSession(w, session)
+			err = setSession(w, session)
 			if err != nil {
 				return err
 			}
@@ -160,7 +165,12 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		sid, err := sqlite.AddSession(h.db, ctx, user)
+		if err != nil {
+			return err
+		}
 		session["user"] = user
+		session["sid"] = sid
 		// clear session info that was created for the login process.
 		session["state"] = ""
 		appKey := session["app_session_key"]
@@ -172,7 +182,16 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if appKey != "" {
-			encoded, err := secureCookie.Encode("session", session)
+			// The app gets its own session, so a logout in the browser keeps it.
+			appSid, err := sqlite.AddSession(h.db, ctx, user)
+			if err != nil {
+				return err
+			}
+			appSession := map[string]string{
+				"user": user,
+				"sid":  appSid,
+			}
+			encoded, err := secureCookie.Encode("session", appSession)
 			if err != nil {
 				return err
 			}
@@ -198,6 +217,14 @@ func (h *loginHandler) HandleAppLoginCompleted(w http.ResponseWriter, r *http.Re
 
 func (h *loginHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	err := func() error {
+		session, _ := getSession(r)
+		sid := session["sid"]
+		if sid != "" {
+			err := sqlite.DeleteSession(h.db, r.Context(), sid)
+			if err != nil {
+				return err
+			}
+		}
 		clearSession(w)
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return nil

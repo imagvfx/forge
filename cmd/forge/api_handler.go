@@ -70,6 +70,14 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 				}
 				session = s
 			}
+			err := checkSession(h.db, r.Context(), session)
+			var notFound *forge.NotFoundError
+			if errors.As(err, &notFound) {
+				return nil, fmt.Errorf("please login")
+			}
+			if err != nil {
+				return nil, err
+			}
 			ctx := forge.ContextWithContextID(r.Context(), uuid.NewString())
 			ctx = forge.ContextWithTime(ctx, time.Now())
 			ctx = forge.ContextWithUserName(ctx, session["user"])

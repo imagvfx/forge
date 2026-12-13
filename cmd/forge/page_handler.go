@@ -71,6 +71,16 @@ func (h *pageHandler) Handler(handleFunc func(ctx context.Context, w http.Respon
 				h.login.Handle(w, r)
 				return nil
 			}
+			err = checkSession(h.db, r.Context(), session)
+			var notFound *forge.NotFoundError
+			if errors.As(err, &notFound) {
+				clearSession(w)
+				http.Redirect(w, r, "/login", http.StatusSeeOther)
+				return nil
+			}
+			if err != nil {
+				return err
+			}
 			ctx := forge.ContextWithContextID(r.Context(), uuid.NewString())
 			ctx = forge.ContextWithUserName(ctx, user)
 			return handleFunc(ctx, w, r)
