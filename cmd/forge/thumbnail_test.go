@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image"
+	"image/color"
 	_ "image/jpeg"
 	"image/png"
 	"testing"
@@ -49,5 +50,30 @@ func TestExcelThumbnail(t *testing.T) {
 	_, err = excelThumbnail([]byte("not an image"))
 	if err == nil {
 		t.Fatal("want error")
+	}
+}
+
+func TestTinyThumbnailMargin(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 400, 100))
+	for y := range 100 {
+		for x := range 400 {
+			img.Set(x, y, color.RGBA{255, 0, 0, 255})
+		}
+	}
+	data, err := tinyThumbnail(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, g, b, _ := out.At(96, 0).RGBA()
+	if r>>8 < 250 || g>>8 < 250 || b>>8 < 250 {
+		t.Fatalf("margin: got %v %v %v, want white", r>>8, g>>8, b>>8)
+	}
+	r, g, b, _ = out.At(96, 54).RGBA()
+	if r>>8 < 200 || g>>8 > 50 || b>>8 > 50 {
+		t.Fatalf("center: got %v %v %v, want red", r>>8, g>>8, b>>8)
 	}
 }

@@ -26,17 +26,25 @@ func thumbnailWebP(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// excelThumbnail converts a stored thumbnail to a 192x108 jpeg.
-// Excel cannot show webp, and its picture scale is set for this size.
-// Jpeg encodes faster than png, and transparent padding turns black.
-// ApproxBiLinear is much faster than CatmullRom and looks the same at this size.
+// excelThumbnail converts a stored thumbnail to a tiny jpeg for Excel.
 func excelThumbnail(data []byte) ([]byte, error) {
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
 	}
+	return tinyThumbnail(img)
+}
+
+// tinyThumbnail resizes an image to 192x108 and encodes it as jpeg.
+// Excel cannot show webp, and its picture scale is set for this size.
+// Jpeg encodes faster than png, and has no alpha, so the margins are white.
+// ApproxBiLinear is much faster than CatmullRom and looks the same at this size.
+func tinyThumbnail(img image.Image) ([]byte, error) {
+	thumb := image.NewRGBA(image.Rect(0, 0, 192, 108))
+	draw.Draw(thumb, thumb.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.Draw(thumb, thumb.Bounds(), resizeImage(img, 192, 108, draw.ApproxBiLinear), image.Point{}, draw.Over)
 	buf := new(bytes.Buffer)
-	err = jpeg.Encode(buf, resizeImage(img, 192, 108, draw.ApproxBiLinear), &jpeg.Options{Quality: 90})
+	err := jpeg.Encode(buf, thumb, &jpeg.Options{Quality: 90})
 	if err != nil {
 		return nil, err
 	}
