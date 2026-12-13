@@ -15,11 +15,18 @@ func createThumbnailsTable(tx *sql.Tx) error {
 			id INTEGER PRIMARY KEY,
 			entry_id TEXT NOT NULL UNIQUE,
 			data BLOB NOT NULL,
+			tiny BLOB,
 			FOREIGN KEY (entry_id) REFERENCES entries (id)
 		)
 	`)
 	if err != nil {
 		return err
+	}
+	_, err = tx.Exec(`ALTER TABLE thumbnails ADD COLUMN tiny BLOB`)
+	if err != nil {
+		if !strings.Contains(err.Error(), "duplicate column name") {
+			return err
+		}
 	}
 	_, err = tx.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS index_thumbnails_entry_id ON thumbnails (entry_id)`)
 	return err
@@ -57,6 +64,7 @@ func findThumbnails(tx *sql.Tx, ctx context.Context, find forge.ThumbnailFinder)
 		SELECT
 			thumbnails.id,
 			thumbnails.data,
+			thumbnails.tiny,
 			entries.path
 		FROM thumbnails
 		LEFT JOIN entries ON thumbnails.entry_id = entries.id
@@ -73,6 +81,7 @@ func findThumbnails(tx *sql.Tx, ctx context.Context, find forge.ThumbnailFinder)
 		err := rows.Scan(
 			&thumb.ID,
 			&thumb.Data,
+			&thumb.Tiny,
 			&thumb.EntryPath,
 		)
 		if err != nil {
@@ -146,12 +155,14 @@ func addThumbnail(tx *sql.Tx, ctx context.Context, thumb *forge.Thumbnail) error
 	result, err := tx.ExecContext(ctx, `
 		INSERT INTO thumbnails (
 			entry_id,
-			data
+			data,
+			tiny
 		)
-		VALUES (?, ?)
+		VALUES (?, ?, ?)
 	`,
 		entryID,
 		thumb.Data,
+		thumb.Tiny,
 	)
 	if err != nil {
 		return err
@@ -209,8 +220,9 @@ func updateThumbnail(tx *sql.Tx, ctx context.Context, upd forge.ThumbnailUpdater
 	keys := make([]string, 0)
 	vals := make([]any, 0)
 	if upd.Data != nil {
-		keys = append(keys, "data=?")
-		vals = append(vals, upd.Data)
+		// Clear tiny when it is not given, so an old one is never left behind.
+		keys = append(keys, "data=?", "tiny=?")
+		vals = append(vals, upd.Data, upd.Tiny)
 	}
 	if len(keys) == 0 {
 		return fmt.Errorf("need at least one field to update thumbnail: %v", upd.EntryPath)

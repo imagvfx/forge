@@ -129,6 +129,8 @@ type Thumbnail struct {
 	ID        int
 	EntryPath string
 	Data      []byte
+	// Tiny is a 192x108 jpeg of Data. Old thumbnails do not have it.
+	Tiny []byte
 }
 
 type ThumbnailFinder struct {
@@ -138,6 +140,7 @@ type ThumbnailFinder struct {
 type ThumbnailUpdater struct {
 	EntryPath string
 	Data      []byte
+	Tiny      []byte
 }
 
 // Property can be either a normal property or an environment.

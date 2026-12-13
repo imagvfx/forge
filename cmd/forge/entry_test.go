@@ -814,9 +814,27 @@ func TestEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("thumbnail webp: %v", err)
 	}
-	err = sqlite.AddThumbnail(db, adminContext(), &forge.Thumbnail{EntryPath: "/test/shot/cg/0010", Data: thumbData})
+	err = sqlite.AddThumbnail(db, adminContext(), &forge.Thumbnail{EntryPath: "/test/shot/cg/0010", Data: thumbData, Tiny: []byte("tiny")})
 	if err != nil {
 		t.Fatalf("add thumbnail: %v", err)
+	}
+	thumb, err := sqlite.GetThumbnail(db, adminContext(), "/test/shot/cg/0010")
+	if err != nil {
+		t.Fatalf("get thumbnail: %v", err)
+	}
+	if string(thumb.Tiny) != "tiny" {
+		t.Fatalf("tiny: got %q", thumb.Tiny)
+	}
+	err = sqlite.UpdateThumbnail(db, adminContext(), forge.ThumbnailUpdater{EntryPath: "/test/shot/cg/0010", Data: thumbData})
+	if err != nil {
+		t.Fatalf("update thumbnail: %v", err)
+	}
+	thumb, err = sqlite.GetThumbnail(db, adminContext(), "/test/shot/cg/0010")
+	if err != nil {
+		t.Fatalf("get thumbnail: %v", err)
+	}
+	if thumb.Tiny != nil {
+		t.Fatalf("tiny after updating data only: got %q, want nil", thumb.Tiny)
 	}
 	has, err := sqlite.HasThumbnails(db, adminContext(), []string{"/test/shot/cg/0010", "/test/shot/cg/0020"})
 	if err != nil {
