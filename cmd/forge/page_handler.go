@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -1942,8 +1943,26 @@ func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.Assigne
 	return find, nil
 }
 
-// handleAssigned shows the changes the user pinned, then unseen changes by
-// others on the entries assigned to the user.
+// assignedPageSize is how many changes a page of the assigned page shows.
+const assignedPageSize = 200
+
+// queryInt returns the int of the query value, or zero when it is empty.
+func queryInt(r *http.Request, key string) (int, error) {
+	v := r.FormValue(key)
+	if v == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, fmt.Errorf("%v should be a number: %v", key, v)
+	}
+	return n, nil
+}
+
+// handleAssigned shows a page of changes by others on the entries assigned to
+// the user.
+// The query picks the days (none for unseen), offset, and the last log
+// to show; a missing last log takes the latest one.
 func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1958,48 +1977,77 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	if err != nil {
 		return err
 	}
-	pinned, err := sqlite.PinnedChanges(h.db, ctx, user)
+	days, err := queryInt(r, "days")
 	if err != nil {
 		return err
 	}
-	changes, err := sqlite.AssignedChanges(h.db, ctx, find)
+	offset, err := queryInt(r, "offset")
 	if err != nil {
 		return err
 	}
-	pinnedIDs := make(map[int]bool)
-	for _, ec := range pinned {
-		for _, c := range ec.Changes {
-			c.When = c.When.Local()
-			pinnedIDs[c.ID] = true
+	until, err := queryInt(r, "until")
+	if err != nil {
+		return err
+	}
+	if until == 0 {
+		until, err = sqlite.LastLogID(h.db, ctx)
+		if err != nil {
+			return err
 		}
 	}
-	lastID := 0
-	for _, ec := range changes {
-		for _, c := range ec.Changes {
-			c.When = c.When.Local()
-			lastID = max(lastID, c.ID)
-		}
+	find.Days = min(max(days, 0), sqlite.MaxChangeDays)
+	find.Until = until
+	offset = max(offset, 0)
+	find.Offset = offset
+	find.Limit = assignedPageSize
+	if offset > 0 {
+		// Take the change before the page too, to split the seen changes
+		// from it.
+		find.Offset--
+		find.Limit++
 	}
-	type changeList struct {
-		Pinned  bool
-		Changes []*forge.EntryChanges
+	changes, more, err := sqlite.AssignedChanges(h.db, ctx, find)
+	if err != nil {
+		return err
+	}
+	prevLog := 0
+	prevSeen := true
+	if offset > 0 && len(changes) > 0 {
+		prevLog = changes[0].ID
+		prevSeen = changes[0].Seen
+		changes = changes[1:]
+	}
+	for _, c := range changes {
+		c.When = c.When.Local()
 	}
 	recipe := struct {
 		User        *forge.User
 		UserIsAdmin bool
 		Ancestors   bool
 		Descendants bool
-		Lists       []changeList
-		Pinned      map[int]bool
-		LastID      int
+		Days        int
+		Until       int
+		Offset      int
+		Changes     []*forge.Change
+		PrevLog     int
+		PrevSeen    bool
+		PrevOffset  int
+		NextOffset  int
+		More        bool
 	}{
 		User:        u,
 		UserIsAdmin: isAdmin,
 		Ancestors:   find.Ancestors,
 		Descendants: find.Descendants,
-		Lists:       []changeList{{Pinned: true, Changes: pinned}, {Changes: changes}},
-		Pinned:      pinnedIDs,
-		LastID:      lastID,
+		Days:        find.Days,
+		Until:       find.Until,
+		Offset:      offset,
+		Changes:     changes,
+		PrevLog:     prevLog,
+		PrevSeen:    prevSeen,
+		PrevOffset:  max(offset-assignedPageSize, 0),
+		NextOffset:  offset + len(changes),
+		More:        more,
 	}
 	return Tmpl.ExecuteTemplate(w, "assigned.bml", recipe)
 }

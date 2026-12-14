@@ -1642,26 +1642,6 @@ func (h *apiHandler) handleRevert(ctx context.Context, w http.ResponseWriter, r 
 	return sqlite.Revert(h.db, ctx, rev, dryRun)
 }
 
-func (h *apiHandler) handlePinChange(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	user := forge.UserNameFromContext(ctx)
-	logID, err := strconv.Atoi(r.FormValue("log_id"))
-	if err != nil {
-		return nil, err
-	}
-	err = sqlite.PinChange(h.db, ctx, user, logID)
-	return nil, err
-}
-
-func (h *apiHandler) handleUnpinChange(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	user := forge.UserNameFromContext(ctx)
-	logID, err := strconv.Atoi(r.FormValue("log_id"))
-	if err != nil {
-		return nil, err
-	}
-	err = sqlite.UnpinChange(h.db, ctx, user, logID)
-	return nil, err
-}
-
 func (h *apiHandler) handleMarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	logID, err := strconv.Atoi(r.FormValue("log_id"))
@@ -1679,11 +1659,23 @@ func (h *apiHandler) handleHasUnseenChanges(ctx context.Context, w http.Response
 	if err != nil {
 		return nil, err
 	}
-	changes, err := sqlite.AssignedChanges(h.db, ctx, find)
+	find.Limit = 1
+	changes, _, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return nil, err
 	}
 	return len(changes) != 0, nil
+}
+
+// handleSetSeenMark moves the seen mark of the user to the log, forward or
+// back.
+func (h *apiHandler) handleSetSeenMark(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	user := forge.UserNameFromContext(ctx)
+	logID, err := strconv.Atoi(r.FormValue("log_id"))
+	if err != nil {
+		return nil, err
+	}
+	return sqlite.SetSeenMark(h.db, ctx, user, logID)
 }
 
 func (h *apiHandler) handleUnmarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {

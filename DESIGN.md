@@ -131,15 +131,20 @@ not miss a change that affects their work.
   read. An entry shows once even when reached from several assigned entries.
 - Each change shows the value before it. Tag, entry link and chat changes
   already show only what changed.
-- Seen mark: the user marks all changes as seen up to the last change shown,
-  so a change made while reading still shows next time. This is not offered
-  while the list is narrowed, so hidden changes are not marked by accident.
-  The user can undo it only while still on the page.
-- Pinned changes: the user can pin any number of changes. They also show on
-  top, even after they are seen, regardless of the time limits, until
-  unpinned. Pinning a change does not take it out of the unseen list.
-- Changes older than 30 days do not show, seen or not. The page can narrow
-  the list further to the last 1 or 7 days.
+- Views: the unseen changes, or all changes of the last 1 to 30 days, seen
+  or not. Changes older than 30 days do not show.
+- Order: newest first. Users show by how they are called.
+- Pages: the list shows a page at a time. It holds to the latest change when
+  it was opened, so a new change does not shift the pages; changing the view
+  takes the latest changes again.
+- Seen mark: the user marks all unseen changes as seen, on every page, up to
+  the latest change when the list was opened, so a change made while reading
+  still shows next time. It is offered only in the unseen view. The user can
+  undo it only while still on the page. A split sets seen changes apart
+  below the unseen ones, even across pages, and in the unseen view they also
+  look faint. The user can also move the mark by any change: an unseen one
+  turns seen with older ones, and a seen one turns unseen with newer ones.
+  The last such move can be undone from the split while still on the page.
 
 
 ### Session

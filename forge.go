@@ -306,12 +306,20 @@ type Log struct {
 	When      time.Time
 }
 
-// AssignedChangeFinder finds unseen changes by others on the entries
+// AssignedChangeFinder finds a page of changes by others on the entries
 // assigned to the user.
 type AssignedChangeFinder struct {
 	User        string
 	Ancestors   bool
 	Descendants bool
+	// Days shows the changes of the last days, seen or not.
+	// Zero shows the unseen changes instead.
+	Days int
+	// Until is the last log to show, so the pages do not shift with new
+	// changes; zero shows up to the latest.
+	Until  int
+	Offset int
+	Limit  int
 }
 
 // Change is a log with the value right before it.
@@ -319,12 +327,10 @@ type AssignedChangeFinder struct {
 type Change struct {
 	*Log
 	Before string
-}
-
-// EntryChanges are the changes of an entry.
-type EntryChanges struct {
-	EntryPath string
-	Changes   []*Change
+	// UserCalled is how the user who changed it is called.
+	UserCalled string
+	// Seen tells whether the user marked the change as seen.
+	Seen bool
 }
 
 func (l *Log) String() string {

@@ -3,12 +3,10 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"errors"
+	"fmt"
+	"math"
 	"path"
-	"slices"
-	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/imagvfx/forge"
@@ -16,12 +14,11 @@ import (
 
 // AssignedSection is the user data section of the assigned page.
 // It keeps "parents" and "children" as "on" or "off", "seen_until" as the id
-// of the last log the user saw, and "pinned" as the ids of the pinned logs
-// joined by commas.
+// of the last log the user saw.
 const AssignedSection = "assigned_page"
 
-// unseenLimit is how far back unseen changes go.
-const unseenLimit = 30 * 24 * time.Hour
+// MaxChangeDays is how many days back changes go, seen or not.
+const MaxChangeDays = 30
 
 // diffTypes are the property types whose logs keep only the changed lines.
 var diffTypes = map[string]bool{"tag": true, "entry_link": true, "chat": true}
@@ -88,38 +85,6 @@ func seenMark(tx *sql.Tx, ctx context.Context, user string) (int, error) {
 	return strconv.Atoi(v)
 }
 
-// pinnedLogs returns the ids of the logs the user pinned, in the order pinned.
-func pinnedLogs(tx *sql.Tx, ctx context.Context, user string) ([]int, error) {
-	v, err := assignedData(tx, ctx, user, "pinned")
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]int, 0)
-	if v == "" {
-		return ids, nil
-	}
-	for _, s := range strings.Split(v, ",") {
-		id, err := strconv.Atoi(s)
-		if err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, nil
-}
-
-// setPinnedLogs keeps the ids of the logs the user pinned.
-func setPinnedLogs(tx *sql.Tx, ctx context.Context, user string, ids []int) error {
-	if len(ids) == 0 {
-		return deleteUserData(tx, ctx, user, AssignedSection, "pinned")
-	}
-	strs := make([]string, len(ids))
-	for i, id := range ids {
-		strs[i] = strconv.Itoa(id)
-	}
-	return setUserData(tx, ctx, user, AssignedSection, "pinned", strings.Join(strs, ","))
-}
-
 // MarkAllSeen marks all changes, up to the log, as seen by the user.
 // It returns the mark before, to undo it with UnmarkAllSeen.
 func MarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) (int, error) {
@@ -171,231 +136,155 @@ func UnmarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) erro
 	return tx.Commit()
 }
 
-// PinChange pins the change of the log on top of the user's assigned page,
-// even after it is seen.
-func PinChange(db *sql.DB, ctx context.Context, user string, logID int) error {
+// SetSeenMark moves the seen mark of the user to the log, forward or back,
+// so the change of the log and older ones are seen.
+// It returns the mark before, to undo it with another SetSeenMark.
+func SetSeenMark(db *sql.DB, ctx context.Context, user string, logID int) (int, error) {
 	if forge.UserNameFromContext(ctx) != user {
-		return forge.Unauthorized("cannot pin a change for another user")
+		return 0, forge.Unauthorized("cannot set the seen mark for another user")
+	}
+	if logID < 0 {
+		return 0, fmt.Errorf("invalid log id: %d", logID)
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer tx.Rollback()
-	var id int
-	err = tx.QueryRowContext(ctx, `SELECT id FROM logs WHERE id=?`, logID).Scan(&id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return forge.NotFound("log not found: %v", logID)
-	}
+	seen, err := seenMark(tx, ctx, user)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	ids, err := pinnedLogs(tx, ctx, user)
+	err = setUserData(tx, ctx, user, AssignedSection, "seen_until", strconv.Itoa(logID))
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if slices.Contains(ids, logID) {
-		return nil
-	}
-	err = setPinnedLogs(tx, ctx, user, append(ids, logID))
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
+	return seen, tx.Commit()
 }
 
-// UnpinChange unpins the change of the log for the user.
-func UnpinChange(db *sql.DB, ctx context.Context, user string, logID int) error {
-	if forge.UserNameFromContext(ctx) != user {
-		return forge.Unauthorized("cannot unpin a change for another user")
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	ids, err := pinnedLogs(tx, ctx, user)
-	if err != nil {
-		return err
-	}
-	ids = slices.DeleteFunc(ids, func(id int) bool { return id == logID })
-	err = setPinnedLogs(tx, ctx, user, ids)
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-// AssignedChanges returns unseen changes by others on the entries assigned
-// to the user, grouped by entry, with the latest changed entry first.
-// It skips changes older than unseenLimit and entries the user cannot read.
-func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.EntryChanges, error) {
+// AssignedChanges returns a page of changes by others on the entries
+// assigned to the user, in the view of the finder, newest first.
+// It also tells whether more changes follow the page.
+// It skips entries the user cannot read.
+func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.Change, bool, error) {
 	if forge.UserNameFromContext(ctx) != find.User {
-		return nil, forge.Unauthorized("cannot get changes for another user")
+		return nil, false, forge.Unauthorized("cannot get changes for another user")
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer tx.Rollback()
-	changes, err := assignedChanges(tx, ctx, find)
+	changes, more, err := assignedChanges(tx, ctx, find)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	err = tx.Commit()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return changes, nil
+	return changes, more, nil
 }
 
-func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.EntryChanges, error) {
+func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.Change, bool, error) {
+	if find.Days < 0 || find.Days > MaxChangeDays {
+		return nil, false, fmt.Errorf("days should be between 0 and %v: %v", MaxChangeDays, find.Days)
+	}
 	related, err := relatedEntries(tx, ctx, find)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	seen, err := seenMark(tx, ctx, find.User)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	since := time.Now().Add(-unseenLimit)
-	logs, err := logsByOthers(tx, ctx, find.User, seen, since)
+	days := find.Days
+	after := 0
+	if days == 0 {
+		// Unseen changes go as far back as any.
+		days = MaxChangeDays
+		after = seen
+	}
+	until := find.Until
+	if until == 0 {
+		until = math.MaxInt
+	}
+	since := time.Now().Add(-time.Duration(days) * 24 * time.Hour)
+	logs, err := logsByOthers(tx, ctx, find.User, after, until, since)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	unseen := make([]*forge.Log, 0)
+	// Filter all before paging, so the pages do not depend on the access.
+	access := newAccessCache(ctx)
+	changes := make([]*forge.Change, 0)
 	for _, l := range logs {
 		if !related[l.EntryPath] {
 			continue
 		}
-		unseen = append(unseen, l)
-	}
-	return groupChanges(tx, ctx, unseen)
-}
-
-// PinnedChanges returns the changes the user pinned, grouped by entry, with
-// the latest changed entry first.
-// It skips entries the user cannot read.
-func PinnedChanges(db *sql.DB, ctx context.Context, user string) ([]*forge.EntryChanges, error) {
-	if forge.UserNameFromContext(ctx) != user {
-		return nil, forge.Unauthorized("cannot get changes for another user")
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	logs, err := pinnedChangeLogs(tx, ctx, user)
-	if err != nil {
-		return nil, err
-	}
-	changes, err := groupChanges(tx, ctx, logs)
-	if err != nil {
-		return nil, err
-	}
-	err = tx.Commit()
-	if err != nil {
-		return nil, err
-	}
-	return changes, nil
-}
-
-// pinnedChangeLogs returns the logs the user pinned, oldest first.
-func pinnedChangeLogs(tx *sql.Tx, ctx context.Context, user string) ([]*forge.Log, error) {
-	ids, err := pinnedLogs(tx, ctx, user)
-	if err != nil {
-		return nil, err
-	}
-	logs := make([]*forge.Log, 0)
-	if len(ids) == 0 {
-		return logs, nil
-	}
-	vals := make([]any, len(ids))
-	for i, id := range ids {
-		vals[i] = id
-	}
-	marks := strings.Repeat(",?", len(ids))[1:]
-	rows, err := tx.QueryContext(ctx, `
-		SELECT
-			logs.id,
-			logs.ctx_id,
-			entries.path,
-			logs.user,
-			logs.action,
-			logs.ctg,
-			logs.name,
-			logs.typ,
-			logs.val,
-			logs.time
-		FROM logs
-		JOIN entries ON logs.entry_id = entries.id
-		WHERE logs.id IN (`+marks+`)
-		ORDER BY logs.id
-	`,
-		vals...,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		l := &forge.Log{}
-		err := rows.Scan(
-			&l.ID,
-			&l.ContextID,
-			&l.EntryPath,
-			&l.User,
-			&l.Action,
-			&l.Category,
-			&l.Name,
-			&l.Type,
-			&l.Value,
-			&l.When,
-		)
-		if err != nil {
-			return nil, err
-		}
-		logs = append(logs, l)
-	}
-	return logs, rows.Err()
-}
-
-// groupChanges groups the logs, oldest first, by entry with the values
-// before them, with the latest changed entry first.
-// It skips entries the user cannot read.
-func groupChanges(tx *sql.Tx, ctx context.Context, logs []*forge.Log) ([]*forge.EntryChanges, error) {
-	access := newAccessCache(ctx)
-	group := make(map[string]*forge.EntryChanges)
-	list := make([]*forge.EntryChanges, 0)
-	for _, l := range logs {
 		mode, err := access.mode(tx, ctx, l.EntryPath)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if mode == nil {
 			continue
 		}
-		c := &forge.Change{Log: l}
-		if !diffTypes[l.Type] {
-			c.Before, err = earlierValue(tx, ctx, l)
-			if err != nil {
-				return nil, err
-			}
-		}
-		g := group[l.EntryPath]
-		if g == nil {
-			g = &forge.EntryChanges{EntryPath: l.EntryPath}
-			group[l.EntryPath] = g
-			list = append(list, g)
-		}
-		g.Changes = append(g.Changes, c)
+		changes = append(changes, &forge.Change{Log: l, Seen: l.ID <= seen})
 	}
-	sort.SliceStable(list, func(i, j int) bool {
-		ci := list[i].Changes
-		cj := list[j].Changes
-		return ci[len(ci)-1].ID > cj[len(cj)-1].ID
-	})
-	return list, nil
+	err = addUserCalled(tx, ctx, changes)
+	if err != nil {
+		return nil, false, err
+	}
+	start := min(find.Offset, len(changes))
+	end := min(start+find.Limit, len(changes))
+	page := changes[start:end]
+	err = addBefore(tx, ctx, page)
+	if err != nil {
+		return nil, false, err
+	}
+	return page, end < len(changes), nil
+}
+
+// addUserCalled sets how the user of each change is called, or the user
+// name when it has none.
+func addUserCalled(tx *sql.Tx, ctx context.Context, changes []*forge.Change) error {
+	users, err := findUsers(tx, ctx, forge.UserFinder{})
+	if err != nil {
+		return err
+	}
+	called := make(map[string]string)
+	for _, u := range users {
+		called[u.Name] = u.Called
+	}
+	for _, c := range changes {
+		c.UserCalled = called[c.User]
+		if c.UserCalled == "" {
+			c.UserCalled = c.User
+		}
+	}
+	return nil
+}
+
+// addBefore sets the value before each change.
+// Logs that keep only the changed lines, like tags, have none.
+func addBefore(tx *sql.Tx, ctx context.Context, changes []*forge.Change) error {
+	for _, c := range changes {
+		if diffTypes[c.Type] {
+			continue
+		}
+		var err error
+		c.Before, err = earlierValue(tx, ctx, c.Log)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// LastLogID returns the id of the latest log, or zero when there is none.
+func LastLogID(db *sql.DB, ctx context.Context) (int, error) {
+	var id int
+	err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM logs`).Scan(&id)
+	return id, err
 }
 
 // relatedEntries returns the paths of the entries assigned to the user.
@@ -448,9 +337,9 @@ func addDescendants(tx *sql.Tx, ctx context.Context, pth string, ents map[string
 	return rows.Err()
 }
 
-// logsByOthers returns the property and environ updates after the log,
-// made since the time by anyone but the user, oldest first.
-func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after int, since time.Time) ([]*forge.Log, error) {
+// logsByOthers returns the property and environ updates after the log up to
+// the until log, made since the time by anyone but the user, newest first.
+func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int, since time.Time) ([]*forge.Log, error) {
 	// Read the newest first and stop at the time, as the time has no index.
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
@@ -467,12 +356,13 @@ func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after int, since
 		FROM logs
 		JOIN entries ON logs.entry_id = entries.id
 		WHERE logs.id > ?
+			AND logs.id <= ?
 			AND logs.action = 'update'
 			AND logs.ctg IN ('property', 'environ')
 			AND logs.user != ?
 		ORDER BY logs.id DESC
 	`,
-		after, user,
+		after, until, user,
 	)
 	if err != nil {
 		return nil, err
@@ -501,12 +391,5 @@ func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after int, since
 		}
 		logs = append(logs, l)
 	}
-	err = rows.Err()
-	if err != nil {
-		return nil, err
-	}
-	for i, j := 0, len(logs)-1; i < j; i, j = i+1, j-1 {
-		logs[i], logs[j] = logs[j], logs[i]
-	}
-	return logs, nil
+	return logs, rows.Err()
 }

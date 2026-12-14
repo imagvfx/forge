@@ -144,51 +144,28 @@ func TestSeenMark(t *testing.T) {
 	if err == nil {
 		t.Fatal("another user: want an error")
 	}
-}
-
-func TestPinChange(t *testing.T) {
-	db, ctx := assignedTestDB(t)
-	bob := forge.ContextWithUserName(context.Background(), "bob@x.com")
-	check := func(want map[int]bool) {
-		t.Helper()
-		pinned, err := PinnedChanges(db, bob, "bob@x.com")
-		if err != nil {
-			t.Fatal(err)
-		}
-		got := make(map[int]bool)
-		for _, ec := range pinned {
-			for _, c := range ec.Changes {
-				got[c.ID] = true
-			}
-		}
-		if !reflect.DeepEqual(got, want) {
-			t.Fatalf("got %v, want %v", got, want)
-		}
-	}
-	check(map[int]bool{})
-	logs, err := EntryLogs(db, ctx, "/s/a")
+	// The seen mark moves either way.
+	before, err := SetSeenMark(db, bob, "bob@x.com", 8)
 	if err != nil {
 		t.Fatal(err)
 	}
-	first := logs[0].ID
-	last := logs[len(logs)-1].ID
-	for _, id := range []int{first, last} {
-		err = PinChange(db, bob, "bob@x.com", id)
-		if err != nil {
-			t.Fatal(err)
-		}
+	if before != 2 {
+		t.Fatalf("before: got %d, want 2", before)
 	}
-	check(map[int]bool{first: true, last: true})
-	err = UnpinChange(db, bob, "bob@x.com", first)
+	check(8)
+	before, err = SetSeenMark(db, bob, "bob@x.com", 4)
 	if err != nil {
 		t.Fatal(err)
 	}
-	check(map[int]bool{last: true})
-	err = PinChange(db, bob, "bob@x.com", 9999)
+	if before != 8 {
+		t.Fatalf("before: got %d, want 8", before)
+	}
+	check(4)
+	_, err = SetSeenMark(db, bob, "bob@x.com", -1)
 	if err == nil {
-		t.Fatal("missing log: want an error")
+		t.Fatal("negative: want an error")
 	}
-	err = PinChange(db, bob, "carol@x.com", first)
+	_, err = SetSeenMark(db, bob, "carol@x.com", 9)
 	if err == nil {
 		t.Fatal("another user: want an error")
 	}
@@ -198,13 +175,12 @@ func TestAssignedChanges(t *testing.T) {
 	db, ctx := assignedTestDB(t)
 	bob := forge.ContextWithUserName(context.Background(), "bob@x.com")
 	// Log times come from the db, so set them after.
-	// The old log also hides the earlier assignee log, as the scan stops there.
 	setProps(t, db, ctx, "old", []string{"/s/a"}, map[string]string{"note": "old"})
 	setProps(t, db, ctx, "two days", []string{"/s/a"}, map[string]string{"note": "two days"})
 	ago := func(d time.Duration) string {
 		return time.Now().UTC().Add(-d).Format("2006-01-02 15:04:05")
 	}
-	_, err := db.Exec(`UPDATE logs SET time=? WHERE ctx_id='old'`, ago(unseenLimit+time.Hour))
+	_, err := db.Exec(`UPDATE logs SET time=? WHERE ctx_id='old'`, ago(MaxChangeDays*24*time.Hour+time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,102 +192,126 @@ func TestAssignedChanges(t *testing.T) {
 	setProps(t, db, ctx, "c2", []string{"/s/a"}, map[string]string{"tags": "+x"})
 	setProps(t, db, ctx, "c3", []string{"/s"}, map[string]string{"fps": "24"})
 	setProps(t, db, ctx, "c4", []string{"/s/a/comp", "/s/b"}, map[string]string{"note": "p1"})
-	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true}
-	get := func(find forge.AssignedChangeFinder) []string {
-		t.Helper()
-		changes, err := AssignedChanges(db, bob, find)
-		if err != nil {
-			t.Fatal(err)
-		}
+	// show lists the changes, with a star on the seen ones.
+	show := func(changes []*forge.Change) []string {
 		got := make([]string, 0)
-		for _, ec := range changes {
-			for _, c := range ec.Changes {
-				got = append(got, ec.EntryPath+" "+c.Name+" "+c.Before+">"+c.Value)
+		for _, c := range changes {
+			s := c.EntryPath + " " + c.Name + " " + c.Before + ">" + c.Value
+			if c.Seen {
+				s += " *"
 			}
+			got = append(got, s)
 		}
 		return got
 	}
+	get := func(find forge.AssignedChangeFinder) ([]string, bool) {
+		t.Helper()
+		changes, more, err := AssignedChanges(db, bob, find)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return show(changes), more
+	}
+	check := func(label string, find forge.AssignedChangeFinder, want []string, wantMore bool) {
+		t.Helper()
+		got, more := get(find)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("%v: got %q, want %q", label, got, want)
+		}
+		if more != wantMore {
+			t.Fatalf("%v: more: got %v, want %v", label, more, wantMore)
+		}
+	}
+	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Limit: 10}
 	// Bob can read /s/a, as the assignee, but not /s.
-	want := []string{
+	check("no access to /s", find, []string{
 		"/s/a/comp note >p1",
-		"/s/a note old>two days",
-		"/s/a note two days>n1",
 		"/s/a tags >+x",
-	}
-	got := get(find)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("no access to /s: got %q, want %q", got, want)
-	}
+		"/s/a note two days>n1",
+		"/s/a note old>two days",
+	}, false)
 	err = AddAccess(db, ctx, &forge.Access{EntryPath: "/s", Name: "bob@x.com", Value: "rw"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Bob's own change.
 	setProps(t, db, bob, "c5", []string{"/s/a"}, map[string]string{"note": "n2"})
-	want = []string{
+	all := []string{
 		"/s/a/comp note >p1",
 		"/s fps >24",
-		"/s/a note old>two days",
-		"/s/a note two days>n1",
 		"/s/a tags >+x",
-	}
-	got = get(find)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("all: got %q, want %q", got, want)
-	}
-	find.Ancestors = false
-	find.Descendants = false
-	want = []string{
-		"/s/a note old>two days",
 		"/s/a note two days>n1",
-		"/s/a tags >+x",
+		"/s/a note old>two days",
 	}
-	got = get(find)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("assigned only: got %q, want %q", got, want)
-	}
-	changes, err := AssignedChanges(db, bob, find)
+	check("all", find, all, false)
+	page := find
+	page.Offset = 2
+	page.Limit = 2
+	check("page 2", page, all[2:4], true)
+	page.Offset = 4
+	check("page 3", page, all[4:], false)
+	changes, _, err := AssignedChanges(db, bob, find)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Pin n1 and see all; the pinned one stays in the list too until seen.
-	last := 0
-	for _, c := range changes[0].Changes {
-		last = max(last, c.ID)
-		if c.Value != "n1" {
-			continue
-		}
-		err = PinChange(db, bob, "bob@x.com", c.ID)
+	until := find
+	until.Until = changes[2].ID
+	check("until tags", until, all[2:], false)
+	only := find
+	only.Ancestors = false
+	only.Descendants = false
+	check("assigned only", only, all[2:], false)
+	_, err = MarkAllSeen(db, bob, "bob@x.com", changes[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("seen", find, []string{}, false)
+	// Days show the seen changes too.
+	days := find
+	days.Days = 1
+	check("1 day", days, []string{
+		"/s/a/comp note >p1 *",
+		"/s fps >24 *",
+		"/s/a tags >+x *",
+		"/s/a note two days>n1 *",
+	}, false)
+	days.Days = MaxChangeDays
+	check("30 days", days, []string{
+		"/s/a/comp note >p1 *",
+		"/s fps >24 *",
+		"/s/a tags >+x *",
+		"/s/a note two days>n1 *",
+		"/s/a note old>two days *",
+	}, false)
+	days.Days = MaxChangeDays + 1
+	_, _, err = AssignedChanges(db, bob, days)
+	if err == nil {
+		t.Fatal("too many days: want an error")
+	}
+	// Users show how they are called, or their names.
+	for u, called := range map[string]string{"admin@x.com": "Zed", "carol@x.com": "Amy"} {
+		err = UpdateUser(db, ctx, forge.UserUpdater{Name: u, Called: &called})
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	got = get(find)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("pinned: got %q, want %q", got, want)
-	}
-	_, err = MarkAllSeen(db, bob, "bob@x.com", last)
+	err = AddAccess(db, ctx, &forge.Access{EntryPath: "/s", Name: "carol@x.com", Value: "rw"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	got = get(find)
-	if len(got) != 0 {
-		t.Fatalf("seen: got %q, want none", got)
-	}
-	pinned, err := PinnedChanges(db, bob, "bob@x.com")
+	carol := forge.ContextWithUserName(context.Background(), "carol@x.com")
+	setProps(t, db, carol, "c6", []string{"/s/a"}, map[string]string{"note": "n3"})
+	days.Days = MaxChangeDays
+	changes, _, err = AssignedChanges(db, bob, days)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got = make([]string, 0)
-	for _, ec := range pinned {
-		for _, c := range ec.Changes {
-			got = append(got, ec.EntryPath+" "+c.Name+" "+c.Before+">"+c.Value)
-		}
+	got := make([]string, 0)
+	for _, c := range changes {
+		got = append(got, c.UserCalled)
 	}
-	want = []string{
-		"/s/a note two days>n1",
-	}
+	want := []string{"Amy", "Zed", "Zed", "Zed", "Zed", "Zed"}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("pinned changes: got %q, want %q", got, want)
+		t.Fatalf("called: got %q, want %q", got, want)
 	}
 }

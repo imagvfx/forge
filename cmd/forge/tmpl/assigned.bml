@@ -32,6 +32,97 @@
 	font-weight: bold;
 }
 
+.assignedDays {
+	width: 2rem;
+	font: inherit;
+}
+
+.assignedDays.current {
+	font-weight: bold;
+}
+
+/* The pager keeps the range in the middle, with or without prev and next,
+and room below the list. */
+.assignedPager {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	gap: 0.5rem;
+	margin-bottom: 3rem;
+}
+
+.assignedPager button {
+	margin: 0;
+}
+
+.assignedPager :first-child {
+	justify-self: end;
+}
+
+.assignedPager :last-child {
+	justify-self: start;
+}
+
+/* In the unseen view, seen changes stay faint behind the unseen ones.
+Day views show only the split. */
+.assignedTable.fadeSeen tr.seen td {
+	opacity: 0.3;
+}
+
+/* A split row sets the seen changes apart below the unseen ones. */
+.assignedTable tr.assignedSplit td {
+	padding: 2.2rem 0.6rem 0.6rem;
+	border: none;
+	color: var(--color-text-muted);
+}
+
+.assignedSplit div {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+/* Seen on the split undoes the last eye click, and reads as a label before. */
+.assignedSplit button {
+	padding: 0;
+	border: none;
+	background: none;
+	font: inherit;
+	color: inherit;
+}
+
+.assignedSplit button:enabled {
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.assignedSplit img {
+	width: 0.8rem;
+	height: 0.8rem;
+	opacity: 0.6;
+}
+
+.assignedSeen {
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: pointer;
+	opacity: 0;
+}
+
+.assignedRow:hover .assignedSeen {
+	opacity: 0.3;
+}
+
+.assignedSeen img {
+	width: 0.8rem;
+	height: 0.8rem;
+	vertical-align: middle;
+}
+
+.assignedRow .assignedSeen:hover {
+	opacity: 1;
+}
+
 .assignedAction {
 	padding: 0;
 	border: none;
@@ -42,6 +133,21 @@
 	cursor: pointer;
 }
 
+.assignedActions {
+	display: flex;
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+
+/* Unseen stands apart from both the title and the day buttons. */
+.assignedHeader h4 {
+	margin-right: 2rem;
+}
+
+.assignedFilter button.assignedUnseen {
+	margin-right: 2rem;
+}
+
 .assignedAction:hover {
 	color: var(--color-text);
 	text-decoration: underline;
@@ -50,7 +156,7 @@
 /* Changes show as a sheet with a line above and below each row. */
 .assignedTable {
 	width: 100%;
-	margin-bottom: 3rem;
+	margin-bottom: 1rem;
 	border-collapse: collapse;
 	font-size: 0.8rem;
 }
@@ -61,13 +167,6 @@
 	border-bottom: 1px solid var(--color-border-light);
 	white-space: nowrap;
 	vertical-align: top;
-}
-
-/* An empty row sets the pinned changes apart from the others. */
-.assignedTable .assignedGap td {
-	height: 1.2rem;
-	padding: 0;
-	border: none;
 }
 
 /* An entry shows only on its first row in view. */
@@ -94,45 +193,29 @@
 	color: #888;
 }
 
-/* Who and when stay faint, behind the changes. */
+/* Who and when stay muted, behind the changes. */
 .assignedTable .who {
-	font-size: 0.7rem;
-	color: #CCC;
+	color: var(--color-text-muted);
 }
 
-.assignedPin {
-	padding: 0;
-	border: none;
-	background: none;
-	cursor: pointer;
-	opacity: 0.2;
-}
-
-/* The pin lies on its side. */
-.assignedPin img {
-	width: 0.8rem;
-	height: 0.8rem;
-	vertical-align: middle;
-	transform: rotate(-90deg);
-}
-
-.assignedPin:hover,
-.assignedPin.pinned {
-	opacity: 1;
-}
 		```]
 	]
 	<body> [
 		{{template "nav.bml" $}}
 		<div class="main"> [
 			<div class="one"> [
-				<div class="assignedHeader"> [
+				<div class="assignedHeader" data-days="{{$.Days}}" data-until="{{$.Until}}" data-offset="{{$.Offset}}" data-prev-log="{{$.PrevLog}}"> [
 					<h4> [Changes on my assigned entries]
 					<div class="assignedFilter"> [
-						<button class="current" data-days="0" onclick="setFilter(this)"> [unseen]
-						<button data-days="1" onclick="setFilter(this)"> [1 day]
-						<button data-days="7" onclick="setFilter(this)"> [7 days]
+						<button class="assignedUnseen{{if not $.Days}} current{{end}}" onclick="setDays(0)"> [unseen]
+						<button {{if eq $.Days 1}}class="current"{{end}} onclick="setDays(1)"> [1 day]
+						<button {{if eq $.Days 3}}class="current"{{end}} onclick="setDays(3)"> [3 days]
+						<button {{if eq $.Days 7}}class="current"{{end}} onclick="setDays(7)"> [7 days]
+						{{$custom := and $.Days (ne $.Days 1) (ne $.Days 3) (ne $.Days 7)}}
+						<input class="assignedDays{{if $custom}} current{{end}}" value="{{if $custom}}{{$.Days}}{{end}}" onchange="if (this.value.trim() !== '') setDays(this.value)"> []
+						days
 					]
+					<div style="flex:1"> []
 					<label class="assignedFilter"> [
 						<input type="checkbox" data-key="parents" {{if $.Ancestors}}checked{{end}} onchange="setOption(this)"> []
 						parents
@@ -141,28 +224,29 @@
 						<input type="checkbox" data-key="children" {{if $.Descendants}}checked{{end}} onchange="setOption(this)"> []
 						children
 					]
-					<div style="flex:1"> []
-					{{if $.LastID}}
-					<button id="markAllSeen" class="assignedAction" data-last="{{$.LastID}}" onclick="markAllSeen(this)"> [mark all as seen]
+				]
+				<div class="assignedActions"> [
+					{{if and (not $.Days) $.Changes}}
+					<button id="markAllSeen" class="assignedAction" data-last="{{$.Until}}" onclick="markAllSeen(this)"> [mark all as seen]
 					{{end}}
 					<button id="undoSeen" class="assignedAction" hidden onclick="unmarkAllSeen()"> [undo mark all as seen]
 				]
-				<table class="assignedTable"> [
-					{{range $list := $.Lists}}
-					{{if and (not $list.Pinned) $list.Changes (index $.Lists 0).Changes}}
-					<tr class="assignedGap"> [<td colspan="6"> []]
+				{{if $.Changes}}
+				<table class="assignedTable{{if not $.Days}} fadeSeen{{end}}"> [
+					{{$prev := ""}}
+					{{$prevSeen := $.PrevSeen}}
+					{{range $c := $.Changes}}
+					{{if and (not $prevSeen) $c.Seen}}
+					{{template "assignedSplit"}}
 					{{end}}
-					{{range $ec := $list.Changes}}
-					{{range $c := $ec.Changes}}
-					<tr class="assignedRow" data-entry="{{$ec.EntryPath}}" data-when="{{$c.When.Unix}}" {{if $list.Pinned}}data-top{{end}}> [
+					<tr class="assignedRow{{if eq $prev $c.EntryPath}} same{{end}}{{if $c.Seen}} seen{{end}}" data-log="{{$c.ID}}"> [
 						<td> [
-							{{$pinned := index $.Pinned $c.ID}}
-							<button class="assignedPin{{if $pinned}} pinned{{end}}" data-log="{{$c.ID}}" title="{{if $pinned}}unpin{{else}}pin{{end}}" onclick="pinChange(this, {{not $pinned}})"> [
-								<img src="/asset/icon/pin-lucide.svg"> []
+							<button class="assignedSeen" title="mark seen up to here, or unseen if already the last seen" onclick="setSeenMark(this)"> [
+								<img src="/asset/icon/eye-lucide.svg"> []
 							]
 						]
-						<td> [<a class="assignedPath" href="{{$ec.EntryPath}}"> [{{$ec.EntryPath}}]]
-						<td> [<a href="/logs?path={{$ec.EntryPath}}&category={{$c.Category}}&name={{$c.Name}}"> [{{$c.Name}}]]
+						<td> [<a class="assignedPath" href="{{$c.EntryPath}}"> [{{$c.EntryPath}}]]
+						<td> [<a href="/logs?path={{$c.EntryPath}}&category={{$c.Category}}&name={{$c.Name}}"> [{{$c.Name}}]]
 						<td class="values"> [
 							{{if not (or (eq $c.Type "tag") (eq $c.Type "entry_link") (eq $c.Type "chat"))}}
 							<span class="value before"> [{{$c.Before}}]
@@ -170,15 +254,43 @@
 							{{end}}
 							<span class="value"> [{{$c.Value}}]
 						]
-						<td class="who"> [{{$c.User}}]
+						<td class="who" title="{{$c.User}}"> [{{$c.UserCalled}}]
 						<td class="who"> [{{$c.When.Format "2006/01/02 15:04"}}]
 					]
+					{{$prev = $c.EntryPath}}
+					{{$prevSeen = $c.Seen}}
 					{{end}}
+				]
+				{{else}}
+				<div> [No changes to show.]
+				{{end}}
+				<div class="assignedFilter assignedPager"> [
+					{{if or $.Offset $.More}}
+					{{if $.Offset}}
+					<button onclick="setOffset({{$.PrevOffset}})"> [prev]
+					{{else}}
+					<span> []
+					{{end}}
+					<span> [{{inc $.Offset}}-{{$.NextOffset}}]
+					{{if $.More}}
+					<button onclick="setOffset({{$.NextOffset}})"> [next]
 					{{end}}
 					{{end}}
 				]
-				<div id="assignedEmpty"> [No changes to show.]
 			]
+			<template id="assignedSplit"> [
+				{{template "assignedSplit"}}
+			]
+			{{define "assignedSplit"}}
+				<tr class="assignedSplit"> [
+					<td colspan="6"> [
+						<div> [
+							<img src="/asset/icon/arrow-down-lucide.svg"> []
+							<button title="undo the last eye click" disabled onclick="undoSeenMark()"> [seen]
+						]
+					]
+				]
+			{{end}}
 			<div id="footer"> [
 				<div id="statusBar"> []
 			]
@@ -189,56 +301,63 @@
 <script> [```
 "use strict";
 
-// setFilter shows the pinned changes on top and, of the others, only those of
-// the last days the button names, or all of them for zero.
-function setFilter(button) {
-	for (const b of document.querySelectorAll(".assignedFilter button")) {
-		b.classList.toggle("current", b === button);
-	}
-	const days = Number(button.dataset.days);
-	// The hash keeps the filter when the page reloads.
-	history.replaceState(null, "", days === 0 ? location.pathname : `#${days}`);
-	const since = Date.now() / 1000 - days * 24 * 60 * 60;
-	let prev = null;
-	let shown = 0;
-	for (const tr of document.querySelectorAll(".assignedRow")) {
-		const hide = days !== 0 && !("top" in tr.dataset) && Number(tr.dataset.when) < since;
-		tr.hidden = hide;
-		if (hide) {
-			continue;
-		}
-		tr.classList.toggle("same", prev !== null && prev.dataset.entry === tr.dataset.entry);
-		prev = tr;
-		shown++;
-	}
-	document.querySelector(".assignedTable").hidden = shown === 0;
-	document.getElementById("assignedEmpty").hidden = shown !== 0;
-	// Marking all as seen while filtered would also mark the hidden ones.
-	const mark = document.getElementById("markAllSeen");
-	if (mark) {
-		mark.hidden = days !== 0;
-	}
-}
-
-// Filter right away, so the rows do not change after they show.
-setFilter(
-	document.querySelector(`.assignedFilter button[data-days="${location.hash.slice(1)}"]`) ??
-		document.querySelector(".assignedFilter button.current"),
-);
-
-// refresh loads the page again and swaps in its content in place, keeping the
-// filter, so the page does not flash.
-async function refresh() {
-	const days = document.querySelector(".assignedFilter button.current").dataset.days;
-	const res = await fetch(location.pathname);
+// load shows the changes of the query in place, so the page does not reload.
+// A query without until takes the latest changes.
+async function load(query) {
+	const url = `${location.pathname}?${query}`;
+	const res = await fetch(url);
 	if (!res.ok) {
 		printErrorStatus(await res.text());
 		return;
 	}
 	const doc = new DOMParser().parseFromString(await res.text(), "text/html");
 	document.querySelector(".one").replaceWith(doc.querySelector(".one"));
-	setFilter(document.querySelector(`.assignedFilter button[data-days="${days}"]`));
 	document.getElementById("undoSeen").hidden = seenBefore === null;
+	markBefore = null;
+	// Keep the latest query in the address, without until, to see new
+	// changes when the page reloads.
+	query.delete("until");
+	query.delete("offset");
+	history.replaceState(null, "", query.size ? `${location.pathname}?${query}` : location.pathname);
+}
+
+// currentQuery returns the query of the changes shown.
+function currentQuery() {
+	const query = new URLSearchParams();
+	const header = document.querySelector(".assignedHeader");
+	for (const key of ["days", "until", "offset"]) {
+		const v = header.dataset[key];
+		if (v && v !== "0") {
+			query.set(key, v);
+		}
+	}
+	return query;
+}
+
+// setDays shows the changes of the last days, seen or not, or the unseen
+// changes for zero, from the latest changes.
+function setDays(days) {
+	const n = Math.min(Math.max(Number.parseInt(days, 10) || 0, 0), 30);
+	const query = currentQuery();
+	query.delete("until");
+	query.delete("offset");
+	query.delete("days");
+	if (n !== 0) {
+		query.set("days", n);
+	}
+	load(query);
+}
+
+// setOffset shows the page of the changes from the offset.
+function setOffset(offset) {
+	const query = currentQuery();
+	query.set("offset", offset);
+	load(query);
+}
+
+// refresh shows the changes shown again, after they changed.
+function refresh() {
+	load(currentQuery());
 }
 
 // setOption saves whether to show the changes of parent or child entries.
@@ -252,22 +371,84 @@ function setOption(input) {
 			printErrorStatus(err);
 			return;
 		}
-		refresh();
+		// The scope changed, so start from the first page.
+		const query = currentQuery();
+		query.delete("offset");
+		load(query);
 	});
 }
 
-// pinChange pins a change on top even after it is seen, or unpins it.
-function pinChange(button, pin) {
+// setSeenMark marks the change of the row and older ones as seen.
+// On a seen row, it marks that change and newer ones unseen instead.
+// The rows change in place, so the seen ones fall apart from the others.
+function setSeenMark(button) {
+	const row = button.closest(".assignedRow");
+	const rows = [...document.querySelectorAll(".assignedRow")];
+	const id = Number(row.dataset.log);
+	let mark = id;
+	if (row.classList.contains("seen")) {
+		mark = id - 1;
+	}
 	const data = new FormData();
-	data.append("log_id", button.dataset.log);
-	const api = pin ? "/api/pin-change" : "/api/unpin-change";
-	postForge(api, data, (_, err) => {
+	data.append("log_id", mark);
+	postForge("/api/set-seen-mark", data, (before, err) => {
 		if (err) {
 			printErrorStatus(err);
 			return;
 		}
-		refresh();
+		markBefore = before;
+		paintSeen(rows, mark);
 	});
+}
+
+// markBefore is the seen mark before the last eye click on this page,
+// to undo it; null when there is nothing to undo.
+let markBefore = null;
+
+// undoSeenMark moves the seen mark back to where it was before the last eye
+// click.
+function undoSeenMark() {
+	const rows = [...document.querySelectorAll(".assignedRow")];
+	const mark = markBefore;
+	const data = new FormData();
+	data.append("log_id", mark);
+	postForge("/api/set-seen-mark", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		markBefore = null;
+		paintSeen(rows, mark);
+	});
+}
+
+// paintSeen shows the rows up to the mark as seen.
+// A split row goes above the first seen row below an unseen change, even one
+// on the page before.
+function paintSeen(rows, mark) {
+	for (const split of document.querySelectorAll(".one .assignedSplit")) {
+		split.remove();
+	}
+	const header = document.querySelector(".assignedHeader");
+	const prevLog = Number(header.dataset.prevLog);
+	let prevSeen = prevLog === 0 || prevLog <= mark;
+	for (const r of rows) {
+		const seen = Number(r.dataset.log) <= mark;
+		r.classList.toggle("seen", seen);
+		if (!prevSeen && seen) {
+			const split = splitRow();
+			split.querySelector("button").disabled = markBefore === null;
+			r.before(split);
+		}
+		prevSeen = seen;
+	}
+}
+
+// splitRow returns a row that splits the unseen changes above from the seen
+// ones below.
+function splitRow() {
+	const tmpl = document.getElementById("assignedSplit");
+	return tmpl.content.firstElementChild.cloneNode(true);
 }
 
 // seenBefore is the seen mark before the last mark all as seen on this page,
