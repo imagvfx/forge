@@ -7,7 +7,18 @@
 	{{end}}
 	<div class="navSpacer"> []
 	<div class="navUser"> [
+		<a id="navBell" class="navBell" href="/assigned" title="changes on my assigned entries"> [<img src="/asset/icon/bell-lucide.svg"> []]
 		<a class="navUserName" href="/setting"> [{{if $.User.Called}}{{$.User.Called}}{{else}}{{$.User.Name}}{{end}}]
 		<a class="navLogout" href="/logout"> [(logout)]
 	]
+]
+<script> [
+// Brighten the bell when there are unseen changes on the assigned page.
+fetch("/api/has-unseen-changes", { method: "POST" })
+	.then((r) => r.json())
+	.then((j) => {
+		if (j.Msg) {
+			document.getElementById("navBell").classList.add("unseen");
+		}
+	});
 ]

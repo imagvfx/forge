@@ -316,6 +316,7 @@ func main() {
 	mux.HandleFunc("/api/delete-user-data", api.Handler(api.handleDeleteUserData))
 	mux.HandleFunc("/api/bulk-update", api.Handler(api.handleBulkUpdate))
 	mux.HandleFunc("/api/revert", api.Handler(api.handleRevert))
+	mux.HandleFunc("/api/has-unseen-changes", api.Handler(api.handleHasUnseenChanges))
 	mux.HandleFunc("/api/pin-change", api.Handler(api.handlePinChange))
 	mux.HandleFunc("/api/unpin-change", api.Handler(api.handleUnpinChange))
 	mux.HandleFunc("/api/mark-all-seen", api.Handler(api.handleMarkAllSeen))
