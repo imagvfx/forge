@@ -758,7 +758,7 @@ func deleteAccess(tx *sql.Tx, ctx context.Context, path, name string) error {
 		Value:     "",
 	})
 	if err != nil {
-		return nil
+		return err
 	}
 	return nil
 }

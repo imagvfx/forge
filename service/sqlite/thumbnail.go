@@ -256,7 +256,7 @@ func updateThumbnail(tx *sql.Tx, ctx context.Context, upd forge.ThumbnailUpdater
 		Category:  "thumbnail",
 	})
 	if err != nil {
-		return nil
+		return err
 	}
 	return nil
 }

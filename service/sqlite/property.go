@@ -410,7 +410,7 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 		Value:     p.Value,
 	})
 	if err != nil {
-		return nil
+		return err
 	}
 	if p.Name == "assignee" && p.Value != "" {
 		assignee := p.Value
@@ -480,7 +480,7 @@ func deleteProperty(tx *sql.Tx, ctx context.Context, path, name string) error {
 		Type:      p.Type,
 	})
 	if err != nil {
-		return nil
+		return err
 	}
 	return nil
 }
