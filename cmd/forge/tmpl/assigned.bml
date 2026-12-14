@@ -1,0 +1,304 @@
+<!doctype html>
+<html> [
+	<head> [
+		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
+		<script src="/asset/common.js?v={{assetVer}}"> []
+		<style> [```
+.assignedHeader {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	align-items: baseline;
+	margin-bottom: 1rem;
+}
+
+.assignedFilter {
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
+}
+
+.assignedFilter button {
+	padding: 0;
+	margin-right: 0.5rem;
+	border: none;
+	background: none;
+	font: inherit;
+	color: var(--color-text-muted);
+	cursor: pointer;
+}
+
+.assignedFilter button.current {
+	color: var(--color-text);
+	font-weight: bold;
+}
+
+.assignedAction {
+	padding: 0;
+	border: none;
+	background: none;
+	font: inherit;
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
+	cursor: pointer;
+}
+
+.assignedAction:hover {
+	color: var(--color-text);
+	text-decoration: underline;
+}
+
+/* Changes show as a sheet with a line above and below each row. */
+.assignedTable {
+	width: 100%;
+	margin-bottom: 3rem;
+	border-collapse: collapse;
+	font-size: 0.8rem;
+}
+
+.assignedTable td {
+	padding: 0.25rem 0.6rem;
+	border-top: 1px solid var(--color-border-light);
+	border-bottom: 1px solid var(--color-border-light);
+	white-space: nowrap;
+	vertical-align: top;
+}
+
+/* An empty row sets the pinned changes apart from the others. */
+.assignedTable .assignedGap td {
+	height: 1.2rem;
+	padding: 0;
+	border: none;
+}
+
+/* An entry shows only on its first row in view. */
+.assignedTable tr.same .assignedPath {
+	visibility: hidden;
+}
+
+/* Values show whole, with their line breaks, wrapped in their width. */
+.assignedTable .value {
+	display: inline-block;
+	max-width: 15rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	vertical-align: top;
+}
+
+/* Values take the room left, but no less than their own width. */
+.assignedTable .values {
+	width: 100%;
+	min-width: 32rem;
+}
+
+.assignedTable .before {
+	color: #888;
+}
+
+/* Who and when stay faint, behind the changes. */
+.assignedTable .who {
+	font-size: 0.7rem;
+	color: #CCC;
+}
+
+.assignedPin {
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: pointer;
+	opacity: 0.2;
+}
+
+/* The pin lies on its side. */
+.assignedPin img {
+	width: 0.8rem;
+	height: 0.8rem;
+	vertical-align: middle;
+	transform: rotate(-90deg);
+}
+
+.assignedPin:hover,
+.assignedPin.pinned {
+	opacity: 1;
+}
+		```]
+	]
+	<body> [
+		{{template "nav.bml" $}}
+		<div class="main"> [
+			<div class="one"> [
+				<div class="assignedHeader"> [
+					<h4> [Changes on my assigned entries]
+					<div class="assignedFilter"> [
+						<button class="current" data-days="0" onclick="setFilter(this)"> [unseen]
+						<button data-days="1" onclick="setFilter(this)"> [1 day]
+						<button data-days="7" onclick="setFilter(this)"> [7 days]
+					]
+					<label class="assignedFilter"> [
+						<input type="checkbox" data-key="parents" {{if $.Ancestors}}checked{{end}} onchange="setOption(this)"> []
+						parents
+					]
+					<label class="assignedFilter"> [
+						<input type="checkbox" data-key="children" {{if $.Descendants}}checked{{end}} onchange="setOption(this)"> []
+						children
+					]
+					<div style="flex:1"> []
+					{{if $.LastID}}
+					<button id="markAllSeen" class="assignedAction" data-last="{{$.LastID}}" onclick="markAllSeen(this)"> [mark all as seen]
+					{{end}}
+					<button id="undoSeen" class="assignedAction" hidden onclick="unmarkAllSeen()"> [undo mark all as seen]
+				]
+				<table class="assignedTable"> [
+					{{range $list := $.Lists}}
+					{{if and (not $list.Pinned) $list.Changes (index $.Lists 0).Changes}}
+					<tr class="assignedGap"> [<td colspan="6"> []]
+					{{end}}
+					{{range $ec := $list.Changes}}
+					{{range $c := $ec.Changes}}
+					<tr class="assignedRow" data-entry="{{$ec.EntryPath}}" data-when="{{$c.When.Unix}}" {{if $list.Pinned}}data-top{{end}}> [
+						<td> [
+							{{$pinned := index $.Pinned $c.ID}}
+							<button class="assignedPin{{if $pinned}} pinned{{end}}" data-log="{{$c.ID}}" title="{{if $pinned}}unpin{{else}}pin{{end}}" onclick="pinChange(this, {{not $pinned}})"> [
+								<img src="/asset/icon/pin-lucide.svg"> []
+							]
+						]
+						<td> [<a class="assignedPath" href="{{$ec.EntryPath}}"> [{{$ec.EntryPath}}]]
+						<td> [<a href="/logs?path={{$ec.EntryPath}}&category={{$c.Category}}&name={{$c.Name}}"> [{{$c.Name}}]]
+						<td class="values"> [
+							{{if not (or (eq $c.Type "tag") (eq $c.Type "entry_link") (eq $c.Type "chat"))}}
+							<span class="value before"> [{{$c.Before}}]
+							<span class="before"> [→]
+							{{end}}
+							<span class="value"> [{{$c.Value}}]
+						]
+						<td class="who"> [{{$c.User}}]
+						<td class="who"> [{{$c.When.Format "2006/01/02 15:04"}}]
+					]
+					{{end}}
+					{{end}}
+					{{end}}
+				]
+				<div id="assignedEmpty"> [No changes to show.]
+			]
+			<div id="footer"> [
+				<div id="statusBar"> []
+			]
+		]
+	]
+]
+
+<script> [```
+"use strict";
+
+// setFilter shows the pinned changes on top and, of the others, only those of
+// the last days the button names, or all of them for zero.
+function setFilter(button) {
+	for (const b of document.querySelectorAll(".assignedFilter button")) {
+		b.classList.toggle("current", b === button);
+	}
+	const days = Number(button.dataset.days);
+	// The hash keeps the filter when the page reloads.
+	history.replaceState(null, "", days === 0 ? location.pathname : `#${days}`);
+	const since = Date.now() / 1000 - days * 24 * 60 * 60;
+	let prev = null;
+	let shown = 0;
+	for (const tr of document.querySelectorAll(".assignedRow")) {
+		const hide = days !== 0 && !("top" in tr.dataset) && Number(tr.dataset.when) < since;
+		tr.hidden = hide;
+		if (hide) {
+			continue;
+		}
+		tr.classList.toggle("same", prev !== null && prev.dataset.entry === tr.dataset.entry);
+		prev = tr;
+		shown++;
+	}
+	document.querySelector(".assignedTable").hidden = shown === 0;
+	document.getElementById("assignedEmpty").hidden = shown !== 0;
+	// Marking all as seen while filtered would also mark the hidden ones.
+	const mark = document.getElementById("markAllSeen");
+	if (mark) {
+		mark.hidden = days !== 0;
+	}
+}
+
+// Filter right away, so the rows do not change after they show.
+setFilter(
+	document.querySelector(`.assignedFilter button[data-days="${location.hash.slice(1)}"]`) ??
+		document.querySelector(".assignedFilter button.current"),
+);
+
+// refresh loads the page again and swaps in its content in place, keeping the
+// filter, so the page does not flash.
+async function refresh() {
+	const days = document.querySelector(".assignedFilter button.current").dataset.days;
+	const res = await fetch(location.pathname);
+	if (!res.ok) {
+		printErrorStatus(await res.text());
+		return;
+	}
+	const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+	document.querySelector(".one").replaceWith(doc.querySelector(".one"));
+	setFilter(document.querySelector(`.assignedFilter button[data-days="${days}"]`));
+	document.getElementById("undoSeen").hidden = seenBefore === null;
+}
+
+// setOption saves whether to show the changes of parent or child entries.
+function setOption(input) {
+	const data = new FormData();
+	data.append("section", "assigned_page");
+	data.append("key", input.dataset.key);
+	data.append("value", input.checked ? "on" : "off");
+	postForge("/api/set-user-data", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		refresh();
+	});
+}
+
+// pinChange pins a change on top even after it is seen, or unpins it.
+function pinChange(button, pin) {
+	const data = new FormData();
+	data.append("log_id", button.dataset.log);
+	const api = pin ? "/api/pin-change" : "/api/unpin-change";
+	postForge(api, data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		refresh();
+	});
+}
+
+// seenBefore is the seen mark before the last mark all as seen on this page,
+// to undo it; null when there is nothing to undo.
+let seenBefore = null;
+
+// markAllSeen marks all changes, up to the last one shown, as seen.
+function markAllSeen(button) {
+	const data = new FormData();
+	data.append("log_id", button.dataset.last);
+	postForge("/api/mark-all-seen", data, (before, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		seenBefore = before;
+		refresh();
+	});
+}
+
+// unmarkAllSeen undoes the last mark all as seen on this page.
+function unmarkAllSeen() {
+	const data = new FormData();
+	data.append("log_id", seenBefore);
+	postForge("/api/unmark-all-seen", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		seenBefore = null;
+		refresh();
+	});
+}
+```]

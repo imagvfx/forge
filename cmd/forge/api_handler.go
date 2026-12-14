@@ -1641,3 +1641,42 @@ func (h *apiHandler) handleRevert(ctx context.Context, w http.ResponseWriter, r 
 	dryRun := r.FormValue("dryrun") != ""
 	return sqlite.Revert(h.db, ctx, rev, dryRun)
 }
+
+func (h *apiHandler) handlePinChange(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	user := forge.UserNameFromContext(ctx)
+	logID, err := strconv.Atoi(r.FormValue("log_id"))
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.PinChange(h.db, ctx, user, logID)
+	return nil, err
+}
+
+func (h *apiHandler) handleUnpinChange(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	user := forge.UserNameFromContext(ctx)
+	logID, err := strconv.Atoi(r.FormValue("log_id"))
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.UnpinChange(h.db, ctx, user, logID)
+	return nil, err
+}
+
+func (h *apiHandler) handleMarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	user := forge.UserNameFromContext(ctx)
+	logID, err := strconv.Atoi(r.FormValue("log_id"))
+	if err != nil {
+		return nil, err
+	}
+	return sqlite.MarkAllSeen(h.db, ctx, user, logID)
+}
+
+func (h *apiHandler) handleUnmarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	user := forge.UserNameFromContext(ctx)
+	logID, err := strconv.Atoi(r.FormValue("log_id"))
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.UnmarkAllSeen(h.db, ctx, user, logID)
+	return nil, err
+}

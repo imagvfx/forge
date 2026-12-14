@@ -1925,6 +1925,85 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 	return nil
 }
 
+// assignedFinder returns the finder of the user's assigned changes.
+// Parents are on unless the user turned them off, and children are off
+// unless the user turned them on.
+func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.AssignedChangeFinder, error) {
+	find := forge.AssignedChangeFinder{User: user, Ancestors: true}
+	sec := sqlite.AssignedSection
+	data, err := sqlite.FindUserData(db, ctx, forge.UserDataFinder{User: user, Section: &sec})
+	if err != nil {
+		return find, err
+	}
+	if len(data) != 0 {
+		find.Ancestors = data[0].Data["parents"] != "off"
+		find.Descendants = data[0].Data["children"] == "on"
+	}
+	return find, nil
+}
+
+// handleAssigned shows the changes the user pinned, then unseen changes by
+// others on the entries assigned to the user.
+func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
+	user := forge.UserNameFromContext(ctx)
+	u, err := sqlite.GetUser(h.db, ctx, user)
+	if err != nil {
+		return err
+	}
+	isAdmin, err := sqlite.IsAdmin(h.db, ctx, user)
+	if err != nil {
+		return err
+	}
+	find, err := assignedFinder(h.db, ctx, user)
+	if err != nil {
+		return err
+	}
+	pinned, err := sqlite.PinnedChanges(h.db, ctx, user)
+	if err != nil {
+		return err
+	}
+	changes, err := sqlite.AssignedChanges(h.db, ctx, find)
+	if err != nil {
+		return err
+	}
+	pinnedIDs := make(map[int]bool)
+	for _, ec := range pinned {
+		for _, c := range ec.Changes {
+			c.When = c.When.Local()
+			pinnedIDs[c.ID] = true
+		}
+	}
+	lastID := 0
+	for _, ec := range changes {
+		for _, c := range ec.Changes {
+			c.When = c.When.Local()
+			lastID = max(lastID, c.ID)
+		}
+	}
+	type changeList struct {
+		Pinned  bool
+		Changes []*forge.EntryChanges
+	}
+	recipe := struct {
+		User        *forge.User
+		UserIsAdmin bool
+		Ancestors   bool
+		Descendants bool
+		Lists       []changeList
+		Pinned      map[int]bool
+		LastID      int
+	}{
+		User:        u,
+		UserIsAdmin: isAdmin,
+		Ancestors:   find.Ancestors,
+		Descendants: find.Descendants,
+		Lists:       []changeList{{Pinned: true, Changes: pinned}, {Changes: changes}},
+		Pinned:      pinnedIDs,
+		LastID:      lastID,
+	}
+	return Tmpl.ExecuteTemplate(w, "assigned.bml", recipe)
+}
+
 // handleUpdatedBy shows what a context changed, as the entries and their items.
 func (h *pageHandler) handleUpdatedBy(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
