@@ -197,6 +197,9 @@ func TestAssignedChanges(t *testing.T) {
 		got := make([]string, 0)
 		for _, c := range changes {
 			s := c.EntryPath + " " + c.Name + " " + c.Before + ">" + c.Value
+			if c.Overwritten {
+				s += " ~"
+			}
 			if c.Seen {
 				s += " *"
 			}
@@ -224,11 +227,12 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Limit: 10}
 	// Bob can read /s/a, as the assignee, but not /s.
+	// The note set again later is overwritten.
 	check("no access to /s", find, []string{
 		"/s/a/comp note >p1",
 		"/s/a tags >+x",
 		"/s/a note two days>n1",
-		"/s/a note old>two days",
+		"/s/a note old>two days ~",
 	}, false)
 	err = AddAccess(db, ctx, &forge.Access{EntryPath: "/s", Name: "bob@x.com", Value: "rw"})
 	if err != nil {
@@ -236,12 +240,13 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	// Bob's own change.
 	setProps(t, db, bob, "c5", []string{"/s/a"}, map[string]string{"note": "n2"})
+	// Bob's own change overwrites too.
 	all := []string{
 		"/s/a/comp note >p1",
 		"/s fps >24",
 		"/s/a tags >+x",
-		"/s/a note two days>n1",
-		"/s/a note old>two days",
+		"/s/a note two days>n1 ~",
+		"/s/a note old>two days ~",
 	}
 	check("all", find, all, false)
 	page := find
@@ -256,7 +261,12 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	until := find
 	until.Until = changes[2].ID
-	check("until tags", until, all[2:], false)
+	// A change after until does not overwrite.
+	check("until tags", until, []string{
+		"/s/a tags >+x",
+		"/s/a note two days>n1",
+		"/s/a note old>two days ~",
+	}, false)
 	only := find
 	only.Ancestors = false
 	only.Descendants = false
@@ -273,15 +283,15 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a/comp note >p1 *",
 		"/s fps >24 *",
 		"/s/a tags >+x *",
-		"/s/a note two days>n1 *",
+		"/s/a note two days>n1 ~ *",
 	}, false)
 	days.Days = MaxChangeDays
 	check("30 days", days, []string{
 		"/s/a/comp note >p1 *",
 		"/s fps >24 *",
 		"/s/a tags >+x *",
-		"/s/a note two days>n1 *",
-		"/s/a note old>two days *",
+		"/s/a note two days>n1 ~ *",
+		"/s/a note old>two days ~ *",
 	}, false)
 	days.Days = MaxChangeDays + 1
 	_, _, err = AssignedChanges(db, bob, days)

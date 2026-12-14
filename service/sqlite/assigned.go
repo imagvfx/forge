@@ -241,6 +241,10 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, false, err
 	}
+	err = addOverwritten(tx, ctx, page, until)
+	if err != nil {
+		return nil, false, err
+	}
 	return page, end < len(changes), nil
 }
 
@@ -273,6 +277,35 @@ func addBefore(tx *sql.Tx, ctx context.Context, changes []*forge.Change) error {
 		}
 		var err error
 		c.Before, err = earlierValue(tx, ctx, c.Log)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// addOverwritten marks the changes that a later log, up to the until log,
+// set again.
+// Logs that keep only the changed lines, like tags, are not overwritten.
+func addOverwritten(tx *sql.Tx, ctx context.Context, changes []*forge.Change, until int) error {
+	for _, c := range changes {
+		if diffTypes[c.Type] {
+			continue
+		}
+		err := tx.QueryRowContext(ctx, `
+			SELECT EXISTS (
+				SELECT 1 FROM logs
+				JOIN entries ON logs.entry_id = entries.id
+				WHERE entries.path = ?
+					AND logs.ctg = ?
+					AND logs.name = ?
+					AND logs.id > ?
+					AND logs.id <= ?
+					AND logs.action != 'rename'
+			)
+		`,
+			c.EntryPath, c.Category, c.Name, c.ID, until,
+		).Scan(&c.Overwritten)
 		if err != nil {
 			return err
 		}

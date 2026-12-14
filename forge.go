@@ -331,6 +331,8 @@ type Change struct {
 	UserCalled string
 	// Seen tells whether the user marked the change as seen.
 	Seen bool
+	// Overwritten tells whether a later change set the same item again.
+	Overwritten bool
 }
 
 func (l *Log) String() string {

@@ -68,6 +68,11 @@ Day views show only the split. */
 	opacity: 0.3;
 }
 
+/* A change set again later is struck through. */
+.assignedTable tr.overwritten .value {
+	text-decoration: line-through;
+}
+
 /* A split row sets the seen changes apart below the unseen ones. */
 .assignedTable tr.assignedSplit td {
 	padding: 2.2rem 0.6rem 0.6rem;
@@ -239,7 +244,7 @@ Day views show only the split. */
 					{{if and (not $prevSeen) $c.Seen}}
 					{{template "assignedSplit"}}
 					{{end}}
-					<tr class="assignedRow{{if eq $prev $c.EntryPath}} same{{end}}{{if $c.Seen}} seen{{end}}" data-log="{{$c.ID}}"> [
+					<tr class="assignedRow{{if eq $prev $c.EntryPath}} same{{end}}{{if $c.Seen}} seen{{end}}{{if $c.Overwritten}} overwritten{{end}}" data-log="{{$c.ID}}"> [
 						<td> [
 							<button class="assignedSeen" title="mark seen up to here, or unseen if already the last seen" onclick="setSeenMark(this)"> [
 								<img src="/asset/icon/eye-lucide.svg"> []

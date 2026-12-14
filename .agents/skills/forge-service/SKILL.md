@@ -46,7 +46,8 @@ name.
   holds `Revert`, which can run as a dry run to report what it would change.
   `assigned.go` holds `AssignedChanges`, which reads logs newest first and
   stops at the time window, as `time` has no index. It filters the whole
-  window in Go, then finds before values only for the page. It finds
+  window in Go, then finds before values and overwritten changes only for
+  the page. It finds
   assignees by scanning `properties`, which is fast enough without an index
   on `val`.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,

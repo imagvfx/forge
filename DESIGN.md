@@ -134,6 +134,9 @@ not miss a change that affects their work.
 - Views: the unseen changes, or all changes of the last 1 to 30 days, seen
   or not. Changes older than 30 days do not show.
 - Order: newest first. Users show by how they are called.
+- Overwritten: a change is struck through when a later change, by anyone,
+  set the same item again. Tag, entry link and chat changes are never
+  overwritten.
 - Pages: the list shows a page at a time. It holds to the latest change when
   it was opened, so a new change does not shift the pages; changing the view
   takes the latest changes again.
