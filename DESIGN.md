@@ -119,6 +119,28 @@ can be viewed and undone as a unit.
 - Context view: the changes of a context are listed by entry, and entries the
   user cannot read are left out.
 
+### Assigned Changes
+
+A user sees what others changed on the entries assigned to them, so they do
+not miss a change that affects their work.
+
+- Scope: the assigned entries that are not archived, plus their ancestors up
+  to the root and their descendants. Ancestors are on and descendants are
+  off until the user changes them, and the choice is kept per user.
+- Only property and environ updates by others show, from entries the user can
+  read. An entry shows once even when reached from several assigned entries.
+- Each change shows the value before it. Tag, entry link and chat changes
+  already show only what changed.
+- Seen mark: the user marks all changes as seen up to the last change shown,
+  so a change made while reading still shows next time. This is not offered
+  while the list is narrowed, so hidden changes are not marked by accident.
+  The user can undo it only while still on the page.
+- Pinned changes: the user can pin any number of changes. They also show on
+  top, even after they are seen, regardless of the time limits, until
+  unpinned. Pinning a change does not take it out of the unseen list.
+- Changes older than 30 days do not show, seen or not. The page can narrow
+  the list further to the last 1 or 7 days.
+
 
 ### Session
 

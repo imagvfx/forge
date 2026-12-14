@@ -44,6 +44,9 @@ name.
   `ctg`, `name`, `typ`, `val`, and `time`. `index_logs_ctx_id` serves
   `ContextLogs`, which lists a context's logs the user can read. `revert.go`
   holds `Revert`, which can run as a dry run to report what it would change.
+  `assigned.go` holds `AssignedChanges`, which reads logs newest first and
+  stops at the time window, as `time` has no index. It finds assignees by
+  scanning `properties`, which is fast enough without an index on `val`.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,
   `member.go`): shared table for users (`is_group=false`) and groups
   (`is_group=true`), plus memberships.
@@ -51,6 +54,9 @@ name.
 - `user_settings` (`setting.go`): per-user UI preferences including
   `show_archived`.
 - `user_data` (`user_data.go`): arbitrary per-user section/key/value data.
+  The `assigned_page` user data section keeps `parents` and `children`,
+  `seen_until` (the last seen log id) and `pinned` (log ids joined by
+  commas).
 - `sessions` (`session.go`): login session ids with `user` and `created_at`.
   `AddSession` removes rows older than 30 days, the `securecookie` lifetime.
 

@@ -32,6 +32,11 @@ stay in `service/sqlite`.
 - `cmd/forge/tmpl/`: BML templates and templated CSS (`entry.bml.css`).
   `updated-by.bml` lists the changes of one `ctx_id` (`/updated-by`), linked
   from the item history, which also posts reverts to `/api/revert`.
+  `assigned.bml` (`/assigned`) lists pinned changes, then unseen changes on
+  the user's assigned entries, and posts `/api/pin-change`,
+  `/api/unpin-change`, `/api/mark-all-seen` and `/api/unmark-all-seen`.
+  Its data lives in the `assigned_page` user data section. `nav.bml` links
+  it with a bell, dimmed unless `/api/has-unseen-changes` says otherwise.
 - `cmd/forge/asset/`: client-side JS, static CSS, icons, and images served
   under `/asset/`. `common.js` has `confirmDialog`, the shared confirm popup.
 - `cmd/forge/config/`: `forge.toml` and `entry.toml`.
