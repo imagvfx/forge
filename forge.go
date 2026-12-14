@@ -306,6 +306,27 @@ type Log struct {
 	When      time.Time
 }
 
+// AssignedChangeFinder finds unseen changes by others on the entries
+// assigned to the user.
+type AssignedChangeFinder struct {
+	User        string
+	Ancestors   bool
+	Descendants bool
+}
+
+// Change is a log with the value right before it.
+// Before is empty for logs that keep only the changed lines, like tags.
+type Change struct {
+	*Log
+	Before string
+}
+
+// EntryChanges are the changes of an entry.
+type EntryChanges struct {
+	EntryPath string
+	Changes   []*Change
+}
+
 func (l *Log) String() string {
 	s := fmt.Sprintf("%v: %v %v %v: %v", l.When, l.User, l.Action, l.Category, l.Name)
 	if l.Value != "" {
