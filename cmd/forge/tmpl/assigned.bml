@@ -17,14 +17,20 @@
 	color: var(--color-text-muted);
 }
 
-.assignedFilter button {
+/* Buttons show as plain text or icons. */
+.assignedFilter button,
+.assignedAction,
+.assignedOrder {
 	padding: 0;
-	margin-right: 0.5rem;
 	border: none;
 	background: none;
+	cursor: pointer;
+}
+
+.assignedFilter button {
+	margin-right: 0.5rem;
 	font: inherit;
 	color: var(--color-text-muted);
-	cursor: pointer;
 }
 
 /* The pager keeps the range in the middle, with or without prev and next,
@@ -54,13 +60,9 @@ and room below the list. */
 }
 
 .assignedAction {
-	padding: 0;
-	border: none;
-	background: none;
 	font: inherit;
 	font-size: 0.8rem;
 	color: var(--color-text-muted);
-	cursor: pointer;
 }
 
 .assignedActions {
@@ -76,10 +78,6 @@ and room below the list. */
 
 /* The order flips on click; the arrow points up for oldest first. */
 .assignedOrder {
-	padding: 0;
-	border: none;
-	background: none;
-	cursor: pointer;
 	opacity: 0.6;
 }
 
