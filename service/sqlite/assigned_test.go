@@ -144,31 +144,6 @@ func TestSeenMark(t *testing.T) {
 	if err == nil {
 		t.Fatal("another user: want an error")
 	}
-	// The seen mark moves either way.
-	before, err := SetSeenMark(db, bob, "bob@x.com", 8)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if before != 2 {
-		t.Fatalf("before: got %d, want 2", before)
-	}
-	check(8)
-	before, err = SetSeenMark(db, bob, "bob@x.com", 4)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if before != 8 {
-		t.Fatalf("before: got %d, want 8", before)
-	}
-	check(4)
-	_, err = SetSeenMark(db, bob, "bob@x.com", -1)
-	if err == nil {
-		t.Fatal("negative: want an error")
-	}
-	_, err = SetSeenMark(db, bob, "carol@x.com", 9)
-	if err == nil {
-		t.Fatal("another user: want an error")
-	}
 }
 
 func TestAssignedChanges(t *testing.T) {
@@ -192,16 +167,13 @@ func TestAssignedChanges(t *testing.T) {
 	setProps(t, db, ctx, "c2", []string{"/s/a"}, map[string]string{"tags": "+x"})
 	setProps(t, db, ctx, "c3", []string{"/s"}, map[string]string{"fps": "24"})
 	setProps(t, db, ctx, "c4", []string{"/s/a/comp", "/s/b"}, map[string]string{"note": "p1"})
-	// show lists the changes, with a star on the seen ones.
+	// show lists the changes.
 	show := func(changes []*forge.Change) []string {
 		got := make([]string, 0)
 		for _, c := range changes {
 			s := c.EntryPath + " " + c.Name + " " + c.Before + ">" + c.Value
 			if c.Overwritten {
 				s += " ~"
-			}
-			if c.Seen {
-				s += " *"
 			}
 			got = append(got, s)
 		}
@@ -225,7 +197,7 @@ func TestAssignedChanges(t *testing.T) {
 			t.Fatalf("%v: more: got %v, want %v", label, more, wantMore)
 		}
 	}
-	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Limit: 10}
+	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Newest: true, Limit: 10}
 	// Bob can read /s/a, as the assignee, but not /s.
 	// The note set again later is overwritten.
 	check("no access to /s", find, []string{
@@ -249,6 +221,15 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a note old>two days ~",
 	}
 	check("all", find, all, false)
+	oldest := find
+	oldest.Newest = false
+	check("oldest first", oldest, []string{
+		"/s/a note old>two days ~",
+		"/s/a note two days>n1 ~",
+		"/s/a tags >+x",
+		"/s fps >24",
+		"/s/a/comp note >p1",
+	}, false)
 	page := find
 	page.Offset = 2
 	page.Limit = 2
@@ -271,33 +252,12 @@ func TestAssignedChanges(t *testing.T) {
 	only.Ancestors = false
 	only.Descendants = false
 	check("assigned only", only, all[2:], false)
-	_, err = MarkAllSeen(db, bob, "bob@x.com", changes[0].ID)
+	// Only the changes after the seen mark show.
+	_, err = MarkAllSeen(db, bob, "bob@x.com", changes[1].ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	check("seen", find, []string{}, false)
-	// Days show the seen changes too.
-	days := find
-	days.Days = 1
-	check("1 day", days, []string{
-		"/s/a/comp note >p1 *",
-		"/s fps >24 *",
-		"/s/a tags >+x *",
-		"/s/a note two days>n1 ~ *",
-	}, false)
-	days.Days = MaxChangeDays
-	check("30 days", days, []string{
-		"/s/a/comp note >p1 *",
-		"/s fps >24 *",
-		"/s/a tags >+x *",
-		"/s/a note two days>n1 ~ *",
-		"/s/a note old>two days ~ *",
-	}, false)
-	days.Days = MaxChangeDays + 1
-	_, _, err = AssignedChanges(db, bob, days)
-	if err == nil {
-		t.Fatal("too many days: want an error")
-	}
+	check("seen", find, all[:1], false)
 	// Users show how they are called, or their names.
 	for u, called := range map[string]string{"admin@x.com": "Zed", "carol@x.com": "Amy"} {
 		err = UpdateUser(db, ctx, forge.UserUpdater{Name: u, Called: &called})
@@ -311,8 +271,7 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	carol := forge.ContextWithUserName(context.Background(), "carol@x.com")
 	setProps(t, db, carol, "c6", []string{"/s/a"}, map[string]string{"note": "n3"})
-	days.Days = MaxChangeDays
-	changes, _, err = AssignedChanges(db, bob, days)
+	changes, _, err = AssignedChanges(db, bob, find)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,8 +279,13 @@ func TestAssignedChanges(t *testing.T) {
 	for _, c := range changes {
 		got = append(got, c.UserCalled)
 	}
-	want := []string{"Amy", "Zed", "Zed", "Zed", "Zed", "Zed"}
+	want := []string{"Amy", "Zed"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("called: got %q, want %q", got, want)
 	}
+	_, err = MarkAllSeen(db, bob, "bob@x.com", changes[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("all seen", find, []string{}, false)
 }

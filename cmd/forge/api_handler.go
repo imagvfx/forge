@@ -1667,17 +1667,6 @@ func (h *apiHandler) handleHasUnseenChanges(ctx context.Context, w http.Response
 	return len(changes) != 0, nil
 }
 
-// handleSetSeenMark moves the seen mark of the user to the log, forward or
-// back.
-func (h *apiHandler) handleSetSeenMark(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	user := forge.UserNameFromContext(ctx)
-	logID, err := strconv.Atoi(r.FormValue("log_id"))
-	if err != nil {
-		return nil, err
-	}
-	return sqlite.SetSeenMark(h.db, ctx, user, logID)
-}
-
 func (h *apiHandler) handleUnmarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	logID, err := strconv.Atoi(r.FormValue("log_id"))

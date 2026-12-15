@@ -46,8 +46,9 @@ name.
   holds `Revert`, which can run as a dry run to report what it would change.
   `assigned.go` holds `AssignedChanges`, which reads logs newest first and
   stops at the time window, as `time` has no index. It filters the whole
-  window in Go, then finds before values and overwritten changes only for
-  the page. It finds
+  window in Go, puts it oldest first unless the finder asks for newest
+  first, then finds before values and overwritten changes only for the
+  page. It finds
   assignees by scanning `properties`, which is fast enough without an index
   on `val`.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,
@@ -57,8 +58,8 @@ name.
 - `user_settings` (`setting.go`): per-user UI preferences including
   `show_archived`.
 - `user_data` (`user_data.go`): arbitrary per-user section/key/value data.
-  The `assigned_page` user data section keeps `parents` and `children`,
-  and `seen_until` (the last seen log id).
+  The `assigned_page` user data section keeps `parents`, `children`,
+  `order` (`oldest` or `newest`), and `seen_until` (the last seen log id).
 - `sessions` (`session.go`): login session ids with `user` and `created_at`.
   `AddSession` removes rows older than 30 days, the `securecookie` lifetime.
 

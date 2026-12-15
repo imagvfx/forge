@@ -131,23 +131,18 @@ not miss a change that affects their work.
   read. An entry shows once even when reached from several assigned entries.
 - Each change shows the value before it. Tag, entry link and chat changes
   already show only what changed.
-- Views: the unseen changes, or all changes of the last 1 to 30 days, seen
-  or not. Changes older than 30 days do not show.
-- Order: newest first. Users show by how they are called.
+- Only unseen changes show. Changes older than 30 days do not show.
+- Order: newest first, unless the user picks oldest first to read them in
+  order. The choice is kept per user. Users show by how they are called.
 - Overwritten: a change is struck through when a later change, by anyone,
   set the same item again. Tag, entry link and chat changes are never
   overwritten.
 - Pages: the list shows a page at a time. It holds to the latest change when
-  it was opened, so a new change does not shift the pages; changing the view
-  takes the latest changes again.
+  it was opened, so a new change does not shift the pages; changing the
+  order or scope takes the latest changes again.
 - Seen mark: the user marks all unseen changes as seen, on every page, up to
   the latest change when the list was opened, so a change made while reading
-  still shows next time. It is offered only in the unseen view. The user can
-  undo it only while still on the page. A split sets seen changes apart
-  below the unseen ones, even across pages, and in the unseen view they also
-  look faint. The user can also move the mark by any change: an unseen one
-  turns seen with older ones, and a seen one turns unseen with newer ones.
-  The last such move can be undone from the split while still on the page.
+  still shows next time. The user can undo it only while still on the page.
 
 
 ### Session

@@ -312,9 +312,8 @@ type AssignedChangeFinder struct {
 	User        string
 	Ancestors   bool
 	Descendants bool
-	// Days shows the changes of the last days, seen or not.
-	// Zero shows the unseen changes instead.
-	Days int
+	// Newest shows the newest changes first, instead of the oldest.
+	Newest bool
 	// Until is the last log to show, so the pages do not shift with new
 	// changes; zero shows up to the latest.
 	Until  int
@@ -329,8 +328,6 @@ type Change struct {
 	Before string
 	// UserCalled is how the user who changed it is called.
 	UserCalled string
-	// Seen tells whether the user marked the change as seen.
-	Seen bool
 	// Overwritten tells whether a later change set the same item again.
 	Overwritten bool
 }

@@ -1929,8 +1929,9 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 // assignedFinder returns the finder of the user's assigned changes.
 // Parents are on unless the user turned them off, and children are off
 // unless the user turned them on.
+// Changes go newest first unless the user picked oldest first.
 func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.AssignedChangeFinder, error) {
-	find := forge.AssignedChangeFinder{User: user, Ancestors: true}
+	find := forge.AssignedChangeFinder{User: user, Ancestors: true, Newest: true}
 	sec := sqlite.AssignedSection
 	data, err := sqlite.FindUserData(db, ctx, forge.UserDataFinder{User: user, Section: &sec})
 	if err != nil {
@@ -1939,6 +1940,7 @@ func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.Assigne
 	if len(data) != 0 {
 		find.Ancestors = data[0].Data["parents"] != "off"
 		find.Descendants = data[0].Data["children"] == "on"
+		find.Newest = data[0].Data["order"] != "oldest"
 	}
 	return find, nil
 }
@@ -1961,8 +1963,7 @@ func queryInt(r *http.Request, key string) (int, error) {
 
 // handleAssigned shows a page of changes by others on the entries assigned to
 // the user.
-// The query picks the days (none for unseen), offset, and the last log
-// to show; a missing last log takes the latest one.
+// The query picks the offset and the last log to show; a missing last log takes the latest one.
 func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1974,10 +1975,6 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		return err
 	}
 	find, err := assignedFinder(h.db, ctx, user)
-	if err != nil {
-		return err
-	}
-	days, err := queryInt(r, "days")
 	if err != nil {
 		return err
 	}
@@ -1995,27 +1992,13 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 			return err
 		}
 	}
-	find.Days = min(max(days, 0), sqlite.MaxChangeDays)
 	find.Until = until
 	offset = max(offset, 0)
 	find.Offset = offset
 	find.Limit = assignedPageSize
-	if offset > 0 {
-		// Take the change before the page too, to split the seen changes
-		// from it.
-		find.Offset--
-		find.Limit++
-	}
 	changes, more, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return err
-	}
-	prevLog := 0
-	prevSeen := true
-	if offset > 0 && len(changes) > 0 {
-		prevLog = changes[0].ID
-		prevSeen = changes[0].Seen
-		changes = changes[1:]
 	}
 	for _, c := range changes {
 		c.When = c.When.Local()
@@ -2025,12 +2008,10 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		UserIsAdmin bool
 		Ancestors   bool
 		Descendants bool
-		Days        int
+		Newest      bool
 		Until       int
 		Offset      int
 		Changes     []*forge.Change
-		PrevLog     int
-		PrevSeen    bool
 		PrevOffset  int
 		NextOffset  int
 		More        bool
@@ -2039,12 +2020,10 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		UserIsAdmin: isAdmin,
 		Ancestors:   find.Ancestors,
 		Descendants: find.Descendants,
-		Days:        find.Days,
+		Newest:      find.Newest,
 		Until:       find.Until,
 		Offset:      offset,
 		Changes:     changes,
-		PrevLog:     prevLog,
-		PrevSeen:    prevSeen,
 		PrevOffset:  max(offset-assignedPageSize, 0),
 		NextOffset:  offset + len(changes),
 		More:        more,

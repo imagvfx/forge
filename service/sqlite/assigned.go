@@ -3,9 +3,9 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"math"
 	"path"
+	"slices"
 	"strconv"
 	"time"
 
@@ -13,11 +13,11 @@ import (
 )
 
 // AssignedSection is the user data section of the assigned page.
-// It keeps "parents" and "children" as "on" or "off", "seen_until" as the id
-// of the last log the user saw.
+// It keeps "parents" and "children" as "on" or "off", "order" as "oldest"
+// or "newest", and "seen_until" as the id of the last log the user saw.
 const AssignedSection = "assigned_page"
 
-// MaxChangeDays is how many days back changes go, seen or not.
+// MaxChangeDays is how many days back unseen changes go.
 const MaxChangeDays = 30
 
 // diffTypes are the property types whose logs keep only the changed lines.
@@ -136,34 +136,8 @@ func UnmarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) erro
 	return tx.Commit()
 }
 
-// SetSeenMark moves the seen mark of the user to the log, forward or back,
-// so the change of the log and older ones are seen.
-// It returns the mark before, to undo it with another SetSeenMark.
-func SetSeenMark(db *sql.DB, ctx context.Context, user string, logID int) (int, error) {
-	if forge.UserNameFromContext(ctx) != user {
-		return 0, forge.Unauthorized("cannot set the seen mark for another user")
-	}
-	if logID < 0 {
-		return 0, fmt.Errorf("invalid log id: %d", logID)
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
-	seen, err := seenMark(tx, ctx, user)
-	if err != nil {
-		return 0, err
-	}
-	err = setUserData(tx, ctx, user, AssignedSection, "seen_until", strconv.Itoa(logID))
-	if err != nil {
-		return 0, err
-	}
-	return seen, tx.Commit()
-}
-
 // AssignedChanges returns a page of changes by others on the entries
-// assigned to the user, in the view of the finder, newest first.
+// assigned to the user, in the view and order of the finder.
 // It also tells whether more changes follow the page.
 // It skips entries the user cannot read.
 func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.Change, bool, error) {
@@ -187,9 +161,6 @@ func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeF
 }
 
 func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.Change, bool, error) {
-	if find.Days < 0 || find.Days > MaxChangeDays {
-		return nil, false, fmt.Errorf("days should be between 0 and %v: %v", MaxChangeDays, find.Days)
-	}
 	related, err := relatedEntries(tx, ctx, find)
 	if err != nil {
 		return nil, false, err
@@ -198,19 +169,12 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, false, err
 	}
-	days := find.Days
-	after := 0
-	if days == 0 {
-		// Unseen changes go as far back as any.
-		days = MaxChangeDays
-		after = seen
-	}
 	until := find.Until
 	if until == 0 {
 		until = math.MaxInt
 	}
-	since := time.Now().Add(-time.Duration(days) * 24 * time.Hour)
-	logs, err := logsByOthers(tx, ctx, find.User, after, until, since)
+	since := time.Now().Add(-MaxChangeDays * 24 * time.Hour)
+	logs, err := logsByOthers(tx, ctx, find.User, seen, until, since)
 	if err != nil {
 		return nil, false, err
 	}
@@ -228,7 +192,10 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 		if mode == nil {
 			continue
 		}
-		changes = append(changes, &forge.Change{Log: l, Seen: l.ID <= seen})
+		changes = append(changes, &forge.Change{Log: l})
+	}
+	if !find.Newest {
+		slices.Reverse(changes)
 	}
 	err = addUserCalled(tx, ctx, changes)
 	if err != nil {
