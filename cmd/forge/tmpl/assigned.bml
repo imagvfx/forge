@@ -137,10 +137,6 @@ and room below the list. */
 	min-width: 32rem;
 }
 
-.assignedTable .before {
-	color: #888;
-}
-
 /* Who and when stay muted, behind the changes. */
 .assignedTable .who {
 	color: var(--color-text-muted);
@@ -184,10 +180,6 @@ and room below the list. */
 						<td> [<a class="assignedPath" href="{{$c.EntryPath}}"> [{{$c.EntryPath}}]]
 						<td> [<a href="/logs?path={{$c.EntryPath}}&category={{$c.Category}}&name={{$c.Name}}"> [{{$c.Name}}]]
 						<td class="values"> [
-							{{if not (or (eq $c.Type "tag") (eq $c.Type "entry_link") (eq $c.Type "chat"))}}
-							<span class="value before"> [{{$c.Before}}]
-							<span class="before"> [→]
-							{{end}}
 							<span class="value"> [{{$c.Value}}]
 						]
 						<td class="who" title="{{$c.User}}"> [{{$c.UserCalled}}]
