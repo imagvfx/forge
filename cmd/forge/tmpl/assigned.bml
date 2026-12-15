@@ -27,11 +27,6 @@
 	cursor: pointer;
 }
 
-.assignedFilter button.current {
-	color: var(--color-text);
-	font-weight: bold;
-}
-
 /* The pager keeps the range in the middle, with or without prev and next,
 and room below the list. */
 .assignedPager {
