@@ -71,12 +71,11 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		// Note: Google Chrome (and maybe other browsers too) secretly loads this page again from background.
 		// Skip to create a new state in that case, as that will break this whole login process.
 		if session["state"] == "" {
-			seed := make([]byte, 1024)
-			rand.Read(seed)
-			hs := sha256.New()
-			hs.Write(seed)
-			state := fmt.Sprintf("%x", hs.Sum(nil))
-			session["state"] = state
+			session["state"] = newLoginToken()
+		}
+		// nonce prevents replay attack
+		if session["nonce"] == "" {
+			session["nonce"] = newLoginToken()
 		}
 		entryURL := r.URL.String()
 		if r.URL.Path == "/login" {
@@ -99,13 +98,6 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		setSession(w, session)
-
-		// nonce prevents replay attack
-		seed := make([]byte, 1024)
-		rand.Read(seed)
-		hs := sha256.New()
-		hs.Write(seed)
-		nonce := fmt.Sprintf("%x", hs.Sum(nil))
 		recipe := struct {
 			OIDC      *forge.OIDC
 			OIDCState string
@@ -113,7 +105,7 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		}{
 			OIDC:      h.oidc,
 			OIDCState: session["state"],
-			OIDCNonce: nonce,
+			OIDCNonce: session["nonce"],
 		}
 		err = Tmpl.ExecuteTemplate(w, "login.bml", recipe)
 		if err != nil {
@@ -122,6 +114,15 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		return nil
 	}()
 	handleError(w, err)
+}
+
+// newLoginToken returns a random token for the state or nonce of a login.
+func newLoginToken() string {
+	seed := make([]byte, 1024)
+	rand.Read(seed)
+	hs := sha256.New()
+	hs.Write(seed)
+	return fmt.Sprintf("%x", hs.Sum(nil))
 }
 
 func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
@@ -174,6 +175,12 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		if session["nonce"] == "" {
+			return fmt.Errorf("no login nonce in session")
+		}
+		if op.Nonce != session["nonce"] {
+			return fmt.Errorf("sent and received nonces are different")
+		}
 		if !op.EmailVerified {
 			return forge.Unauthorized("email not verified: %s", op.Email)
 		}
@@ -207,6 +214,7 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		session["sid"] = sid
 		// clear session info that was created for the login process.
 		session["state"] = ""
+		session["nonce"] = ""
 		appKey := session["app_session_key"]
 		session["app_session_key"] = ""
 		appPort := session["app_port"]
@@ -320,4 +328,5 @@ type OIDCPayload struct {
 	Email         string `json:"email"`
 	EmailVerified bool   `json:"email_verified"`
 	Name          string `json:"name"`
+	Nonce         string `json:"nonce"`
 }
