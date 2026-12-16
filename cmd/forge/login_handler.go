@@ -131,6 +131,10 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 			clearSession(w)
 			return err
 		}
+		if session["state"] == "" {
+			// The login did not start here, or it already ended.
+			return fmt.Errorf("no login state in session")
+		}
 		if r.FormValue("state") != session["state"] {
 			return fmt.Errorf("send and recieved states are different")
 		}
