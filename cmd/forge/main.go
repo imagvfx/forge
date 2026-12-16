@@ -50,7 +50,7 @@ func main() {
 	)
 	flag.StringVar(&addr, "addr", "0.0.0.0:80:443", "address to bind. automatic port forwarding will be enabled, if two ports are specified")
 	flag.StringVar(&host, "host", "", "host name of the site let users access this program. (env: FORGE_HOST)")
-	flag.StringVar(&domain, "domain", "", "domain name of the site, same as the host name if empty. (env: FORGE_DOMAIN)")
+	flag.StringVar(&domain, "domain", "", "comma list of mail domains allowed to log in, or * for every domain. root domain of the host if empty. (env: FORGE_DOMAIN)")
 	flag.BoolVar(&insecure, "insecure", false, "use http instead of https for testing")
 	flag.BoolVar(&dev, "dev", false, "bypass login and sign in as -dev-user")
 	flag.StringVar(&devUser, "dev-user", "", "user email for -dev mode (env: FORGE_DEV_USER)")
@@ -77,8 +77,12 @@ func main() {
 	if domain == "" {
 		domain = os.Getenv("FORGE_DOMAIN")
 		if domain == "" {
-			domain = host
+			domain = rootDomain(host)
 		}
+	}
+	mailDomains := parseMailDomains(domain)
+	if len(mailDomains) == 0 {
+		log.Print("warning: no mail domain to allow, every login will be refused")
 	}
 	if n == 2 {
 		if insecure {
@@ -210,10 +214,11 @@ func main() {
 			ClientID:     os.Getenv("OIDC_CLIENT_ID"),
 			ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
 			RedirectURI:  "https://" + host + "/login/callback/google",
-			HostDomain:   domain,
+			HostDomain:   hostedDomain(mailDomains),
 		},
-		apps:    appSessionMan,
-		devUser: devUser,
+		mailDomains: mailDomains,
+		apps:        appSessionMan,
+		devUser:     devUser,
 	}
 	page := &pageHandler{
 		db:    db,

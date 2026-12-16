@@ -11,6 +11,7 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.6
 	github.com/xuri/excelize/v2 v2.7.1
 	golang.org/x/image v0.5.0
+	golang.org/x/net v0.10.0
 )
 
 require (
@@ -20,6 +21,5 @@ require (
 	github.com/xuri/efp v0.0.0-20230422071738-01f4e37c47e9 // indirect
 	github.com/xuri/nfp v0.0.0-20230503010013-3f38cdbb0b83 // indirect
 	golang.org/x/crypto v0.9.0 // indirect
-	golang.org/x/net v0.10.0 // indirect
 	golang.org/x/text v0.9.0 // indirect
 )

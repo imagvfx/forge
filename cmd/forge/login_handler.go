@@ -19,10 +19,11 @@ import (
 )
 
 type loginHandler struct {
-	db      *sql.DB
-	oidc    *forge.OIDC
-	apps    *AppSessionManager
-	devUser string
+	db          *sql.DB
+	oidc        *forge.OIDC
+	mailDomains []string
+	apps        *AppSessionManager
+	devUser     string
 }
 
 func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
@@ -146,6 +147,12 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		if !op.EmailVerified {
+			return forge.Unauthorized("email not verified: %s", op.Email)
+		}
+		if !allowEmail(op.Email, h.mailDomains) {
+			return forge.Unauthorized("email domain not allowed: %s", op.Email)
+		}
 		user := op.Email
 		called := op.Name
 		ctx := forge.ContextWithContextID(r.Context(), uuid.NewString())
@@ -237,6 +244,7 @@ type OIDCResponse struct {
 }
 
 type OIDCPayload struct {
-	Email string `json:"email"`
-	Name  string `json:"name"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
+	Name          string `json:"name"`
 }

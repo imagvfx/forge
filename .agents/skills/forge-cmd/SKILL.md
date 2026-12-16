@@ -50,7 +50,10 @@ stay in `service/sqlite`.
 - `-addr`: bind address (`0.0.0.0:80:443` by default). In HTTPS mode, two ports
   enable HTTP-to-HTTPS redirect from the first port to the second.
 - `-host` / `FORGE_HOST`: public hostname used in OIDC redirect URI.
-- `-domain` / `FORGE_DOMAIN`: OIDC hosted domain (defaults to host).
+- `-domain` / `FORGE_DOMAIN`: comma list of mail domains allowed to log in,
+  or `*` for every domain (defaults to the root domain of the host). The
+  Google login page shows only that domain's accounts for one domain, and
+  every Workspace account for several.
 - `-insecure`: run plain HTTP without TLS cert/key files.
 - `-dev`: bypass login and sign in as `-dev-user`.
 - `-dev-user` / `FORGE_DEV_USER`: user email for `-dev` mode (auto-created if
