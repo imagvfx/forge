@@ -312,13 +312,30 @@ type AssignedChangeFinder struct {
 	User        string
 	Ancestors   bool
 	Descendants bool
-	// Newest shows the newest changes first, instead of the oldest.
-	Newest bool
+	// ByName sorts the changes by item name, then by entry path,
+	// instead of by time, newest first.
+	ByName bool
+	// Reverse flips the sort: oldest first, or Z to A.
+	// With Group, it flips only the order of the entries.
+	Reverse bool
+	// Group puts the changes of an entry together, and keeps an entry
+	// whole on a page.
+	Group bool
 	// Until is the last log to show, so the pages do not shift with new
 	// changes; zero shows up to the latest.
 	Until  int
 	Offset int
 	Limit  int
+}
+
+// AssignedPage is a page of assigned changes.
+type AssignedPage struct {
+	Changes []*Change
+	// Offset is where the page starts. When grouped, it can be before the
+	// offset asked for, to show the whole entry.
+	Offset int
+	// More tells whether more changes follow the page.
+	More bool
 }
 
 // Change is a log with the value right before it.

@@ -1486,9 +1486,11 @@ func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter,
 // assignedFinder returns the finder of the user's assigned changes.
 // Parents are on unless the user turned them off, and children are off
 // unless the user turned them on.
-// Changes go newest first unless the user picked oldest first.
+// Changes go by time, newest first, unless the user picked the name sort or
+// flipped the order, and are grouped by entry only if the user picked an
+// entry sort.
 func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.AssignedChangeFinder, error) {
-	find := forge.AssignedChangeFinder{User: user, Ancestors: true, Newest: true}
+	find := forge.AssignedChangeFinder{User: user, Ancestors: true}
 	sec := sqlite.AssignedSection
 	data, err := sqlite.FindUserData(db, ctx, forge.UserDataFinder{User: user, Section: &sec})
 	if err != nil {
@@ -1497,7 +1499,10 @@ func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.Assigne
 	if len(data) != 0 {
 		find.Ancestors = data[0].Data["parents"] != "off"
 		find.Descendants = data[0].Data["children"] == "on"
-		find.Newest = data[0].Data["order"] != "oldest"
+		sort := data[0].Data["sort"]
+		find.ByName = sort == "name" || sort == "entry_name"
+		find.Group = sort == "entry_updated" || sort == "entry_name"
+		find.Reverse = data[0].Data["order"] == "oldest"
 	}
 	return find, nil
 }
@@ -1553,11 +1558,11 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	offset = max(offset, 0)
 	find.Offset = offset
 	find.Limit = assignedPageSize
-	changes, more, err := sqlite.AssignedChanges(h.db, ctx, find)
+	page, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return err
 	}
-	for _, c := range changes {
+	for _, c := range page.Changes {
 		c.When = c.When.Local()
 	}
 	recipe := struct {
@@ -1565,7 +1570,9 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		UserIsAdmin bool
 		Ancestors   bool
 		Descendants bool
-		Newest      bool
+		ByName      bool
+		Reverse     bool
+		Group       bool
 		Until       int
 		Offset      int
 		Changes     []*forge.Change
@@ -1577,13 +1584,15 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		UserIsAdmin: isAdmin,
 		Ancestors:   find.Ancestors,
 		Descendants: find.Descendants,
-		Newest:      find.Newest,
+		ByName:      find.ByName,
+		Reverse:     find.Reverse,
+		Group:       find.Group,
 		Until:       find.Until,
-		Offset:      offset,
-		Changes:     changes,
-		PrevOffset:  max(offset-assignedPageSize, 0),
-		NextOffset:  offset + len(changes),
-		More:        more,
+		Offset:      page.Offset,
+		Changes:     page.Changes,
+		PrevOffset:  max(page.Offset-assignedPageSize, 0),
+		NextOffset:  page.Offset + len(page.Changes),
+		More:        page.More,
 	}
 	return Tmpl.ExecuteTemplate(w, "assigned.bml", recipe)
 }

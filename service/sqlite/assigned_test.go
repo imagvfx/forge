@@ -181,11 +181,11 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	get := func(find forge.AssignedChangeFinder) ([]string, bool) {
 		t.Helper()
-		changes, more, err := AssignedChanges(db, bob, find)
+		page, err := AssignedChanges(db, bob, find)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return show(changes), more
+		return show(page.Changes), page.More
 	}
 	check := func(label string, find forge.AssignedChangeFinder, want []string, wantMore bool) {
 		t.Helper()
@@ -197,7 +197,7 @@ func TestAssignedChanges(t *testing.T) {
 			t.Fatalf("%v: more: got %v, want %v", label, more, wantMore)
 		}
 	}
-	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Newest: true, Limit: 10}
+	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Limit: 10}
 	// Bob can read /s/a, as the assignee, but not /s.
 	// The note set again later is overwritten.
 	check("no access to /s", find, []string{
@@ -222,12 +222,57 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	check("all", find, all, false)
 	oldest := find
-	oldest.Newest = false
+	oldest.Reverse = true
 	check("oldest first", oldest, []string{
 		"/s/a note old>two days ~",
 		"/s/a note two days>n1 ~",
 		"/s/a tags >+x",
 		"/s fps >24",
+		"/s/a/comp note >p1",
+	}, false)
+	byName := find
+	byName.ByName = true
+	check("by name", byName, []string{
+		"/s fps >24",
+		"/s/a note two days>n1 ~",
+		"/s/a note old>two days ~",
+		"/s/a/comp note >p1",
+		"/s/a tags >+x",
+	}, false)
+	byName.Reverse = true
+	check("by name, Z to A", byName, []string{
+		"/s/a tags >+x",
+		"/s/a/comp note >p1",
+		"/s/a note old>two days ~",
+		"/s/a note two days>n1 ~",
+		"/s fps >24",
+	}, false)
+	group := find
+	group.Group = true
+	// Entries go by their latest change, and changes inside by name.
+	check("by entry", group, []string{
+		"/s/a/comp note >p1",
+		"/s fps >24",
+		"/s/a note two days>n1 ~",
+		"/s/a note old>two days ~",
+		"/s/a tags >+x",
+	}, false)
+	group.Reverse = true
+	check("by entry, oldest first", group, []string{
+		"/s/a note two days>n1 ~",
+		"/s/a note old>two days ~",
+		"/s/a tags >+x",
+		"/s fps >24",
+		"/s/a/comp note >p1",
+	}, false)
+	// Entries go by path, and changes inside newest first.
+	group.ByName = true
+	group.Reverse = false
+	check("by entry and name", group, []string{
+		"/s fps >24",
+		"/s/a tags >+x",
+		"/s/a note two days>n1 ~",
+		"/s/a note old>two days ~",
 		"/s/a/comp note >p1",
 	}, false)
 	page := find
@@ -236,10 +281,32 @@ func TestAssignedChanges(t *testing.T) {
 	check("page 2", page, all[2:4], true)
 	page.Offset = 4
 	check("page 3", page, all[4:], false)
-	changes, _, err := AssignedChanges(db, bob, find)
+	// A grouped page ends after the whole entry.
+	group.ByName = false
+	group.Reverse = false
+	group.Offset = 1
+	group.Limit = 2
+	check("by entry, page end", group, []string{
+		"/s fps >24",
+		"/s/a note two days>n1 ~",
+		"/s/a note old>two days ~",
+		"/s/a tags >+x",
+	}, false)
+	// A grouped page starts at the first change of the entry.
+	group.Offset = 3
+	group.Limit = 1
+	grouped, err := AssignedChanges(db, bob, group)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if grouped.Offset != 2 || len(grouped.Changes) != 3 {
+		t.Fatalf("by entry, page start: got offset %v and %v changes, want 2 and 3", grouped.Offset, len(grouped.Changes))
+	}
+	first, err := AssignedChanges(db, bob, find)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := first.Changes
 	until := find
 	until.Until = changes[2].ID
 	// A change after until does not overwrite.
@@ -271,19 +338,19 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	carol := forge.ContextWithUserName(context.Background(), "carol@x.com")
 	setProps(t, db, carol, "c6", []string{"/s/a"}, map[string]string{"note": "n3"})
-	changes, _, err = AssignedChanges(db, bob, find)
+	called, err := AssignedChanges(db, bob, find)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := make([]string, 0)
-	for _, c := range changes {
+	for _, c := range called.Changes {
 		got = append(got, c.UserCalled)
 	}
 	want := []string{"Amy", "Zed"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("called: got %q, want %q", got, want)
 	}
-	_, err = MarkAllSeen(db, bob, "bob@x.com", changes[0].ID)
+	_, err = MarkAllSeen(db, bob, "bob@x.com", called.Changes[0].ID)
 	if err != nil {
 		t.Fatal(err)
 	}

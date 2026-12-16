@@ -76,7 +76,14 @@ and room below the list. */
 	text-decoration: underline;
 }
 
-/* The order flips on click; the arrow points up for oldest first. */
+/* The sort picks how the changes go, muted like the actions. */
+.assignedSort {
+	font: inherit;
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
+}
+
+/* The order flips the sort on click; the arrow points up when flipped. */
 .assignedOrder {
 	opacity: 0.6;
 }
@@ -90,7 +97,7 @@ and room below the list. */
 	height: 0.8rem;
 }
 
-.assignedOrder.oldest img {
+.assignedOrder.reverse img {
 	transform: rotate(180deg);
 }
 
@@ -108,6 +115,17 @@ and room below the list. */
 	border-bottom: 1px solid var(--color-border-light);
 	white-space: nowrap;
 	vertical-align: top;
+}
+
+/* Grouped by entry, lines split only the entries. Both rows drop the line
+between them, as the line below a row would win over the line above the
+next. */
+.assignedTable.grouped tr.same td {
+	border-top-color: transparent;
+}
+
+.assignedTable.grouped tr:has(+ tr.same) td {
+	border-bottom-color: transparent;
 }
 
 /* An entry shows only on its first row in view. */
@@ -159,14 +177,28 @@ and room below the list. */
 					{{end}}
 					<button id="undoSeen" class="assignedAction" hidden onclick="unmarkAllSeen()"> [undo mark all as seen]
 					<div style="flex:1"> []
-					{{if $.Newest}}
-					<button class="assignedOrder" title="newest first" onclick="setOption('order', 'oldest')"> [<img src="/asset/icon/arrow-down-lucide.svg">]
+					<select class="assignedSort" onchange="setOption('sort', this.value)"> [
+						<option value="updated" {{if not (or $.Group $.ByName)}}selected{{end}}> [updated]
+						<option value="name" {{if and (not $.Group) $.ByName}}selected{{end}}> [name]
+						<option value="entry_updated" {{if and $.Group (not $.ByName)}}selected{{end}}> [entry updated]
+						<option value="entry_name" {{if and $.Group $.ByName}}selected{{end}}> [entry name]
+					]
+					{{$title := "newest first"}}
+					{{if and $.ByName $.Reverse}}
+					{{$title = "Z to A"}}
+					{{else if $.ByName}}
+					{{$title = "A to Z"}}
+					{{else if $.Reverse}}
+					{{$title = "oldest first"}}
+					{{end}}
+					{{if $.Reverse}}
+					<button class="assignedOrder reverse" title="{{$title}}" onclick="setOption('order', 'newest')"> [<img src="/asset/icon/arrow-down-lucide.svg">]
 					{{else}}
-					<button class="assignedOrder oldest" title="oldest first" onclick="setOption('order', 'newest')"> [<img src="/asset/icon/arrow-down-lucide.svg">]
+					<button class="assignedOrder" title="{{$title}}" onclick="setOption('order', 'oldest')"> [<img src="/asset/icon/arrow-down-lucide.svg">]
 					{{end}}
 				]
 				{{if $.Changes}}
-				<table class="assignedTable"> [
+				<table class="assignedTable{{if $.Group}} grouped{{end}}"> [
 					{{$prev := ""}}
 					{{range $c := $.Changes}}
 					{{/* A change set again later is not shown. */}}

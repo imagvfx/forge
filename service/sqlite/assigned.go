@@ -1,20 +1,23 @@
 package sqlite
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"math"
 	"path"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/imagvfx/forge"
 )
 
 // AssignedSection is the user data section of the assigned page.
-// It keeps "parents" and "children" as "on" or "off", "order" as "oldest"
-// or "newest", and "seen_until" as the id of the last log the user saw.
+// It keeps "parents" and "children" as "on" or "off", "sort" as "updated",
+// "name", "entry_updated" or "entry_name", "order" as "oldest" to flip the
+// sort or "newest", and "seen_until" as the id of the last log the user saw.
 const AssignedSection = "assigned_page"
 
 // MaxChangeDays is how many days back unseen changes go.
@@ -138,36 +141,35 @@ func UnmarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) erro
 
 // AssignedChanges returns a page of changes by others on the entries
 // assigned to the user, in the view and order of the finder.
-// It also tells whether more changes follow the page.
 // It skips entries the user cannot read.
-func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.Change, bool, error) {
+func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeFinder) (*forge.AssignedPage, error) {
 	if forge.UserNameFromContext(ctx) != find.User {
-		return nil, false, forge.Unauthorized("cannot get changes for another user")
+		return nil, forge.Unauthorized("cannot get changes for another user")
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	defer tx.Rollback()
-	changes, more, err := assignedChanges(tx, ctx, find)
+	page, err := assignedChanges(tx, ctx, find)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	err = tx.Commit()
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return changes, more, nil
+	return page, nil
 }
 
-func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeFinder) ([]*forge.Change, bool, error) {
+func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeFinder) (*forge.AssignedPage, error) {
 	related, err := relatedEntries(tx, ctx, find)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	seen, err := seenMark(tx, ctx, find.User)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	until := find.Until
 	if until == 0 {
@@ -176,7 +178,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	since := time.Now().Add(-MaxChangeDays * 24 * time.Hour)
 	logs, err := logsByOthers(tx, ctx, find.User, seen, until, since)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	// Filter all before paging, so the pages do not depend on the access.
 	access := newAccessCache(ctx)
@@ -187,32 +189,91 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 		}
 		mode, err := access.mode(tx, ctx, l.EntryPath)
 		if err != nil {
-			return nil, false, err
+			return nil, err
 		}
 		if mode == nil {
 			continue
 		}
 		changes = append(changes, &forge.Change{Log: l})
 	}
-	if !find.Newest {
-		slices.Reverse(changes)
+	if find.Group {
+		groupByEntry(changes, find.ByName, find.Reverse)
+	} else {
+		sortChanges(changes, find.ByName, find.Reverse)
 	}
 	err = addUserCalled(tx, ctx, changes)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	start := min(find.Offset, len(changes))
-	end := min(start+find.Limit, len(changes))
+	start, end := pageRange(changes, find.Offset, find.Limit, find.Group)
 	page := changes[start:end]
 	err = addBefore(tx, ctx, page)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	err = addOverwritten(tx, ctx, page, until)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return page, end < len(changes), nil
+	return &forge.AssignedPage{Changes: page, Offset: start, More: end < len(changes)}, nil
+}
+
+// pageRange returns where the page of the offset and limit starts and ends
+// in the changes.
+// When grouped, it moves the start back and the end forward to keep the
+// entries at both ends whole.
+func pageRange(changes []*forge.Change, offset, limit int, group bool) (int, int) {
+	start := min(offset, len(changes))
+	for group && start > 0 && start < len(changes) && changes[start-1].EntryPath == changes[start].EntryPath {
+		start--
+	}
+	end := min(start+limit, len(changes))
+	for group && end > 0 && end < len(changes) && changes[end-1].EntryPath == changes[end].EntryPath {
+		end++
+	}
+	return start, end
+}
+
+// sortChanges sorts the changes, which come newest first, by item name
+// and entry path if byName, then flips them if reverse.
+// Changes of the same item stay newest first.
+func sortChanges(changes []*forge.Change, byName, reverse bool) {
+	if byName {
+		slices.SortStableFunc(changes, func(a, b *forge.Change) int {
+			return cmp.Or(strings.Compare(a.Name, b.Name), strings.Compare(a.EntryPath, b.EntryPath))
+		})
+	}
+	if reverse {
+		slices.Reverse(changes)
+	}
+}
+
+// groupByEntry puts the changes of an entry together, from changes that come
+// newest first.
+// Entries go by their latest change, newest first, or by path if byName;
+// reverse flips only the entries.
+// Inside an entry, changes go by item name, or newest first if byName.
+func groupByEntry(changes []*forge.Change, byName, reverse bool) {
+	latest := make(map[string]int)
+	for i, c := range changes {
+		_, ok := latest[c.EntryPath]
+		if !ok {
+			latest[c.EntryPath] = i
+		}
+	}
+	slices.SortStableFunc(changes, func(a, b *forge.Change) int {
+		n := cmp.Compare(latest[a.EntryPath], latest[b.EntryPath])
+		if byName {
+			n = strings.Compare(a.EntryPath, b.EntryPath)
+		}
+		if reverse {
+			n = -n
+		}
+		if n != 0 || byName {
+			return n
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
 }
 
 // addUserCalled sets how the user of each change is called, or the user

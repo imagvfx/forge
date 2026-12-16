@@ -132,14 +132,20 @@ not miss a change that affects their work.
 - Each change shows the value before it. Tag, entry link and chat changes
   already show only what changed.
 - Only unseen changes show. Changes older than 30 days do not show.
-- Order: newest first, unless the user picks oldest first to read them in
-  order. The choice is kept per user. Users show by how they are called.
+- Order: by time, newest first, or by item name, then entry path. The
+  user can flip either one, to read the changes in order or from Z to A.
+  The choices are kept per user. Users show by how they are called.
+- Group by entry: the user can also sort by entry, so the changes of an
+  entry sit together. By time, the entry changed last comes first and its
+  changes go by item name. By name, entries go by path and their
+  changes go newest first. Flipping the order flips only the entries.
 - Overwritten: a change is struck through when a later change, by anyone,
   set the same item again. Tag, entry link and chat changes are never
   overwritten.
 - Pages: the list shows a page at a time. It holds to the latest change when
   it was opened, so a new change does not shift the pages; changing the
-  order or scope takes the latest changes again.
+  sort, order or scope takes the latest changes again. Sorted by entry, a
+  page keeps each entry whole, so it may hold a few more changes.
 - Seen mark: the user marks all unseen changes as seen, on every page, up to
   the latest change when the list was opened, so a change made while reading
   still shows next time. The user can undo it only while still on the page.

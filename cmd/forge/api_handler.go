@@ -1663,11 +1663,11 @@ func (h *apiHandler) handleHasUnseenChanges(ctx context.Context, w http.Response
 		return nil, err
 	}
 	find.Limit = 1
-	changes, _, err := sqlite.AssignedChanges(h.db, ctx, find)
+	page, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return nil, err
 	}
-	return len(changes) != 0, nil
+	return len(page.Changes) != 0, nil
 }
 
 func (h *apiHandler) handleUnmarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
