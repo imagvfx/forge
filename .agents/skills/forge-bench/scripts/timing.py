@@ -19,7 +19,7 @@ with sync_playwright() as p:
     for _ in range(runs):
         ctx = b.new_context(viewport={"width": 1600, "height": 1000})
         pg = ctx.new_page()
-        pg.goto(f"http://127.0.0.1:{port}/")
+        ctx.request.post(f"http://127.0.0.1:{port}/login")
         pg.goto(f"http://127.0.0.1:{port}{path}", wait_until="load", timeout=600000)
         rows.append(pg.evaluate(NAV))
         ctx.close()

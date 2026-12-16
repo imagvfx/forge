@@ -42,9 +42,9 @@ again, add it here as a script with a usage line.
 ## Running
 
 - Start each server with `-addr 127.0.0.1:<port> -insecure -dev
-  -dev-user <email> -db <name>.db`. `-dev` signs in as that user without
-  login.
-- Visit `/` once with a cookie jar, then time requests with
+  -dev-user <email> -db <name>.db`. `-dev` signs in as that user on a
+  `POST /login`.
+- Post to `/login` once with a cookie jar, then time requests with
   `curl -w '%{time_total}'`. Run each request three times and compare
   averages.
 - Measure as both a normal user and an admin. Admins skip most access checks,
@@ -68,8 +68,9 @@ again, add it here as a script with a usage line.
   `uv venv` and `playwright install chromium-headless-shell firefox`.
 - Firefox is the main browser of the user, so check browser changes in
   Firefox as well as Chromium.
-- Visit `/` first in each new context, then load the page and read the first
-  contentful paint and `domContentLoadedEventEnd` from the performance API.
+- Post to `/login` first in each new context, then load the page and read
+  the first contentful paint and `domContentLoadedEventEnd` from the
+  performance API.
   Average three runs, each in a fresh context.
 - When templates or JS differ between versions, give each version its own
   copy of `asset` and `tmpl` (such as `git archive main cmd/forge/asset

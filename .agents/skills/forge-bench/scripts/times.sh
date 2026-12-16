@@ -6,7 +6,7 @@ set -u
 port=$1 tag=$2 out=$3
 shift 3
 jar=$(mktemp)
-curl -fs -c "$jar" -b "$jar" -o /dev/null "http://127.0.0.1:$port/"
+curl -fs -c "$jar" -b "$jar" -o /dev/null -X POST "http://127.0.0.1:$port/login"
 n=0
 for path in "$@"; do
 	n=$((n + 1))

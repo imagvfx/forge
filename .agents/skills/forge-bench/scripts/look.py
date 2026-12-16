@@ -10,8 +10,9 @@ from playwright.sync_api import sync_playwright
 port, path, args = sys.argv[1], sys.argv[2], sys.argv[3:]
 with sync_playwright() as p:
     b = p.firefox.launch()
-    pg = b.new_context(viewport={"width": 1600, "height": 1000}).new_page()
-    pg.goto(f"http://127.0.0.1:{port}/")
+    ctx = b.new_context(viewport={"width": 1600, "height": 1000})
+    ctx.request.post(f"http://127.0.0.1:{port}/login")
+    pg = ctx.new_page()
     pg.goto(f"http://127.0.0.1:{port}{path}", wait_until="load", timeout=600000)
     i = 0
     while i < len(args):
