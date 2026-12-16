@@ -67,6 +67,7 @@ type AppSession struct {
 }
 
 // sessionCh is a channel to send/recv a session through AppSessionManager.
+// It holds one session, so the sender does not wait for the receiver.
 type sessionCh struct {
 	ch      chan AppSession
 	created time.Time
@@ -122,7 +123,7 @@ func (m *AppSessionManager) recieveSessionCh(key string) <-chan AppSession {
 	defer m.Unlock()
 	if m.chs[key] == nil {
 		m.chs[key] = &sessionCh{
-			ch:      make(chan AppSession),
+			ch:      make(chan AppSession, 1),
 			created: time.Now(),
 		}
 	}
@@ -130,25 +131,26 @@ func (m *AppSessionManager) recieveSessionCh(key string) <-chan AppSession {
 }
 
 // SendSession saves a session for given key.
+// It drops the session when one is already waiting for the key.
 func (m *AppSessionManager) SendSession(key string, sess AppSession) {
 	m.Lock()
 	defer m.Unlock()
 	if m.chs[key] == nil {
 		m.chs[key] = &sessionCh{
-			ch:      make(chan AppSession),
+			ch:      make(chan AppSession, 1),
 			created: time.Now(),
 		}
 	}
-	go func() {
-		m.chs[key].ch <- sess
-	}()
+	select {
+	case m.chs[key].ch <- sess:
+	default:
+	}
 }
 
 // deleteSession deletes a session for given key.
 func (m *AppSessionManager) deleteSession(key string) {
 	m.Lock()
 	defer m.Unlock()
-	close(m.chs[key].ch)
 	delete(m.chs, key)
 }
 
