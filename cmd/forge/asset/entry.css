@@ -880,6 +880,30 @@
 	background-image: url("/asset/icon/detail-view.svg");
 }
 
+/* The box and its arrow are stacked in one cell, so the arrow fades alone. */
+.entryListOption.archivedOption {
+	display: grid;
+	place-items: center;
+}
+
+.entryListOption.archivedOption::before,
+.entryListOption.archivedOption::after {
+	content: "";
+	grid-area: 1 / 1;
+	width: 0.95rem;
+	height: 0.95rem;
+	background: url("/asset/icon/box-phosphor.svg") center / contain no-repeat;
+}
+
+.entryListOption.archivedOption::after {
+	background-image: url("/asset/icon/box-arrow-up-arrow-phosphor.svg");
+	opacity: 0.2;
+}
+
+.entryListOption.archivedOption[data-value="true"]::after {
+	opacity: 1;
+}
+
 .entryArea:not(.editMode) .entryListOption.deleteEntryOption {
 	display: none;
 }

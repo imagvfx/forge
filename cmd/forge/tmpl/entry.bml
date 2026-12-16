@@ -269,6 +269,7 @@
 						<div class="entryListOption expandPropertyOption" title="expand/shrink property" data-expand="{{$.UserSetting.EntryPageExpandProperty}}"> []
 						<div class="entryListOption thumbnailSizeOption" title="small/large thumbnail" data-value="{{index $.PageSetting.Data "large_thumbnail"}}"> []
 						<div class="flexSpacer"> []
+						<div class="entryListOption archivedOption" title="show/hide archived entries" data-value="{{$.UserSetting.ShowArchived}}"> []
 						<select class="entryListOption groupByOption" {{with or (not $.ResultsFromSearch) $.GroupByOverride}}data-disabled="1" disabled{{end}}> [
 							<option value="" {{if eq $.UserSetting.EntryGroupBy ""}}selected{{end}}> [(group by)]
 							<option value="parent" {{if eq $.UserSetting.EntryGroupBy "parent"}}selected{{end}}> [parent]

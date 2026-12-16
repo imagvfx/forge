@@ -300,6 +300,21 @@ window.onload = () => {
 				});
 				return;
 			}
+			opt = event.target.closest(".entryListOption.archivedOption");
+			if (opt) {
+				const data = new FormData();
+				data.append("update_show_archived", "1");
+				data.append("show", opt.dataset.value === "true" ? "false" : "true");
+				postForge("/api/update-user-setting", data, (_, err) => {
+					if (err) {
+						printErrorStatus(err);
+						return;
+					}
+					// The server leaves archived entries out of the list.
+					location.reload();
+				});
+				return;
+			}
 			opt = event.target.closest(".entryListOption.thumbnailSizeOption");
 			if (opt) {
 				const area = document.querySelector(".entryArea");
