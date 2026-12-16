@@ -131,6 +131,56 @@ func isTempStatus(ent *forge.Entry) bool {
 	return strings.TrimSpace(prop.Value) != ""
 }
 
+// searchQuery is a search on the entry page, split into its options and the
+// words to search for.
+type searchQuery struct {
+	mode    string   // -mode:
+	by      string   // -by:
+	subs    []string // -sub:
+	gets    []string // -get:
+	group   string   // -group:
+	hasType bool     // a type= or type: word
+	words   []string // words other than the options above
+}
+
+// parseSearchQuery splits a search into its options and words.
+// A later option replaces an earlier one of the same kind.
+func parseSearchQuery(search string) searchQuery {
+	var sq searchQuery
+	for _, q := range strings.Fields(search) {
+		v, ok := strings.CutPrefix(q, "-mode:")
+		if ok {
+			sq.mode = v
+			continue
+		}
+		v, ok = strings.CutPrefix(q, "-by:")
+		if ok {
+			sq.by = v
+			continue
+		}
+		v, ok = strings.CutPrefix(q, "-sub:")
+		if ok {
+			sq.subs = strings.Split(v, ",")
+			continue
+		}
+		v, ok = strings.CutPrefix(q, "-get:")
+		if ok {
+			sq.gets = strings.Split(v, ",")
+			continue
+		}
+		v, ok = strings.CutPrefix(q, "-group:")
+		if ok {
+			sq.group = v
+			continue
+		}
+		if strings.HasPrefix(q, "type=") || strings.HasPrefix(q, "type:") {
+			sq.hasType = true
+		}
+		sq.words = append(sq.words, q)
+	}
+	return sq
+}
+
 func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	path := r.URL.Path
 	user := forge.UserNameFromContext(ctx)
@@ -201,10 +251,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			setting.EntryPageSearchEntryType = searchEntryType
 		}
 	}
-	queryHasType := false
-	groupByOverride := ""
-	subNames := []string{}
-	getTypes := []string{}
+	var sq searchQuery
 	if search != "" || searchEntryType != "" {
 		// User pressed search button,
 		// Note that it rather clear the search if every search field is emtpy.
@@ -214,48 +261,14 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				return nil
 			}
 			resultsFromSearch = true
-			queries := strings.Fields(search)
-			mode := ""
-			byProp := ""
-			query := ""
-			for i, q := range queries {
-				if i != 0 {
-					query += " "
-				}
-				if strings.HasPrefix(q, "-mode:") {
-					mode = q[len("-mode:"):]
-					continue
-				}
-				if strings.HasPrefix(q, "-by:") {
-					byProp = q[len("-by:"):]
-					continue
-				}
-				if strings.HasPrefix(q, "-sub:") {
-					v := q[len("-sub:"):]
-					subNames = strings.Split(v, ",")
-					continue
-				}
-				if strings.HasPrefix(q, "-get:") {
-					v := q[len("-get:"):]
-					getTypes = strings.Split(v, ",")
-					continue
-				}
-				if strings.HasPrefix(q, "-group:") {
-					groupByOverride = q[len("-group:"):]
-					continue
-				}
-				if strings.HasPrefix(q, "type=") || strings.HasPrefix(q, "type:") {
-					queryHasType = true
-				}
-				query += q
-			}
-			if mode == "entry" {
+			sq = parseSearchQuery(search)
+			if sq.mode == "entry" {
 				// TODO: delete this mode when ui use '-by' search on Alt+Enter
 				//
 				// sql couldn't handle query if path list is too long
 				// so let's just get one by one
 				paths := make([]string, 0)
-				for _, q := range queries {
+				for _, q := range sq.words {
 					if strings.HasPrefix(q, "/") {
 						paths = append(paths, q)
 					}
@@ -273,15 +286,15 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				}
 				return nil
 			}
-			if byProp != "" {
-				vals := make([]string, 0, len(queries))
-				for _, q := range queries {
+			if sq.by != "" {
+				vals := make([]string, 0, len(sq.words))
+				for _, q := range sq.words {
 					if strings.HasPrefix(q, "-") {
 						continue
 					}
 					vals = append(vals, q)
 				}
-				ents, err := sqlite.SearchEntriesByPropertyValues(h.db, ctx, path, byProp, vals)
+				ents, err := sqlite.SearchEntriesByPropertyValues(h.db, ctx, path, sq.by, vals)
 				if err != nil {
 					return err
 				}
@@ -289,11 +302,11 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				return nil
 			}
 			// default search
-			typeQuery := ""
-			if !queryHasType && searchEntryType != "" {
-				typeQuery = "type=" + searchEntryType
+			keywords := sq.words
+			if !sq.hasType && searchEntryType != "" {
+				keywords = append([]string{"type=" + searchEntryType}, keywords...)
 			}
-			ents, err := sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: path, Keywords: strings.Fields(typeQuery + " " + query)})
+			ents, err := sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: path, Keywords: keywords})
 			if err != nil {
 				return err
 			}
@@ -312,11 +325,11 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 		searchEntryType = setting.EntryPageSearchEntryType
 	}
-	if len(subNames) > 0 {
+	if len(sq.subs) > 0 {
 		origSubEnts := subEnts
 		subEnts = make([]*forge.Entry, 0)
 		for _, ent := range origSubEnts {
-			for _, name := range subNames {
+			for _, name := range sq.subs {
 				ent, err := sqlite.GetEntry(h.db, ctx, ent.Path+"/"+name)
 				if err != nil {
 					var e *forge.NotFoundError
@@ -330,9 +343,9 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 	}
 	newSubEnts := make(map[string]*forge.Entry)
-	if len(getTypes) > 0 {
+	if len(sq.gets) > 0 {
 		for _, ent := range subEnts {
-			for _, typ := range getTypes {
+			for _, typ := range sq.gets {
 				if typ == ent.Type {
 					newSubEnts[ent.Path] = ent
 					break
@@ -345,7 +358,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			// get parent of the type, if there is.
 			ancs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{
 				ChildPath: &ent.Path,
-				Types:     getTypes,
+				Types:     sq.gets,
 			})
 			if err != nil {
 				return err
@@ -384,8 +397,8 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	}
 	entryByPath := make(map[string]*forge.Entry)
 	groupByProp := setting.EntryGroupBy
-	if groupByOverride != "" {
-		groupByProp = groupByOverride
+	if sq.group != "" {
+		groupByProp = sq.group
 	}
 	if groupByProp == "" {
 		for _, e := range subEnts {
@@ -1027,9 +1040,9 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		DirEntryPinned:           entryPinned,
 		SearchEntryType:          searchEntryType,
 		Search:                   search,
-		QueryHasType:             queryHasType,
+		QueryHasType:             sq.hasType,
 		ResultsFromSearch:        resultsFromSearch,
-		GroupByOverride:          groupByOverride,
+		GroupByOverride:          sq.group,
 		GroupByProp:              groupByProp,
 		EntriesByTypeByGroup:     subEntsByTypeByGroup,
 		StatusSummary:            statusSummary,

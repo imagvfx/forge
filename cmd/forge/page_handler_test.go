@@ -1,6 +1,7 @@
 package main
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/imagvfx/forge"
@@ -52,5 +53,28 @@ func TestBuildStatusSummary(t *testing.T) {
 	}
 	if assetInProgress.Normal != 0 || assetInProgress.Temp != 1 {
 		t.Fatalf("asset inprogress: want Normal=0 Temp=1, got %+v", *assetInProgress)
+	}
+}
+
+func TestParseSearchQuery(t *testing.T) {
+	cases := []struct {
+		search string
+		want   searchQuery
+	}{
+		{"", searchQuery{}},
+		{"  cff  status=done ", searchQuery{words: []string{"cff", "status=done"}}},
+		{"-mode:entry /a/b /a/c", searchQuery{mode: "entry", words: []string{"/a/b", "/a/c"}}},
+		{"-by:status done -x", searchQuery{by: "status", words: []string{"done", "-x"}}},
+		{"-sub:comp,lit -get:part -group:status", searchQuery{subs: []string{"comp", "lit"}, gets: []string{"part"}, group: "status"}},
+		{"-group:a -group:b", searchQuery{group: "b"}},
+		{"type=shot cff", searchQuery{hasType: true, words: []string{"type=shot", "cff"}}},
+		{"type:sh", searchQuery{hasType: true, words: []string{"type:sh"}}},
+		{"subtype=shot", searchQuery{words: []string{"subtype=shot"}}},
+	}
+	for _, c := range cases {
+		got := parseSearchQuery(c.search)
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%q: got %+v, want %+v", c.search, got, c.want)
+		}
 	}
 }
