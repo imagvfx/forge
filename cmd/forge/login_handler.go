@@ -30,6 +30,18 @@ type loginHandler struct {
 func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	err := func() error {
 		if h.devUser != "" {
+			if r.FormValue("app_port") != "" {
+				return h.postAppLogin(r.Context(), w, h.devUser, r.FormValue("app_port"), r.FormValue("app_state"))
+			}
+			if r.Method != "POST" {
+				// Stop at a page, so it can show how to test an app login.
+				recipe := struct {
+					DevUser string
+				}{
+					DevUser: h.devUser,
+				}
+				return Tmpl.ExecuteTemplate(w, "dev_login.bml", recipe)
+			}
 			sid, err := sqlite.AddSession(h.db, r.Context(), h.devUser)
 			if err != nil {
 				return err
@@ -204,28 +216,7 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if appPort != "" {
-			action, err := appLoginAction(appPort, appState)
-			if err != nil {
-				return err
-			}
-			encoded, err := h.newAppSession(ctx, user)
-			if err != nil {
-				return err
-			}
-			recipe := struct {
-				Action  string
-				User    string
-				Session string
-				State   string
-			}{
-				Action:  action,
-				User:    user,
-				Session: encoded,
-				State:   appState,
-			}
-			// The page holds the session.
-			w.Header().Set("Cache-Control", "no-store")
-			return Tmpl.ExecuteTemplate(w, "app_login_post.bml", recipe)
+			return h.postAppLogin(ctx, w, user, appPort, appState)
 		}
 		if appKey != "" {
 			encoded, err := h.newAppSession(ctx, user)
@@ -262,8 +253,41 @@ func (h *loginHandler) newAppSession(ctx context.Context, user string) (string, 
 	return secureCookie.Encode("session", session)
 }
 
+// postAppLogin adds an app session for the user and renders the page that
+// posts it to the app's loopback port.
+func (h *loginHandler) postAppLogin(ctx context.Context, w http.ResponseWriter, user, port, state string) error {
+	action, err := appLoginAction(port, state)
+	if err != nil {
+		return err
+	}
+	encoded, err := h.newAppSession(ctx, user)
+	if err != nil {
+		return err
+	}
+	recipe := struct {
+		Action  string
+		User    string
+		Session string
+		State   string
+	}{
+		Action:  action,
+		User:    user,
+		Session: encoded,
+		State:   state,
+	}
+	// The page holds the session.
+	w.Header().Set("Cache-Control", "no-store")
+	return Tmpl.ExecuteTemplate(w, "app_login_post.bml", recipe)
+}
+
 func (h *loginHandler) HandleAppLoginCompleted(w http.ResponseWriter, r *http.Request) {
 	err := Tmpl.ExecuteTemplate(w, "app_login_completed.bml", nil)
+	handleError(w, err)
+}
+
+// HandleAppLoginTest shows how to test an app login by hand in -dev mode.
+func (h *loginHandler) HandleAppLoginTest(w http.ResponseWriter, r *http.Request) {
+	err := Tmpl.ExecuteTemplate(w, "app_login_test.bml", nil)
 	handleError(w, err)
 }
 

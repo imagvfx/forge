@@ -1,13 +1,16 @@
 package main
 
 import (
+	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/gorilla/securecookie"
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/service/sqlite"
 	"github.com/kybin/bml"
 )
 
@@ -91,6 +94,46 @@ func TestAppLoginPostPage(t *testing.T) {
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("missing %s", want)
+		}
+	}
+}
+
+// TestDevLogin checks that -dev mode stops at a page, signs in on a post,
+// and posts an app login to the app's port.
+func TestDevLogin(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	err = sqlite.AddUser(db, ctx, &forge.User{Name: "dev@example.com", Called: "dev"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	Tmpl = template.Must(bml.ToHTMLTemplate(template.New("").Funcs(pageHandlerFuncs), "tmpl/*"))
+	secureCookie = securecookie.New(securecookie.GenerateRandomKey(32), nil)
+	h := &loginHandler{db: db, devUser: "dev@example.com"}
+	cases := []struct {
+		method string
+		url    string
+		code   int
+		body   string
+	}{
+		{"GET", "/login", 200, "Log in as dev@example.com"},
+		{"GET", "/login", 200, `href="/app-login-test"`},
+		{"POST", "/login", 303, ""},
+		{"GET", "/login?app_port=8765&app_state=st", 200, `action="http://127.0.0.1:8765/login"`},
+		{"GET", "/login?app_port=80&app_state=st", 400, ""},
+	}
+	for _, c := range cases {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(c.method, c.url, nil)
+		h.Handle(w, r)
+		if w.Code != c.code {
+			t.Errorf("%s %s: got %d, want %d", c.method, c.url, w.Code, c.code)
+		}
+		if !strings.Contains(w.Body.String(), c.body) {
+			t.Errorf("%s %s: missing %s", c.method, c.url, c.body)
 		}
 	}
 }

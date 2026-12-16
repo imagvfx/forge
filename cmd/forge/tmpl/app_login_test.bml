@@ -1,0 +1,116 @@
+<!doctype html>
+<html> [
+	<head> [
+		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
+		<style> [`
+.appLoginTest {
+	max-width: 40rem;
+	line-height: 1.6;
+}
+
+.appLoginTestLink {
+	color: #1A5FB4;
+	text-decoration: underline;
+	font-weight: bold;
+}
+
+.appLoginTestCommand {
+	display: flex;
+	align-items: center;
+	margin: 0.4rem 0;
+	background-color: var(--color-bg-muted);
+	border: 1px solid var(--color-border);
+	border-radius: 4px;
+}
+
+.appLoginTestCommand code {
+	flex: 1;
+	min-width: 0;
+	padding: 0.6rem 0.9rem;
+	font-family: monospace;
+	font-size: 1rem;
+	white-space: pre;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, black 85%, transparent);
+}
+
+.appLoginTestCopy {
+	display: flex;
+	align-items: center;
+	padding: 0 0.8rem;
+	align-self: stretch;
+	border: none;
+	border-left: 1px solid var(--color-border);
+	border-radius: 0 3px 3px 0;
+	background-color: transparent;
+	color: #888;
+	cursor: pointer;
+	transition: background-color 0.6s;
+}
+
+.appLoginTestCopy.copied {
+	background-color: #DCE6F6;
+	transition: none;
+}
+
+.appLoginTestCopy:hover {
+	color: #6D7296;
+}
+
+.appLoginTestCopyIcon {
+	width: 1rem;
+	height: 1rem;
+	mask-image: url("/asset/icon/copy-path.svg");
+	mask-repeat: no-repeat;
+	mask-position: center center;
+	mask-size: 1rem 1rem;
+	background-color: currentColor;
+}
+		`]
+	]
+	<body> [
+		<div class="main"> [
+			<div class="one centered"> [
+				<div class="appLoginTest" style="text-align:left;"> [
+					<div> [To test an app login by hand:]
+					<ol> [
+						<li> [
+							On the machine with this browser, run this in a terminal. It answers like the app does, until Ctrl-C.
+							<div class="appLoginTestCommand"> [
+								<code id="appLoginTestCommand"> []
+								<button id="appLoginTestCopy" class="appLoginTestCopy" title="Copy" onclick="copyCommand()"> [
+									<span class="appLoginTestCopyIcon"> []
+								]
+							]
+						]
+						<li> [Open <a class="appLoginTestLink" href="/login?app_port=8765&app_state=test"> [this app login link].]
+						<li> [If Chrome asks for Local network access, allow it.]
+						<li> [The tab moves to "Login completed.", and the terminal prints <code> [POST /login] with user, session, and state=test in the body.]
+					]
+				]
+			]
+		]
+	]
+]
+
+<script> [```
+"use strict";
+
+// The app answers with a redirect to this server, so the command names it.
+// nc reads the answer from stdin only once, so the loop starts it again
+// for the next login.
+document.getElementById("appLoginTestCommand").textContent =
+	`while true; do printf 'HTTP/1.1 303 See Other\\r\\nLocation: ${location.origin}/app-login-completed\\r\\nContent-Length: 0\\r\\n\\r\\n' | nc -l 127.0.0.1 8765; echo; done`;
+
+// copyCommand copies the nc command and highlights the button for a moment.
+async function copyCommand() {
+	const command = document.getElementById("appLoginTestCommand").textContent;
+	await navigator.clipboard.writeText(command);
+	const button = document.getElementById("appLoginTestCopy");
+	button.classList.add("copied");
+	setTimeout(() => {
+		button.classList.remove("copied");
+	}, 300);
+}
+```]

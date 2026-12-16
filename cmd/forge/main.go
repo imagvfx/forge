@@ -236,6 +236,9 @@ func main() {
 	mux.HandleFunc("/login/callback/google", login.HandleCallback)
 	mux.HandleFunc("/app-login-completed", login.HandleAppLoginCompleted)
 	mux.HandleFunc("/logout", login.HandleLogout)
+	if devUser != "" {
+		mux.HandleFunc("/app-login-test", login.HandleAppLoginTest)
+	}
 	mux.HandleFunc("/", page.Handler(page.handleEntry))
 	mux.HandleFunc("/logs", page.Handler(page.handleEntryLogs))
 	mux.HandleFunc("/updated-by", page.Handler(page.handleUpdatedBy))
