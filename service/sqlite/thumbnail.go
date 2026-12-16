@@ -101,6 +101,10 @@ func GetThumbnail(db *sql.DB, ctx context.Context, path string) (*forge.Thumbnai
 		return nil, err
 	}
 	defer tx.Rollback()
+	err = userRead(tx, ctx, path)
+	if err != nil {
+		return nil, err
+	}
 	thumb, err := getThumbnail(tx, ctx, path)
 	if err != nil {
 		return nil, err

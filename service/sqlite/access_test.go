@@ -200,3 +200,30 @@ func TestAccessAssignee(t *testing.T) {
 		{user: "bob@x.com", path: "/show", want: ""},
 	})
 }
+
+// TestAccessReadByPath checks reads that take a path without loading the entry.
+func TestAccessReadByPath(t *testing.T) {
+	db := accessTestDB(t)
+	addTestAccess(t, db, "/show", "alice@x.com", "r")
+	err := AddThumbnail(db, userCtx("admin@x.com"), &forge.Thumbnail{EntryPath: "/show", Data: []byte("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var notFound *forge.NotFoundError
+	_, err = GetThumbnail(db, userCtx("alice@x.com"), "/show")
+	if err != nil {
+		t.Errorf("thumbnail by alice: %v", err)
+	}
+	_, err = GetThumbnail(db, userCtx("bob@x.com"), "/show")
+	if !errors.As(err, &notFound) {
+		t.Errorf("thumbnail by bob: got %v, want not found", err)
+	}
+	_, err = CountAllSubEntries(db, userCtx("alice@x.com"), "/show")
+	if err != nil {
+		t.Errorf("count by alice: %v", err)
+	}
+	_, err = CountAllSubEntries(db, userCtx("bob@x.com"), "/show")
+	if !errors.As(err, &notFound) {
+		t.Errorf("count by bob: got %v, want not found", err)
+	}
+}

@@ -288,6 +288,10 @@ func CountAllSubEntries(db *sql.DB, ctx context.Context, path string) (int, erro
 		return 0, err
 	}
 	defer tx.Rollback()
+	err = userRead(tx, ctx, path)
+	if err != nil {
+		return 0, err
+	}
 	n, err := countAllSubEntries(tx, ctx, path)
 	if err != nil {
 		return 0, err
