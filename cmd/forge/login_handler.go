@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -74,6 +75,16 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		if appKey != "" {
 			// Need to store the authentication info so the app could retrive it with api.
 			session["app_session_key"] = appKey
+		}
+		// Set them even when empty, so a login left by an app does not post
+		// a later browser login to it.
+		session["app_port"] = r.FormValue("app_port")
+		session["app_state"] = r.FormValue("app_state")
+		if session["app_port"] != "" {
+			_, err := appLoginAction(session["app_port"], session["app_state"])
+			if err != nil {
+				return err
+			}
 		}
 		setSession(w, session)
 
@@ -182,23 +193,42 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		session["state"] = ""
 		appKey := session["app_session_key"]
 		session["app_session_key"] = ""
+		appPort := session["app_port"]
+		appState := session["app_state"]
+		session["app_port"] = ""
+		session["app_state"] = ""
 		entryURL := session["entry_url"]
 		session["entry_url"] = ""
 		err = setSession(w, session)
 		if err != nil {
 			return err
 		}
-		if appKey != "" {
-			// The app gets its own session, so a logout in the browser keeps it.
-			appSid, err := sqlite.AddSession(h.db, ctx, user)
+		if appPort != "" {
+			action, err := appLoginAction(appPort, appState)
 			if err != nil {
 				return err
 			}
-			appSession := map[string]string{
-				"user": user,
-				"sid":  appSid,
+			encoded, err := h.newAppSession(ctx, user)
+			if err != nil {
+				return err
 			}
-			encoded, err := secureCookie.Encode("session", appSession)
+			recipe := struct {
+				Action  string
+				User    string
+				Session string
+				State   string
+			}{
+				Action:  action,
+				User:    user,
+				Session: encoded,
+				State:   appState,
+			}
+			// The page holds the session.
+			w.Header().Set("Cache-Control", "no-store")
+			return Tmpl.ExecuteTemplate(w, "app_login_post.bml", recipe)
+		}
+		if appKey != "" {
+			encoded, err := h.newAppSession(ctx, user)
 			if err != nil {
 				return err
 			}
@@ -215,6 +245,21 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 
 	}()
 	handleError(w, err)
+}
+
+// newAppSession adds a session for an app and returns it encoded like the
+// session cookie.
+// The app gets its own session, so a logout in the browser keeps it.
+func (h *loginHandler) newAppSession(ctx context.Context, user string) (string, error) {
+	sid, err := sqlite.AddSession(h.db, ctx, user)
+	if err != nil {
+		return "", err
+	}
+	session := map[string]string{
+		"user": user,
+		"sid":  sid,
+	}
+	return secureCookie.Encode("session", session)
 }
 
 func (h *loginHandler) HandleAppLoginCompleted(w http.ResponseWriter, r *http.Request) {

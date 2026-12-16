@@ -1,0 +1,36 @@
+<!doctype html>
+<html> [
+	<head> [
+		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
+	]
+	<body> [
+		<div class="main"> [
+			<div class="one centered"> [
+				<form id="appLoginForm" method="POST" action="{{$.Action}}"> [
+					<input type="hidden" name="user" value="{{$.User}}"> []
+					<input type="hidden" name="session" value="{{$.Session}}"> []
+					<input type="hidden" name="state" value="{{$.State}}"> []
+					<div> [Sending your login to the app...]
+					<noscript> [
+						<div style="height:1rem;"> []
+						<button type="submit"> [Continue]
+					]
+					<div id="appLoginHelp" hidden> [
+						<div style="height:1rem;"> []
+						<div> [If the app is still not logged in, your browser may be blocking this site from reaching the app. Click the icon at the left of the address bar, allow Local network access, and log in again from the app.]
+					]
+				]
+			]
+		]
+	]
+]
+
+<script> [```
+"use strict";
+
+document.getElementById("appLoginForm").submit();
+// The page stays when the browser blocks the post, so tell the user why.
+setTimeout(() => {
+	document.getElementById("appLoginHelp").hidden = false;
+}, 3000);
+```]

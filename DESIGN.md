@@ -154,5 +154,7 @@ a cookie.
   working too.
 - An app login gets its own session, so a browser logout keeps the app signed
   in.
+- An app session goes only to the app's port on the user's own machine, so a
+  login link someone else made cannot hand them the session.
 - Sessions end after 30 days. Older cookies with no server session are
   accepted until they expire.

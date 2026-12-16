@@ -93,9 +93,15 @@ context.
   `sid` (made before this) is accepted until it expires.
 - `/logout` deletes the `sid` row, then clears the cookie. An app login gets
   its own `sid`, so a browser logout keeps the app signed in.
-- External apps wait on `/api/app-login` with a `key` while the user logs in
+- An app opens `/login` with `app_port` and `app_state`. After the login, the
+  callback renders `app_login_post.bml`, which posts `user`, `session`, and
+  `state` to `http://127.0.0.1:<app_port>/login`. The app answers with a
+  redirect to `/app-login-completed`. `appLoginAction` checks the port and
+  state, and the server never takes the address itself from the client.
+- Older apps wait on `/api/app-login` with a `key` while the user logs in
   through a browser with `app_session_key`. `AppSessionManager` delivers the
-  encoded session over a channel with a 5-minute timeout.
+  encoded session over a channel with a 5-minute timeout. Remove it once
+  every app posts through its loopback port.
 
 ## Entry Page UI Conventions
 
