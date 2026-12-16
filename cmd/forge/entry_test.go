@@ -918,6 +918,50 @@ func TestEntries(t *testing.T) {
 	if len(data) != 0 {
 		t.Fatalf("find: want section length 0, got %v", len(data))
 	}
+	// test an off user data key
+	admin := "admin@imagvfx.com"
+	sec := "off"
+	err = sqlite.SetUserData(db, adminContext(), admin, sec, "key", "1")
+	if err != nil {
+		t.Fatalf("off: set: %v", err)
+	}
+	err = sqlite.SetUserDataDisabled(db, adminContext(), admin, sec, "key", true)
+	if err != nil {
+		t.Fatalf("off: disable: %v", err)
+	}
+	_, err = sqlite.GetUserData(db, adminContext(), admin, sec, "key")
+	if !errors.As(err, new(*forge.NotFoundError)) {
+		t.Fatalf("off: get: want not found, got %v", err)
+	}
+	data, err = sqlite.FindUserData(db, adminContext(), forge.UserDataFinder{User: admin, Section: &sec})
+	if err != nil {
+		t.Fatalf("off: find: %v", err)
+	}
+	if len(data) != 1 || len(data[0].Data) != 0 {
+		t.Fatalf("off: find: want an empty section, got %v", data)
+	}
+	data, err = sqlite.FindUserData(db, adminContext(), forge.UserDataFinder{User: admin, Section: &sec, WithDisabled: true})
+	if err != nil {
+		t.Fatalf("off: find with disabled: %v", err)
+	}
+	if data[0].Data["key"] != "1" || !data[0].Disabled["key"] {
+		t.Fatalf("off: find with disabled: want an off key of 1, got %v", data[0])
+	}
+	err = sqlite.SetUserData(db, adminContext(), admin, sec, "key", "2")
+	if err != nil {
+		t.Fatalf("off: set again: %v", err)
+	}
+	value, err := sqlite.GetUserData(db, adminContext(), admin, sec, "key")
+	if err != nil {
+		t.Fatalf("off: get after set: %v", err)
+	}
+	if value != "2" {
+		t.Fatalf("off: get after set: want 2, got %q", value)
+	}
+	err = sqlite.DeleteUserDataSection(db, adminContext(), admin, sec)
+	if err != nil {
+		t.Fatalf("off: delete section: %v", err)
+	}
 
 	// test environ after user data as environ overrided by user data.
 	for _, c := range testEntryEnviron {

@@ -23,19 +23,25 @@ textarea {
 	height: fit-content;
 }
 
+#userDataList {
+	display: grid;
+	grid-template-columns: max-content max-content max-content;
+	align-items: center;
+	gap: 1rem 0.4rem;
+}
+
 .userData {
-	margin-bottom: 1.2rem;
+	display: contents;
 }
 
 .keySection {
+	grid-column: 1;
 	display: flex;
 	align-items: center;
-	margin-bottom: 0.2rem;
 }
 
 .valueSection {
-	display: flex;
-	gap: 0.2rem;
+	display: contents;
 }
 
 .dataKey {
@@ -44,6 +50,7 @@ textarea {
 }
 
 .dataEdit {
+	grid-column: 2;
 	width: 30rem;
 	height: 1.1rem;
 	max-height: 10rem;
@@ -78,7 +85,47 @@ textarea {
 	background-color: #A22;
 }
 
+.toggleDataButton {
+	cursor: pointer;
+	position: relative;
+	box-sizing: border-box;
+	width: 1.2rem;
+	height: 0.7rem;
+	margin-left: 0.3rem;
+	padding: 0;
+	border: 1px solid #AAA;
+	border-radius: 0.35rem;
+	background-color: #8B8;
+}
+
+.toggleDataButton::after {
+	content: "";
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	width: calc(0.7rem - 4px);
+	height: calc(0.7rem - 4px);
+	border-radius: 50%;
+	background-color: white;
+}
+
+.userData.disabled .toggleDataButton {
+	background-color: #DDD;
+}
+
+.userData.disabled .toggleDataButton::after {
+	right: auto;
+	left: 1px;
+}
+
+.userData.disabled .dataKey,
+.userData.disabled .dataEdit {
+	opacity: 0.4;
+}
+
 .updateDataButton {
+	grid-column: 3;
+	justify-self: start;
 	height: 1.5rem;
 	margin: 0.1rem;
 }
@@ -95,11 +142,14 @@ textarea {
 				<div id="userDataAdder"> [
 					<input id="addKeyInput" placeholder="add key" autocomplete="off"> []
 				]
+				<div id="userDataList"> [
 				{{range $key, $value := $.Section.Data}}
-				<div class="userData"> [
+				{{$off := index $.Section.Disabled $key}}
+				<div class="userData {{if $off}}disabled{{end}}"> [
 					<div class="keySection"> [
 						<button class="deleteDataButton" data-key="{{$key}}"> [<hr>]
 						<div class="dataKey"> [{{$key}}]
+						<button class="toggleDataButton" data-key="{{$key}}" data-disabled="{{$off}}" title="{{if $off}}turn on{{else}}turn off{{end}} {{$key}}"> []
 					]
 					<div class="valueSection"> [
 						<textarea class="dataEdit" data-key="{{$key}}" autocomplete="off"> [{{$value}}]
@@ -107,6 +157,7 @@ textarea {
 					]
 				]
 				{{end}}
+				]
 			]
 			<div id="footer"> [
 				<div id="statusBar"> []
@@ -151,6 +202,13 @@ window.onload = function() {
 			deleteUserData(section, btn.dataset.key);
 		}
 	}
+	let toggleDataButtons = document.getElementsByClassName("toggleDataButton");
+	for (let btn of toggleDataButtons) {
+		btn.onclick = function() {
+			let off = btn.dataset.disabled != "true";
+			setUserDataDisabled(section, btn.dataset.key, off);
+		}
+	}
 	let deleteSectionBtn = document.getElementById("deleteSectionButton");
 	deleteSectionBtn.onclick = function() {
 		deleteUserDataSection(section);
@@ -163,6 +221,20 @@ function setUserData(section, key, value) {
 	formData.append("key", key);
 	formData.append("value", value);
 	postForge("/api/set-user-data", formData, function(_, err) {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		location.reload();
+	});
+}
+
+function setUserDataDisabled(section, key, disabled) {
+	let formData = new FormData();
+	formData.append("section", section);
+	formData.append("key", key);
+	formData.append("disabled", disabled);
+	postForge("/api/set-user-data-disabled", formData, function(_, err) {
 		if (err) {
 			printErrorStatus(err);
 			return;

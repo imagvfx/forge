@@ -1305,6 +1305,18 @@ func (h *apiHandler) handleSetUserData(ctx context.Context, w http.ResponseWrite
 	return nil, err
 }
 
+func (h *apiHandler) handleSetUserDataDisabled(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	user := forge.UserNameFromContext(ctx)
+	section := r.FormValue("section")
+	key := r.FormValue("key")
+	disabled, err := strconv.ParseBool(r.FormValue("disabled"))
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.SetUserDataDisabled(h.db, ctx, user, section, key, disabled)
+	return nil, err
+}
+
 func (h *apiHandler) handleDeleteUserData(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	section := r.FormValue("section")

@@ -1459,7 +1459,7 @@ func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter,
 		return err
 	}
 	section := strings.TrimPrefix(r.URL.Path, "/user-data/")
-	data, err := sqlite.FindUserData(h.db, ctx, forge.UserDataFinder{User: user, Section: &section})
+	data, err := sqlite.FindUserData(h.db, ctx, forge.UserDataFinder{User: user, Section: &section, WithDisabled: true})
 	if err != nil {
 		return err
 	}

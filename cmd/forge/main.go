@@ -321,6 +321,7 @@ func main() {
 	mux.HandleFunc("/api/get-user-data-section", api.Handler(api.handleGetUserDataSection))
 	mux.HandleFunc("/api/delete-user-data-section", api.Handler(api.handleDeleteUserDataSection))
 	mux.HandleFunc("/api/set-user-data", api.Handler(api.handleSetUserData))
+	mux.HandleFunc("/api/set-user-data-disabled", api.Handler(api.handleSetUserDataDisabled))
 	mux.HandleFunc("/api/delete-user-data", api.Handler(api.handleDeleteUserData))
 	mux.HandleFunc("/api/bulk-update", api.Handler(api.handleBulkUpdate))
 	mux.HandleFunc("/api/revert", api.Handler(api.handleRevert))

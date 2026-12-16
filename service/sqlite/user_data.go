@@ -26,6 +26,12 @@ func createUserDataTable(tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
+	_, err = tx.Exec(`ALTER TABLE user_data ADD COLUMN disabled NOT NULL DEFAULT false`)
+	if err != nil {
+		if !strings.Contains(err.Error(), "duplicate column name") {
+			return err
+		}
+	}
 	_, err = tx.Exec(`CREATE INDEX IF NOT EXISTS index_user_data_user_id_section ON user_data (user_id, section)`)
 	return err
 }
@@ -75,7 +81,8 @@ func findUserData(tx *sql.Tx, ctx context.Context, find forge.UserDataFinder) ([
 		SELECT
 			user_data.section,
 			user_data.key,
-			user_data.value
+			user_data.value,
+			user_data.disabled
 		FROM user_data
 		LEFT JOIN accessors ON user_data.user_id = accessors.id
 		`+where,
@@ -88,10 +95,12 @@ func findUserData(tx *sql.Tx, ctx context.Context, find forge.UserDataFinder) ([
 	secs := make(map[string]*forge.UserDataSection)
 	for rows.Next() {
 		var section, key, value string
+		var disabled bool
 		err := rows.Scan(
 			&section,
 			&key,
 			&value,
+			&disabled,
 		)
 		if err != nil {
 			return nil, err
@@ -101,10 +110,21 @@ func findUserData(tx *sql.Tx, ctx context.Context, find forge.UserDataFinder) ([
 				Section: section,
 				Data:    make(map[string]string),
 			}
+			if find.WithDisabled {
+				secs[section].Disabled = make(map[string]bool)
+			}
 		}
-		if key != "" {
-			secs[section].Data[key] = value
+		if key == "" {
+			continue
 		}
+		if disabled {
+			if !find.WithDisabled {
+				// Drop it here, not in SQL, so the section stays.
+				continue
+			}
+			secs[section].Disabled[key] = true
+		}
+		secs[section].Data[key] = value
 	}
 	data := make([]*forge.UserDataSection, 0)
 	for _, s := range secs {
@@ -260,6 +280,7 @@ func getUserData(tx *sql.Tx, ctx context.Context, user, section, key string) (st
 // SetUserData sets a user data to the sql file.
 // It adds if the user data is not exists.
 // It will update the value instead, if the user data is already exists.
+// It turns an off key back on, since a written value is meant to be used.
 func SetUserData(db *sql.DB, ctx context.Context, user, section, key, value string) error {
 	ctxUser := forge.UserNameFromContext(ctx)
 	if ctxUser == "" {
@@ -304,12 +325,62 @@ func setUserData(tx *sql.Tx, ctx context.Context, user, section, key, value stri
 		)
 		VALUES (?, ?, ?, ?)
 		ON CONFLICT (user_id, section, key) DO
-		UPDATE SET value=?
+		UPDATE SET value=?, disabled=false
 	`,
 		userID, section, key, value, value,
 	)
 	if err != nil {
 		return err
+	}
+	return nil
+}
+
+// SetUserDataDisabled turns a user data key off or on.
+// An off key keeps its value but is left out when read.
+func SetUserDataDisabled(db *sql.DB, ctx context.Context, user, section, key string, disabled bool) error {
+	ctxUser := forge.UserNameFromContext(ctx)
+	if ctxUser == "" {
+		return forge.Unauthorized("context user unspecified")
+	}
+	if ctxUser != user {
+		return forge.Unauthorized("cannot set user-data to another user")
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	err = setUserDataDisabled(tx, ctx, user, section, key, disabled)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func setUserDataDisabled(tx *sql.Tx, ctx context.Context, user, section, key string, disabled bool) error {
+	if key == "" {
+		return fmt.Errorf("user data key cannot be empty")
+	}
+	userID, err := getUserID(tx, ctx, user)
+	if err != nil {
+		return err
+	}
+	result, err := tx.ExecContext(ctx, `
+		UPDATE user_data
+		SET disabled=?
+		WHERE user_id=? AND section=? AND key=?
+	`,
+		disabled, userID, section, key,
+	)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return forge.NotFound("user data is not exists: %v/%v", section, key)
 	}
 	return nil
 }

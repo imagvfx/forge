@@ -435,15 +435,20 @@ type UserSettingUpdater struct {
 // UserDataSection includes some or all user data in a section.
 // Unlike UserSetting, it could have arbitrary section and data,
 // Parsing the data is left up to the clients.
+// Disabled is filled only when found with WithDisabled.
 type UserDataSection struct {
-	Section string
-	Data    map[string]string
+	Section  string
+	Data     map[string]string
+	Disabled map[string]bool `json:"-"`
 }
 
+// UserDataFinder finds user data.
+// Off keys are left out unless WithDisabled is set.
 type UserDataFinder struct {
-	User    string
-	Section *string
-	Key     *string
+	User         string
+	Section      *string
+	Key          *string
+	WithDisabled bool
 }
 
 type StringKV struct {
