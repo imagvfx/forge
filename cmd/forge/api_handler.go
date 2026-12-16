@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"image"
 	"io"
 	"log"
@@ -323,7 +322,7 @@ func (h *apiHandler) renderInfoValue(ctx context.Context, ctg, pth, name string)
 		if err != nil {
 			return infoValue{}, err
 		}
-		html := `<div class="infoValue">` + template.HTMLEscapeString(a.Value) + "</div>"
+		html := `<div class="infoValue">` + esc(a.Value) + "</div>"
 		return infoValue{Path: pth, HTML: html, UpdatedAt: a.UpdatedAt}, nil
 	}
 	return infoValue{}, fmt.Errorf("unknown category: %v", ctg)

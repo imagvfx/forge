@@ -22,6 +22,10 @@ type entryPropertiesRecipe struct {
 	UpdateMarkerLasts int
 }
 
+// esc escapes text for HTML, including quotes, so it is safe in quoted
+// attributes too.
+var esc = template.HTMLEscapeString
+
 var pageHandlerFuncs = template.FuncMap{
 	"entryProperties": func(ent *forge.Entry, props []string, updateMarkerLasts int) entryPropertiesRecipe {
 		return entryPropertiesRecipe{Entry: ent, Props: props, UpdateMarkerLasts: updateMarkerLasts}
@@ -89,6 +93,9 @@ var pageHandlerFuncs = template.FuncMap{
 		if word != "" {
 			words = append(words, word)
 		}
+		for i := range words {
+			words[i] = esc(words[i])
+		}
 		text := strings.Join(words, "<wbr>")
 		return template.HTML(text)
 	},
@@ -100,7 +107,7 @@ var pageHandlerFuncs = template.FuncMap{
 		link := ""
 		ps := strings.Split(path[1:], "/")
 		for _, p := range ps {
-			p = template.HTMLEscapeString("/" + p)
+			p = esc("/" + p)
 			link += p
 			full += fmt.Sprintf(`<a class="pathLink" href="%v">%v</a>`, link, p)
 		}
@@ -120,6 +127,8 @@ var pageHandlerFuncs = template.FuncMap{
 				// show root as /
 				name = "/"
 			}
+			ln = esc(ln)
+			name = esc(name)
 			res += fmt.Sprintf(`<div class="assetLink copyable" data-entry-path="%s"><div class="assetStatus"></div>%s</div>`, ln, name)
 		}
 		return template.HTML(res)
@@ -138,6 +147,8 @@ var pageHandlerFuncs = template.FuncMap{
 				// show root as /
 				name = "/"
 			}
+			ln = esc(ln)
+			name = esc(name)
 			res += fmt.Sprintf(`<div class="keyshotLink copyable" data-entry-path="%s"><div class="keyshotStatus"></div>%s</div>`, ln, name)
 		}
 		return template.HTML(res)
@@ -225,7 +236,7 @@ var pageHandlerFuncs = template.FuncMap{
 // infoValueElement renders the value of an info for the entry page.
 func infoValueElement(p *forge.Property) template.HTML {
 	if p.ValueError != nil {
-		return template.HTML("<div class='invalid infoValue'>" + p.ValueError.Error() + "</div>")
+		return template.HTML("<div class='invalid infoValue'>" + esc(p.ValueError.Error()) + "</div>")
 	}
 	t := ""
 	if p.Type == "chat" {
@@ -258,7 +269,7 @@ func infoValueElement(p *forge.Property) template.HTML {
 				}
 				output += "<details class='detailContent' " + open + ">"
 				output += "<summary>"
-				output += "<span class='convToCalled' data-user='" + template.HTMLEscapeString(who) + "'></span> "
+				output += "<span class='convToCalled' data-user='" + esc(who) + "'></span> "
 				w, err := time.Parse(time.RFC3339, when)
 				if err != nil {
 					return "", fmt.Errorf("invalid chat data")
@@ -270,7 +281,7 @@ func infoValueElement(p *forge.Property) template.HTML {
 					if !strings.HasPrefix(line, strings.Repeat("|", d+1)+" ") {
 						return "", fmt.Errorf("invalid chat data")
 					}
-					output += "<div>" + template.HTMLEscapeString(line[d+2:]) + "</div>"
+					output += "<div>" + esc(line[d+2:]) + "</div>"
 				}
 				output += "</div>"
 				if replies != "" {
@@ -286,7 +297,7 @@ func infoValueElement(p *forge.Property) template.HTML {
 		}
 		t, err := conv(val, 0)
 		if err != nil {
-			return template.HTML("<div class='invalid infoValue'>" + template.HTMLEscapeString(err.Error()+": "+val) + "</div>")
+			return template.HTML("<div class='invalid infoValue'>" + esc(err.Error()+": "+val) + "</div>")
 		}
 		return template.HTML("<div class='infoValue'>" + t + "</div>")
 	}
@@ -298,9 +309,14 @@ func infoValueElement(p *forge.Property) template.HTML {
 			continue
 		}
 		if p.Type == "tag" {
-			t += "<div class='tagLink' data-tag-name='" + p.Name + "' data-tag-value='" + line + "'>" + line + "</div>"
+			t += "<div class='tagLink' data-tag-name='" + esc(p.Name) + "' data-tag-value='" + esc(line) + "'>" + esc(line) + "</div>"
 		} else if p.Type == "entry_link" {
-			t += "<a class='entryLink' href='" + line + "'>" + line + "</a>"
+			if !strings.HasPrefix(line, "/") || strings.HasPrefix(line, "//") {
+				// Not a path, so it cannot be a link.
+				t += "<div class='infoLine'>" + esc(line) + "</div>"
+				continue
+			}
+			t += "<a class='entryLink' href='" + esc(line) + "'>" + esc(line) + "</a>"
 		} else if p.Type == "search" {
 			name, query, ok := strings.Cut(line, "|")
 			if !ok {
@@ -310,10 +326,10 @@ func infoValueElement(p *forge.Property) template.HTML {
 			if strings.HasPrefix(query, "&") {
 				andSearch = "andSearch"
 			}
-			t += "<div class='searchLink " + andSearch + "' data-search-from='" + p.EntryPath + "' data-search-query='" + query + "'>" + name + "</div>"
+			t += "<div class='searchLink " + andSearch + "' data-search-from='" + esc(p.EntryPath) + "' data-search-query='" + esc(query) + "'>" + esc(name) + "</div>"
 		} else {
 			// p.Type == text, etc...
-			line = template.HTMLEscapeString(line)
+			line = esc(line)
 			if strings.HasPrefix(line, "/") {
 				t += "<div class='infoLine pathText'>" + line + "</div>"
 			} else if strings.HasPrefix(line, "https://") {
