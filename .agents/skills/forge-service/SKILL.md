@@ -44,11 +44,11 @@ name.
   `ctg`, `name`, `typ`, `val`, and `time`. `index_logs_ctx_id` serves
   `ContextLogs`, which lists a context's logs the user can read. `revert.go`
   holds `Revert`, which can run as a dry run to report what it would change.
-  `assigned.go` holds `AssignedChanges`, which reads logs newest first and
-  stops at the time window, as `time` has no index. It filters the whole
-  window in Go, sorts it by name, flips it, or groups it by entry as the
-  finder asks, then finds before values and overwritten changes only for
-  the page. It finds
+  `assigned.go` holds `AssignedChanges`, which reads updates and deletes
+  newest first and stops at the time window, as `time` has no index. It
+  drops overwritten changes, own changes, and deletes in Go, filters the
+  whole window, sorts it by name, flips it, or groups it by entry as the
+  finder asks, then finds before values only for the page. It finds
   assignees by scanning `properties`, which is fast enough without an index
   on `val`.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,

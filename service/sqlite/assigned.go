@@ -176,7 +176,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 		until = math.MaxInt
 	}
 	since := time.Now().Add(-MaxChangeDays * 24 * time.Hour)
-	logs, err := logsByOthers(tx, ctx, find.User, seen, until, since)
+	logs, err := updatesByOthers(tx, ctx, find.User, seen, until, since)
 	if err != nil {
 		return nil, err
 	}
@@ -208,10 +208,6 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	start, end := pageRange(changes, find.Offset, find.Limit, find.Group)
 	page := changes[start:end]
 	err = addBefore(tx, ctx, page)
-	if err != nil {
-		return nil, err
-	}
-	err = addOverwritten(tx, ctx, page, until)
 	if err != nil {
 		return nil, err
 	}
@@ -312,35 +308,6 @@ func addBefore(tx *sql.Tx, ctx context.Context, changes []*forge.Change) error {
 	return nil
 }
 
-// addOverwritten marks the changes that a later log, up to the until log,
-// set again.
-// Logs that keep only the changed lines, like tags, are not overwritten.
-func addOverwritten(tx *sql.Tx, ctx context.Context, changes []*forge.Change, until int) error {
-	for _, c := range changes {
-		if diffTypes[c.Type] {
-			continue
-		}
-		err := tx.QueryRowContext(ctx, `
-			SELECT EXISTS (
-				SELECT 1 FROM logs
-				JOIN entries ON logs.entry_id = entries.id
-				WHERE entries.path = ?
-					AND logs.ctg = ?
-					AND logs.name = ?
-					AND logs.id > ?
-					AND logs.id <= ?
-					AND logs.action != 'rename'
-			)
-		`,
-			c.EntryPath, c.Category, c.Name, c.ID, until,
-		).Scan(&c.Overwritten)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // LastLogID returns the id of the latest log, or zero when there is none.
 func LastLogID(db *sql.DB, ctx context.Context) (int, error) {
 	var id int
@@ -398,9 +365,12 @@ func addDescendants(tx *sql.Tx, ctx context.Context, pth string, ents map[string
 	return rows.Err()
 }
 
-// logsByOthers returns the property and environ updates after the log up to
-// the until log, made since the time by anyone but the user, newest first.
-func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int, since time.Time) ([]*forge.Log, error) {
+// updatesByOthers returns the property and environ updates after the log up
+// to the until log, made since the time by anyone but the user, newest first.
+// It skips an update when a later update or delete, by anyone, set the same
+// item again, unless the log keeps only the changed lines.
+// A later create needs a delete before it, so it is not read.
+func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int, since time.Time) ([]*forge.Log, error) {
 	// Read the newest first and stop at the time, as the time has no index.
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
@@ -418,18 +388,18 @@ func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int
 		JOIN entries ON logs.entry_id = entries.id
 		WHERE logs.id > ?
 			AND logs.id <= ?
-			AND logs.action = 'update'
+			AND logs.action IN ('update', 'delete')
 			AND logs.ctg IN ('property', 'environ')
-			AND logs.user != ?
 		ORDER BY logs.id DESC
 	`,
-		after, until, user,
+		after, until,
 	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	logs := make([]*forge.Log, 0)
+	set := make(map[[3]string]bool)
 	for rows.Next() {
 		l := &forge.Log{}
 		err := rows.Scan(
@@ -449,6 +419,18 @@ func logsByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int
 		}
 		if l.When.Before(since) {
 			break
+		}
+		key := [3]string{l.EntryPath, l.Category, l.Name}
+		later := set[key]
+		set[key] = true
+		if later && !diffTypes[l.Type] {
+			continue
+		}
+		if l.Action != "update" {
+			continue
+		}
+		if l.User == user {
+			continue
 		}
 		logs = append(logs, l)
 	}

@@ -139,9 +139,9 @@ not miss a change that affects their work.
   entry sit together. By time, the entry changed last comes first and its
   changes go by item name. By name, entries go by path and their
   changes go newest first. Flipping the order flips only the entries.
-- Overwritten: a change is struck through when a later change, by anyone,
-  set the same item again. Tag, entry link and chat changes are never
-  overwritten.
+- Overwritten: a change does not show when a later change, by anyone,
+  set the same item again. It is left out before paging, so a page is not
+  short. Tag, entry link and chat changes are never overwritten.
 - Pages: the list shows a page at a time. It holds to the latest change when
   it was opened, so a new change does not shift the pages; changing the
   sort, order or scope takes the latest changes again. Sorted by entry, a

@@ -163,6 +163,7 @@ func TestAssignedChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setProps(t, db, ctx, "c0", []string{"/s/a"}, map[string]string{"tags": "+y"})
 	setProps(t, db, ctx, "c1", []string{"/s/a"}, map[string]string{"note": "n1"})
 	setProps(t, db, ctx, "c2", []string{"/s/a"}, map[string]string{"tags": "+x"})
 	setProps(t, db, ctx, "c3", []string{"/s"}, map[string]string{"fps": "24"})
@@ -171,11 +172,7 @@ func TestAssignedChanges(t *testing.T) {
 	show := func(changes []*forge.Change) []string {
 		got := make([]string, 0)
 		for _, c := range changes {
-			s := c.EntryPath + " " + c.Name + " " + c.Before + ">" + c.Value
-			if c.Overwritten {
-				s += " ~"
-			}
-			got = append(got, s)
+			got = append(got, c.EntryPath+" "+c.Name+" "+c.Before+">"+c.Value)
 		}
 		return got
 	}
@@ -199,33 +196,30 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Limit: 10}
 	// Bob can read /s/a, as the assignee, but not /s.
-	// The note set again later is overwritten.
+	// The note set again later does not show, but tags add up.
 	check("no access to /s", find, []string{
 		"/s/a/comp note >p1",
 		"/s/a tags >+x",
 		"/s/a note two days>n1",
-		"/s/a note old>two days ~",
+		"/s/a tags >+y",
 	}, false)
 	err = AddAccess(db, ctx, &forge.Access{EntryPath: "/s", Name: "bob@x.com", Value: "rw"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Bob's own change.
+	// Bob's own change does not show, but it sets the note again.
 	setProps(t, db, bob, "c5", []string{"/s/a"}, map[string]string{"note": "n2"})
-	// Bob's own change overwrites too.
 	all := []string{
 		"/s/a/comp note >p1",
 		"/s fps >24",
 		"/s/a tags >+x",
-		"/s/a note two days>n1 ~",
-		"/s/a note old>two days ~",
+		"/s/a tags >+y",
 	}
 	check("all", find, all, false)
 	oldest := find
 	oldest.Reverse = true
 	check("oldest first", oldest, []string{
-		"/s/a note old>two days ~",
-		"/s/a note two days>n1 ~",
+		"/s/a tags >+y",
 		"/s/a tags >+x",
 		"/s fps >24",
 		"/s/a/comp note >p1",
@@ -234,34 +228,25 @@ func TestAssignedChanges(t *testing.T) {
 	byName.ByName = true
 	check("by name", byName, []string{
 		"/s fps >24",
-		"/s/a note two days>n1 ~",
-		"/s/a note old>two days ~",
 		"/s/a/comp note >p1",
 		"/s/a tags >+x",
+		"/s/a tags >+y",
 	}, false)
 	byName.Reverse = true
 	check("by name, Z to A", byName, []string{
+		"/s/a tags >+y",
 		"/s/a tags >+x",
 		"/s/a/comp note >p1",
-		"/s/a note old>two days ~",
-		"/s/a note two days>n1 ~",
 		"/s fps >24",
 	}, false)
 	group := find
 	group.Group = true
 	// Entries go by their latest change, and changes inside by name.
-	check("by entry", group, []string{
-		"/s/a/comp note >p1",
-		"/s fps >24",
-		"/s/a note two days>n1 ~",
-		"/s/a note old>two days ~",
-		"/s/a tags >+x",
-	}, false)
+	check("by entry", group, all, false)
 	group.Reverse = true
 	check("by entry, oldest first", group, []string{
-		"/s/a note two days>n1 ~",
-		"/s/a note old>two days ~",
 		"/s/a tags >+x",
+		"/s/a tags >+y",
 		"/s fps >24",
 		"/s/a/comp note >p1",
 	}, false)
@@ -271,27 +256,20 @@ func TestAssignedChanges(t *testing.T) {
 	check("by entry and name", group, []string{
 		"/s fps >24",
 		"/s/a tags >+x",
-		"/s/a note two days>n1 ~",
-		"/s/a note old>two days ~",
+		"/s/a tags >+y",
 		"/s/a/comp note >p1",
 	}, false)
 	page := find
-	page.Offset = 2
+	page.Offset = 1
 	page.Limit = 2
-	check("page 2", page, all[2:4], true)
-	page.Offset = 4
-	check("page 3", page, all[4:], false)
+	check("page 2", page, all[1:3], true)
+	page.Offset = 3
+	check("page 3", page, all[3:], false)
 	// A grouped page ends after the whole entry.
 	group.ByName = false
-	group.Reverse = false
 	group.Offset = 1
 	group.Limit = 2
-	check("by entry, page end", group, []string{
-		"/s fps >24",
-		"/s/a note two days>n1 ~",
-		"/s/a note old>two days ~",
-		"/s/a tags >+x",
-	}, false)
+	check("by entry, page end", group, all[1:], false)
 	// A grouped page starts at the first change of the entry.
 	group.Offset = 3
 	group.Limit = 1
@@ -299,8 +277,8 @@ func TestAssignedChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if grouped.Offset != 2 || len(grouped.Changes) != 3 {
-		t.Fatalf("by entry, page start: got offset %v and %v changes, want 2 and 3", grouped.Offset, len(grouped.Changes))
+	if grouped.Offset != 2 || len(grouped.Changes) != 2 {
+		t.Fatalf("by entry, page start: got offset %v and %v changes, want 2 and 2", grouped.Offset, len(grouped.Changes))
 	}
 	first, err := AssignedChanges(db, bob, find)
 	if err != nil {
@@ -309,11 +287,11 @@ func TestAssignedChanges(t *testing.T) {
 	changes := first.Changes
 	until := find
 	until.Until = changes[2].ID
-	// A change after until does not overwrite.
+	// A change after until does not set the note again.
 	check("until tags", until, []string{
 		"/s/a tags >+x",
 		"/s/a note two days>n1",
-		"/s/a note old>two days ~",
+		"/s/a tags >+y",
 	}, false)
 	only := find
 	only.Ancestors = false

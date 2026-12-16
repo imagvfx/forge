@@ -345,8 +345,6 @@ type Change struct {
 	Before string
 	// UserCalled is how the user who changed it is called.
 	UserCalled string
-	// Overwritten tells whether a later change set the same item again.
-	Overwritten bool
 }
 
 func (l *Log) String() string {

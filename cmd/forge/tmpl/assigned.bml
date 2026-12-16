@@ -201,8 +201,6 @@ next. */
 				<table class="assignedTable{{if $.Group}} grouped{{end}}"> [
 					{{$prev := ""}}
 					{{range $c := $.Changes}}
-					{{/* A change set again later is not shown. */}}
-					{{if not $c.Overwritten}}
 					<tr class="assignedRow{{if eq $prev $c.EntryPath}} same{{end}}"> [
 						<td> [<a class="assignedPath" href="{{$c.EntryPath}}"> [{{$c.EntryPath}}]]
 						<td> [<a href="/logs?path={{$c.EntryPath}}&category={{$c.Category}}&name={{$c.Name}}"> [{{$c.Name}}]]
@@ -213,7 +211,6 @@ next. */
 						<td class="who"> [{{$c.When.Format "2006/01/02 15:04"}}]
 					]
 					{{$prev = $c.EntryPath}}
-					{{end}}
 					{{end}}
 				]
 				{{else}}
