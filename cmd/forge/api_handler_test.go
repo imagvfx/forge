@@ -2,6 +2,7 @@ package main
 
 import (
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -233,6 +234,30 @@ func TestSameOrigin(t *testing.T) {
 		got := sameOrigin(r)
 		if got != c.want {
 			t.Errorf("%q: got %v, want %v", c.origin, got, c.want)
+		}
+	}
+}
+
+// TestHandlerNeedsUser checks that only app-login runs without a session user.
+func TestHandlerNeedsUser(t *testing.T) {
+	cases := []struct {
+		path string
+		want bool
+	}{
+		{"/api/get-all-users", false},
+		{"/api/app-login", true},
+	}
+	for _, c := range cases {
+		called := false
+		api := &apiHandler{}
+		handle := api.Handler(func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+			called = true
+			return nil, nil
+		})
+		req := httptest.NewRequest(http.MethodPost, c.path, nil)
+		handle(httptest.NewRecorder(), req)
+		if called != c.want {
+			t.Errorf("%v: called %v, want %v", c.path, called, c.want)
 		}
 	}
 }

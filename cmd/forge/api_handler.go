@@ -78,6 +78,10 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 			if err != nil {
 				return nil, err
 			}
+			if session["user"] == "" && r.URL.Path != "/api/app-login" {
+				// The app asks for its session through app-login before it has one.
+				return nil, fmt.Errorf("please login")
+			}
 			ctx := forge.ContextWithContextID(r.Context(), uuid.NewString())
 			ctx = forge.ContextWithTime(ctx, time.Now())
 			ctx = forge.ContextWithUserName(ctx, session["user"])
