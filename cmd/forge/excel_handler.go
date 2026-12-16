@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -156,25 +157,13 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		}
 	}
 	xl := excelize.NewFile()
-	madeTiny := make([]*forge.Thumbnail, 0)
+	tiny := &tinyThumbnails{}
 	sheet_idx := 0
 	for typ, typeEnts := range ents {
-		if sheet_idx == 0 {
-			xl.SetSheetName("Sheet1", typ)
-		} else {
-			xl.NewSheet(typ)
-		}
-		sheet, err := xl.NewStreamWriter(typ)
+		sheet, err := addTypeSheet(xl, typ, sheet_idx == 0)
 		if err != nil {
 			return err
 		}
-		// fit width for thumbnails, 16 here isn't sized in pixel.
-		sheet.SetColWidth(1, 1, 16)
-		err = sheet.SetPanes(&excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
-		if err != nil {
-			return err
-		}
-
 		cell, err := excelize.CoordinatesToCellName(1, 1)
 		if err != nil {
 			return err
@@ -206,21 +195,9 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		for _, ent := range typeEnts {
 			row++
 			// thumbnail at first column
-			thumb := thumbnail[ent.Path]
-			if thumb != nil {
-				made := thumb.Tiny == nil
-				thumbData, err := excelThumbnail(thumb)
-				if err != nil {
-					return err
-				}
-				if made {
-					thumb.Tiny = thumbData
-					madeTiny = append(madeTiny, thumb)
-				}
-				err = addExcelThumbnail(xl, typ, row, thumbData)
-				if err != nil {
-					return err
-				}
+			err := tiny.add(xl, typ, row, thumbnail[ent.Path])
+			if err != nil {
+				return err
 			}
 
 			rowData := make([]any, len(labels))
@@ -283,11 +260,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 
 		sheet_idx++
 	}
-	// Store the tiny jpegs made on the spot, so the next export is faster.
-	err = sqlite.SetTinyThumbnails(h.db, ctx, madeTiny)
-	if err != nil {
-		log.Printf("set tiny thumbnails: %v", err)
-	}
+	tiny.store(h.db, ctx)
 	w.Header().Set("Content-Type", "application/vnd.ms-excel")
 	w.Header().Set("Content-Disposition", "attachment;") // filename should be set in the client script.
 	xl.WriteTo(w)
@@ -397,20 +370,10 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		entryAccessList[ent.Path] = strings.Join(accessList, "\n")
 	}
 	xl := excelize.NewFile()
-	madeTiny := make([]*forge.Thumbnail, 0)
+	tiny := &tinyThumbnails{}
 	sheet_idx := 0
 	for typ, ents := range entsPerType {
-		if sheet_idx == 0 {
-			xl.SetSheetName("Sheet1", typ)
-		} else {
-			xl.NewSheet(typ)
-		}
-		sheet, err := xl.NewStreamWriter(typ)
-		if err != nil {
-			return err
-		}
-		sheet.SetColWidth(1, 1, 16) // thumbnail column width, 16 isn't sized in pixel.
-		err = sheet.SetPanes(&excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
+		sheet, err := addTypeSheet(xl, typ, sheet_idx == 0)
 		if err != nil {
 			return err
 		}
@@ -437,21 +400,9 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		row := 2 // first row is for labels
 		for _, ent := range ents {
 			// thumbnail
-			thumb := thumbnail[ent.Path]
-			if thumb != nil {
-				made := thumb.Tiny == nil
-				thumbData, err := excelThumbnail(thumb)
-				if err != nil {
-					return err
-				}
-				if made {
-					thumb.Tiny = thumbData
-					madeTiny = append(madeTiny, thumb)
-				}
-				err = addExcelThumbnail(xl, typ, row, thumbData)
-				if err != nil {
-					return err
-				}
+			err := tiny.add(xl, typ, row, thumbnail[ent.Path])
+			if err != nil {
+				return err
 			}
 			// props
 			cell, err = excelize.CoordinatesToCellName(2, row)
@@ -475,13 +426,64 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		sheet.Flush()
 		sheet_idx++
 	}
-	// Store the tiny jpegs made on the spot, so the next export is faster.
-	err = sqlite.SetTinyThumbnails(h.db, ctx, madeTiny)
-	if err != nil {
-		log.Printf("set tiny thumbnails: %v", err)
-	}
+	tiny.store(h.db, ctx)
 	w.Header().Set("Content-Type", "application/vnd.ms-excel")
 	w.Header().Set("Content-Disposition", "attachment;") // filename should be set in the client script.
 	xl.WriteTo(w)
 	return nil
+}
+
+// addTypeSheet adds the sheet of an entry type and opens its stream writer.
+// The first sheet renames the default one instead of adding a new one.
+// The sheet fits the thumbnail column and freezes the label row.
+func addTypeSheet(xl *excelize.File, typ string, first bool) (*excelize.StreamWriter, error) {
+	if first {
+		xl.SetSheetName("Sheet1", typ)
+	} else {
+		xl.NewSheet(typ)
+	}
+	sheet, err := xl.NewStreamWriter(typ)
+	if err != nil {
+		return nil, err
+	}
+	// 16 is not in pixels.
+	sheet.SetColWidth(1, 1, 16)
+	err = sheet.SetPanes(&excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
+	if err != nil {
+		return nil, err
+	}
+	return sheet, nil
+}
+
+// tinyThumbnails puts thumbnails in the sheets and keeps the tiny jpegs made
+// on the spot, to store them after the export.
+type tinyThumbnails struct {
+	made []*forge.Thumbnail
+}
+
+// add puts the tiny jpeg of the thumbnail in the first column of the row.
+// A nil thumbnail leaves the cell empty.
+func (t *tinyThumbnails) add(xl *excelize.File, sheet string, row int, thumb *forge.Thumbnail) error {
+	if thumb == nil {
+		return nil
+	}
+	made := thumb.Tiny == nil
+	data, err := excelThumbnail(thumb)
+	if err != nil {
+		return err
+	}
+	if made {
+		thumb.Tiny = data
+		t.made = append(t.made, thumb)
+	}
+	return addExcelThumbnail(xl, sheet, row, data)
+}
+
+// store saves the tiny jpegs made on the spot, so the next export is faster.
+// A failure is only logged, as the export itself is done.
+func (t *tinyThumbnails) store(db *sql.DB, ctx context.Context) {
+	err := sqlite.SetTinyThumbnails(db, ctx, t.made)
+	if err != nil {
+		log.Printf("set tiny thumbnails: %v", err)
+	}
 }
