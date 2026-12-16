@@ -209,8 +209,8 @@ func getUserDataSection(tx *sql.Tx, ctx context.Context, user, section string) (
 }
 
 // GetUserData returns a user data from the sql file.
-// NOTE: It doesn't raise error even if the key (even the section) doesn't exists in user_data table.
-// It returns an empty string, instead.
+// It returns an empty string when the section doesn't exist,
+// and a NotFoundError when only the key doesn't exist.
 func GetUserData(db *sql.DB, ctx context.Context, user, section, key string) (string, error) {
 	ctxUser := forge.UserNameFromContext(ctx)
 	if ctxUser == "" {
@@ -225,6 +225,9 @@ func GetUserData(db *sql.DB, ctx context.Context, user, section, key string) (st
 	}
 	defer tx.Rollback()
 	value, err := getUserData(tx, ctx, user, section, key)
+	if err != nil {
+		return "", err
+	}
 	err = tx.Commit()
 	if err != nil {
 		return "", err
