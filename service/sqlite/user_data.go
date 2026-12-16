@@ -228,55 +228,6 @@ func getUserDataSection(tx *sql.Tx, ctx context.Context, user, section string) (
 	return sec, nil
 }
 
-// GetUserData returns a user data from the sql file.
-// It returns an empty string when the section doesn't exist,
-// and a NotFoundError when only the key doesn't exist.
-func GetUserData(db *sql.DB, ctx context.Context, user, section, key string) (string, error) {
-	ctxUser := forge.UserNameFromContext(ctx)
-	if ctxUser == "" {
-		return "", forge.Unauthorized("context user unspecified")
-	}
-	if ctxUser != user {
-		return "", forge.Unauthorized("cannot get another user's data")
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return "", err
-	}
-	defer tx.Rollback()
-	value, err := getUserData(tx, ctx, user, section, key)
-	if err != nil {
-		return "", err
-	}
-	err = tx.Commit()
-	if err != nil {
-		return "", err
-	}
-	return value, nil
-}
-
-func getUserData(tx *sql.Tx, ctx context.Context, user, section, key string) (string, error) {
-	if key == "" {
-		return "", fmt.Errorf("user data key cannot be empty")
-	}
-	data, err := findUserData(tx, ctx, forge.UserDataFinder{User: user, Section: &section, Key: &key})
-	if err != nil {
-		return "", err
-	}
-	if len(data) == 0 {
-		return "", nil
-	}
-	sec := data[0]
-	if sec.Section != section {
-		return "", fmt.Errorf("got wrong section of user_data: want %v, got %v", section, sec.Section)
-	}
-	value, ok := sec.Data[key]
-	if !ok {
-		return "", forge.NotFound("user data is not exists: %v/%v", section, key)
-	}
-	return value, nil
-}
-
 // SetUserData sets a user data to the sql file.
 // It adds if the user data is not exists.
 // It will update the value instead, if the user data is already exists.

@@ -875,6 +875,17 @@ func TestEntries(t *testing.T) {
 	}
 
 	// test user data
+	userDataValue := func(user, section, key string) (string, bool) {
+		data, err := sqlite.FindUserData(db, adminContext(), forge.UserDataFinder{User: user, Section: &section, Key: &key})
+		if err != nil {
+			t.Fatalf("find %v/%v: %v", section, key, err)
+		}
+		if len(data) == 0 {
+			return "", false
+		}
+		value, ok := data[0].Data[key]
+		return value, ok
+	}
 	for _, c := range userDataCases {
 		err := sqlite.SetUserData(db, adminContext(), c.user, c.section, c.key, c.value)
 		if !equalError(c.wantErr, err) {
@@ -883,9 +894,9 @@ func TestEntries(t *testing.T) {
 		if c.wantErr != nil {
 			continue
 		}
-		value, err := sqlite.GetUserData(db, adminContext(), c.user, c.section, c.key)
-		if err != nil {
-			t.Fatalf("get %q: %v", c.label, err)
+		value, ok := userDataValue(c.user, c.section, c.key)
+		if !ok {
+			t.Fatalf("get %q: not found", c.label)
 		}
 		if value != c.value {
 			t.Fatalf("get %q: want %q, got %q", c.label, c.value, value)
@@ -894,9 +905,9 @@ func TestEntries(t *testing.T) {
 		if err != nil {
 			t.Fatalf("update %q: %v", c.label, err)
 		}
-		value, err = sqlite.GetUserData(db, adminContext(), c.user, c.section, c.key)
-		if err != nil {
-			t.Fatalf("get after update %q: %v", c.label, err)
+		value, ok = userDataValue(c.user, c.section, c.key)
+		if !ok {
+			t.Fatalf("get after update %q: not found", c.label)
 		}
 		if value != "" {
 			t.Fatalf("get after update %q: want empty string, got %q", c.label, value)
@@ -929,10 +940,6 @@ func TestEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("off: disable: %v", err)
 	}
-	_, err = sqlite.GetUserData(db, adminContext(), admin, sec, "key")
-	if !errors.As(err, new(*forge.NotFoundError)) {
-		t.Fatalf("off: get: want not found, got %v", err)
-	}
 	data, err = sqlite.FindUserData(db, adminContext(), forge.UserDataFinder{User: admin, Section: &sec})
 	if err != nil {
 		t.Fatalf("off: find: %v", err)
@@ -951,9 +958,9 @@ func TestEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("off: set again: %v", err)
 	}
-	value, err := sqlite.GetUserData(db, adminContext(), admin, sec, "key")
-	if err != nil {
-		t.Fatalf("off: get after set: %v", err)
+	value, ok := userDataValue(admin, sec, "key")
+	if !ok {
+		t.Fatalf("off: get after set: not found")
 	}
 	if value != "2" {
 		t.Fatalf("off: get after set: want 2, got %q", value)
