@@ -33,25 +33,24 @@
 	color: var(--color-text-muted);
 }
 
-/* The pager keeps the range in the middle, with or without prev and next,
-and room below the list. */
+/* Prev and next always show, so they stay in place, with room below the
+list. */
 .assignedPager {
-	display: grid;
-	grid-template-columns: 1fr auto 1fr;
-	gap: 0.5rem;
+	display: flex;
+	justify-content: center;
+	gap: 2rem;
 	margin-bottom: 3rem;
 }
 
 .assignedPager button {
 	margin: 0;
+	padding: 0.4rem 1.2rem;
+	font-size: 1.1rem;
 }
 
-.assignedPager :first-child {
-	justify-self: end;
-}
-
-.assignedPager :last-child {
-	justify-self: start;
+.assignedPager button:disabled {
+	opacity: 0.4;
+	cursor: default;
 }
 
 /* A change set again later is struck through. */
@@ -239,15 +238,8 @@ next. */
 				{{end}}
 				<div class="assignedFilter assignedPager"> [
 					{{if or $.Offset $.More}}
-					{{if $.Offset}}
-					<button onclick="setOffset({{$.PrevOffset}})"> [prev]
-					{{else}}
-					<span> []
-					{{end}}
-					<span> [{{inc $.Offset}}-{{$.NextOffset}}]
-					{{if $.More}}
-					<button onclick="setOffset({{$.NextOffset}})"> [next]
-					{{end}}
+					<button onclick="setOffset({{$.PrevOffset}})"{{if not $.Offset}} disabled{{end}}> [prev]
+					<button onclick="setOffset({{$.NextOffset}})"{{if not $.More}} disabled{{end}}> [next]
 					{{end}}
 				]
 				{{if and $.Cut (not $.More)}}
