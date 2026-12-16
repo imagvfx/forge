@@ -2577,7 +2577,9 @@ function autoComplete(input, labels, vals, oncomplete) {
 			const post = l.slice(matchEnd, l.length);
 			const item = document.createElement("div");
 			item.classList.add("userAutoCompleteItem");
-			item.innerHTML = `${pre}<strong>${match}</strong>${post}`;
+			const strong = document.createElement("strong");
+			strong.textContent = match;
+			item.append(pre, strong, post);
 			item.dataset.label = labels[i];
 			item.dataset.value = vals[i];
 			menu.appendChild(item);
