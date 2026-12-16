@@ -113,9 +113,9 @@ func (h *apiHandler) WriteResponse(w http.ResponseWriter, r *http.Request, m any
 		errStr = e.Error()
 	}
 	resp, _ := json.Marshal(forge.APIResponse{Msg: m, Err: errStr})
+	w.Header().Set("Content-Type", "application/json")
 	var out io.Writer = w
 	if len(resp) > 1024 && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Content-Encoding", "gzip")
 		w.Header().Add("Vary", "Accept-Encoding")
 		gz := gzip.NewWriter(w)

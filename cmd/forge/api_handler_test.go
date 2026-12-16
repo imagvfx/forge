@@ -176,9 +176,9 @@ func TestHandleRenderInfoValues(t *testing.T) {
 	}
 }
 
-// TestWriteResponseGzip checks that only a large response is compressed
-// when the client accepts gzip.
-func TestWriteResponseGzip(t *testing.T) {
+// TestWriteResponse checks that every response is JSON, and only a large
+// response is compressed when the client accepts gzip.
+func TestWriteResponse(t *testing.T) {
 	cases := []struct {
 		msg  string
 		gzip bool
@@ -193,6 +193,10 @@ func TestWriteResponseGzip(t *testing.T) {
 		rec := httptest.NewRecorder()
 		api.WriteResponse(rec, req, c.msg, nil)
 		body := io.Reader(rec.Body)
+		ct := rec.Header().Get("Content-Type")
+		if ct != "application/json" {
+			t.Errorf("%d bytes: content type %q", len(c.msg), ct)
+		}
 		gotGzip := rec.Header().Get("Content-Encoding") == "gzip"
 		if gotGzip != c.gzip {
 			t.Fatalf("%d bytes: want gzip %v, got %v", len(c.msg), c.gzip, gotGzip)
