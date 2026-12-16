@@ -101,6 +101,20 @@ and room below the list. */
 	transform: rotate(180deg);
 }
 
+/* The last page ends with another mark all as seen, for those who read to
+the end. */
+.assignedEnd {
+	margin-bottom: 1rem;
+}
+
+/* The list says when it reached how far back changes go. */
+.assignedLimit {
+	margin: 2rem 0;
+	text-align: center;
+	font-size: 1.1rem;
+	color: var(--color-text-muted);
+}
+
 /* Changes show as a sheet with a line above and below each row. */
 .assignedTable {
 	width: 100%;
@@ -216,6 +230,13 @@ next. */
 				{{else}}
 				<div> [No changes to show.]
 				{{end}}
+				{{if not $.More}}
+				{{if $.Changes}}
+				<div class="assignedEnd"> [
+					<button class="assignedAction" data-last="{{$.Until}}" onclick="markAllSeen(this)"> [mark all as seen]
+				]
+				{{end}}
+				{{end}}
 				<div class="assignedFilter assignedPager"> [
 					{{if or $.Offset $.More}}
 					{{if $.Offset}}
@@ -229,6 +250,9 @@ next. */
 					{{end}}
 					{{end}}
 				]
+				{{if and $.Cut (not $.More)}}
+				<div class="assignedLimit"> [Changes older than {{$.MaxDays}} days do not show.]
+				{{end}}
 			]
 			<div id="footer"> [
 				<div id="statusBar"> []

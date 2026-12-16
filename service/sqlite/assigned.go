@@ -176,7 +176,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 		until = math.MaxInt
 	}
 	since := time.Now().Add(-MaxChangeDays * 24 * time.Hour)
-	logs, err := updatesByOthers(tx, ctx, find.User, seen, until, since)
+	logs, cut, err := updatesByOthers(tx, ctx, find.User, seen, until, since)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, err
 	}
-	return &forge.AssignedPage{Changes: page, Offset: start, More: end < len(changes)}, nil
+	return &forge.AssignedPage{Changes: page, Offset: start, More: end < len(changes), Cut: cut}, nil
 }
 
 // pageRange returns where the page of the offset and limit starts and ends
@@ -370,7 +370,8 @@ func addDescendants(tx *sql.Tx, ctx context.Context, pth string, ents map[string
 // It skips an update when a later update or delete, by anyone, set the same
 // item again, unless the log keeps only the changed lines.
 // A later create needs a delete before it, so it is not read.
-func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int, since time.Time) ([]*forge.Log, error) {
+// It also tells whether it stopped at the time, leaving older logs out.
+func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until int, since time.Time) ([]*forge.Log, bool, error) {
 	// Read the newest first and stop at the time, as the time has no index.
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
@@ -395,7 +396,7 @@ func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until 
 		after, until,
 	)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer rows.Close()
 	logs := make([]*forge.Log, 0)
@@ -415,10 +416,10 @@ func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until 
 			&l.When,
 		)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if l.When.Before(since) {
-			break
+			return logs, true, rows.Err()
 		}
 		key := [3]string{l.EntryPath, l.Category, l.Name}
 		later := set[key]
@@ -434,5 +435,5 @@ func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until 
 		}
 		logs = append(logs, l)
 	}
-	return logs, rows.Err()
+	return logs, false, rows.Err()
 }

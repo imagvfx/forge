@@ -1579,6 +1579,8 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		PrevOffset  int
 		NextOffset  int
 		More        bool
+		MaxDays     int
+		Cut         bool
 	}{
 		User:        u,
 		UserIsAdmin: isAdmin,
@@ -1593,6 +1595,8 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		PrevOffset:  max(page.Offset-assignedPageSize, 0),
 		NextOffset:  page.Offset + len(page.Changes),
 		More:        page.More,
+		MaxDays:     sqlite.MaxChangeDays,
+		Cut:         page.Cut,
 	}
 	return Tmpl.ExecuteTemplate(w, "assigned.bml", recipe)
 }

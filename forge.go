@@ -336,6 +336,8 @@ type AssignedPage struct {
 	Offset int
 	// More tells whether more changes follow the page.
 	More bool
+	// Cut tells whether changes older than the time window were left out.
+	Cut bool
 }
 
 // Change is a log with the value right before it.

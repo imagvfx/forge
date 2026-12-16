@@ -285,6 +285,10 @@ func TestAssignedChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	changes := first.Changes
+	// The old note is past the time window.
+	if !first.Cut {
+		t.Fatal("cut: got false, want true")
+	}
 	until := find
 	until.Until = changes[2].ID
 	// A change after until does not set the note again.
@@ -303,6 +307,14 @@ func TestAssignedChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("seen", find, all[:1], false)
+	// Reading stops at the seen mark, before the time window.
+	seenPage, err := AssignedChanges(db, bob, find)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seenPage.Cut {
+		t.Fatal("cut after seen: got true, want false")
+	}
 	// Users show how they are called, or their names.
 	for u, called := range map[string]string{"admin@x.com": "Zed", "carol@x.com": "Amy"} {
 		err = UpdateUser(db, ctx, forge.UserUpdater{Name: u, Called: &called})
