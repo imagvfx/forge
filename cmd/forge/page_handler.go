@@ -181,6 +181,90 @@ func parseSearchQuery(search string) searchQuery {
 	return sq
 }
 
+// inheritedThumbnails returns the path of the thumbnail to show for each
+// entry, which is the entry's own or the nearest ancestor's.
+// It walks up from all entries together and checks the unchecked paths of
+// each step with one call of hasThumbnails, so shared ancestors are read once.
+func inheritedThumbnails(ents []*forge.Entry, hasThumbnails func(paths []string) (map[string]bool, error)) (map[string]string, error) {
+	hasThumbnail := make(map[string]bool)
+	thumbnailPath := make(map[string]string)
+	thumbnailChecked := make(map[string]bool)
+	for _, ent := range ents {
+		thumbnailChecked[ent.Path] = true
+		if ent.HasThumbnail {
+			hasThumbnail[ent.Path] = true
+		}
+	}
+	lookup := make(map[string]string)
+	for _, ent := range ents {
+		lookup[ent.Path] = ent.Path
+	}
+	for len(lookup) != 0 {
+		unchecked := make([]string, 0)
+		queued := make(map[string]bool)
+		for entPath, pth := range lookup {
+			for thumbnailChecked[pth] && !hasThumbnail[pth] && pth != "/" {
+				pth = filepath.Dir(pth)
+			}
+			if hasThumbnail[pth] {
+				thumbnailPath[entPath] = pth
+				delete(lookup, entPath)
+				continue
+			}
+			if thumbnailChecked[pth] {
+				// Reached the root without a thumbnail.
+				delete(lookup, entPath)
+				continue
+			}
+			lookup[entPath] = pth
+			if !queued[pth] {
+				queued[pth] = true
+				unchecked = append(unchecked, pth)
+			}
+		}
+		if len(unchecked) == 0 {
+			break
+		}
+		has, err := hasThumbnails(unchecked)
+		if err != nil {
+			return nil, err
+		}
+		for pth, ok := range has {
+			thumbnailChecked[pth] = true
+			hasThumbnail[pth] = ok
+		}
+	}
+	return thumbnailPath, nil
+}
+
+// prevNextEntries returns the siblings before and after the entry in path
+// order, wrapping around at both ends.
+// It returns nils when the entry has no other sibling.
+func prevNextEntries(siblings []*forge.Entry, path string) (*forge.Entry, *forge.Entry) {
+	if len(siblings) <= 1 {
+		return nil, nil
+	}
+	sort.Slice(siblings, func(i, j int) bool {
+		return siblings[i].Path < siblings[j].Path
+	})
+	idx := -1
+	for i := range siblings {
+		if siblings[i].Path == path {
+			idx = i
+			break
+		}
+	}
+	p := idx - 1
+	if p < 0 {
+		p = len(siblings) - 1
+	}
+	n := idx + 1
+	if n >= len(siblings) {
+		n = 0
+	}
+	return siblings[p], siblings[n]
+}
+
 func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	path := r.URL.Path
 	user := forge.UserNameFromContext(ctx)
@@ -892,58 +976,11 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		possibleStatus[typ] = status
 	}
 	// Get thumbnail paths of entries.
-	hasThumbnail := make(map[string]bool)
-	thumbnailPath := make(map[string]string)
-	allEnts := append(subEnts, ent)
-	// Remember checked paths so ancestors shared by entries are fetched once.
-	thumbnailChecked := make(map[string]bool)
-	for _, ent := range allEnts {
-		thumbnailChecked[ent.Path] = true
-		if ent.HasThumbnail {
-			hasThumbnail[ent.Path] = true
-		}
-	}
-	// An entry without a thumbnail inherits the nearest ancestor's.
-	// Walk up from all entries together, and read the unchecked paths of each
-	// step at once.
-	lookup := make(map[string]string)
-	for _, ent := range allEnts {
-		lookup[ent.Path] = ent.Path
-	}
-	for len(lookup) != 0 {
-		unchecked := make([]string, 0)
-		queued := make(map[string]bool)
-		for entPath, pth := range lookup {
-			for thumbnailChecked[pth] && !hasThumbnail[pth] && pth != "/" {
-				pth = filepath.Dir(pth)
-			}
-			if hasThumbnail[pth] {
-				thumbnailPath[entPath] = pth
-				delete(lookup, entPath)
-				continue
-			}
-			if thumbnailChecked[pth] {
-				// Reached the root without a thumbnail.
-				delete(lookup, entPath)
-				continue
-			}
-			lookup[entPath] = pth
-			if !queued[pth] {
-				queued[pth] = true
-				unchecked = append(unchecked, pth)
-			}
-		}
-		if len(unchecked) == 0 {
-			break
-		}
-		has, err := sqlite.HasThumbnails(h.db, ctx, unchecked)
-		if err != nil {
-			return fmt.Errorf("check thumbnail info: %w", err)
-		}
-		for pth, ok := range has {
-			thumbnailChecked[pth] = true
-			hasThumbnail[pth] = ok
-		}
+	thumbnailPath, err := inheritedThumbnails(append(subEnts, ent), func(paths []string) (map[string]bool, error) {
+		return sqlite.HasThumbnails(h.db, ctx, paths)
+	})
+	if err != nil {
+		return fmt.Errorf("check thumbnail info: %w", err)
 	}
 	entryPinned := false
 	for _, p := range setting.PinnedPaths {
@@ -960,28 +997,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		if err != nil {
 			return err
 		}
-		if len(siblings) > 1 {
-			sort.Slice(siblings, func(i, j int) bool {
-				return siblings[i].Path < siblings[j].Path
-			})
-			idx := -1
-			for i := range siblings {
-				if siblings[i].Path == ent.Path {
-					idx = i
-					break
-				}
-			}
-			p := idx - 1
-			if p < 0 {
-				p = len(siblings) - 1
-			}
-			n := idx + 1
-			if n >= len(siblings) {
-				n = 0
-			}
-			prevEntry = siblings[p]
-			nextEntry = siblings[n]
-		}
+		prevEntry, nextEntry = prevNextEntries(siblings, ent.Path)
 	}
 	users, err := sqlite.ActiveUsers(h.db, ctx)
 	if err != nil {

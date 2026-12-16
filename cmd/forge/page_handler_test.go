@@ -78,3 +78,69 @@ func TestParseSearchQuery(t *testing.T) {
 		}
 	}
 }
+
+func TestInheritedThumbnails(t *testing.T) {
+	ents := []*forge.Entry{
+		{Path: "/show/shot/a/0010", HasThumbnail: true},
+		{Path: "/show/shot/a/0020"},
+		{Path: "/show/shot/b/0010"},
+		{Path: "/other/x"},
+	}
+	stored := map[string]bool{"/show/shot/a": true, "/show": true}
+	calls := 0
+	got, err := inheritedThumbnails(ents, func(paths []string) (map[string]bool, error) {
+		calls++
+		has := make(map[string]bool)
+		for _, p := range paths {
+			has[p] = stored[p]
+		}
+		return has, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"/show/shot/a/0010": "/show/shot/a/0010",
+		"/show/shot/a/0020": "/show/shot/a",
+		"/show/shot/b/0010": "/show",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	// One call for each step up, as shared ancestors are read together.
+	if calls != 3 {
+		t.Fatalf("got %v calls, want 3", calls)
+	}
+}
+
+func TestPrevNextEntries(t *testing.T) {
+	ents := func(paths ...string) []*forge.Entry {
+		s := make([]*forge.Entry, 0)
+		for _, p := range paths {
+			s = append(s, &forge.Entry{Path: p})
+		}
+		return s
+	}
+	path := func(e *forge.Entry) string {
+		if e == nil {
+			return ""
+		}
+		return e.Path
+	}
+	cases := []struct {
+		siblings   []*forge.Entry
+		path       string
+		prev, next string
+	}{
+		{ents("/a"), "/a", "", ""},
+		{ents("/c", "/a", "/b"), "/b", "/a", "/c"},
+		{ents("/c", "/a", "/b"), "/a", "/c", "/b"},
+		{ents("/c", "/a", "/b"), "/c", "/b", "/a"},
+	}
+	for _, c := range cases {
+		prev, next := prevNextEntries(c.siblings, c.path)
+		if path(prev) != c.prev || path(next) != c.next {
+			t.Errorf("%v: got %v %v, want %v %v", c.path, path(prev), path(next), c.prev, c.next)
+		}
+	}
+}
