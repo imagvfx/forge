@@ -45,38 +45,16 @@ window.onload = () => {
 			goSearch(event.target.dataset.searchQuery);
 			return;
 		}
-		if (event.target.classList.contains("tagLink")) {
-			const t = event.target;
-			const tag = `${t.dataset.tagName}=${t.dataset.tagValue}`;
-			const path = document.querySelector("#searchArea").dataset.searchFrom;
-			const url = new URL(window.location.href);
-			url.pathname = path;
-			let in_search = false;
-			if (url.searchParams.get("search")) {
-				in_search = true;
+		const propLink = event.target.closest(".tagLink, .keyshotLink, .assetLink");
+		if (propLink) {
+			let query = `${propLink.dataset.tagName}=${propLink.dataset.tagValue}`;
+			if (propLink.classList.contains("keyshotLink")) {
+				query = `keyshot=${propLink.dataset.entryPath}`;
 			}
-			if (event.altKey || event.metaKey || !in_search) {
-				url.searchParams.set("search", tag);
-				window.location.href = url.toString();
-				return;
+			if (propLink.classList.contains("assetLink")) {
+				query = `asset=${propLink.dataset.entryPath}`;
 			}
-			let already_exists = false;
-			let query = url.searchParams.get("search");
-			if (url.searchParams.get("search_query")) {
-				// legacy url
-				query = url.searchParams.get("search_query");
-			}
-			for (const q of query.split(" ")) {
-				if (q == tag) {
-					already_exists = true;
-					break;
-				}
-			}
-			if (!already_exists) {
-				query += ` ${tag}`
-			}
-			url.searchParams.set("search", query)
-			window.location.href = url.toString();
+			searchProperty(query, event.shiftKey);
 			return;
 		}
 		if (event.target.id == "infoHistoryLink") {
@@ -86,15 +64,6 @@ window.onload = () => {
 			url.searchParams.set("path", infoPath(info));
 			url.searchParams.set("category", infoCategory(info));
 			url.searchParams.set("name", info.dataset.name);
-			window.location.href = url.toString();
-			return;
-		}
-		if (event.target.classList.contains("keyshotLink") || event.target.classList.contains("assetLink")) {
-			const kind = event.target.classList.contains("keyshotLink") ? "keyshot" : "asset";
-			const query = `${kind}=${event.target.dataset.entryPath}`;
-			const path = document.querySelector("#searchArea").dataset.searchFrom;
-			const url = new URL(path, window.location.origin);
-			url.searchParams.set("search", query);
 			window.location.href = url.toString();
 			return;
 		}
@@ -1152,13 +1121,11 @@ window.onload = () => {
 				// not a left mouse button
 				return;
 			}
-			for (const cls of ["searchLink", "tagLink", "entryLink"]) {
-				if (event.target.classList.contains(cls)) {
-					event.stopPropagation();
-					event.preventDefault();
-					// it's moving to another page
-					return;
-				}
+			if (event.target.closest(".searchLink, .tagLink, .keyshotLink, .assetLink, .entryLink")) {
+				event.stopPropagation();
+				event.preventDefault();
+				// it's moving to another page
+				return;
 			}
 			alreadyHandled = false;
 			if (subEntArea.classList.contains("editMode")) {
@@ -1862,6 +1829,26 @@ function goSearch(query) {
 	p.set("search", query);
 	const area = document.querySelector("#searchArea");
 	location.href = `${area.dataset.searchFrom}?${p.toString()}`;
+}
+
+// searchProperty searches entries only with the query.
+// When add is true, it adds the query to the current search instead.
+function searchProperty(query, add) {
+	const area = document.querySelector("#searchArea");
+	const url = new URL(area.dataset.searchFrom, window.location.origin);
+	if (add) {
+		url.search = window.location.search;
+	}
+	const p = url.searchParams;
+	// search_query is for legacy urls, and the server prefers it over search.
+	const current = p.get("search_query") || p.get("search") || "";
+	p.delete("search_query");
+	const words = current.split(" ").filter((w) => w);
+	if (!words.includes(query)) {
+		words.push(query);
+	}
+	p.set("search", words.join(" "));
+	window.location.href = url.toString();
 }
 
 function workdayLeft(start, end) {
