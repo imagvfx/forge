@@ -98,8 +98,8 @@ func TestAppLoginPostPage(t *testing.T) {
 	}
 }
 
-// TestDevLogin checks that -dev mode stops at a page, signs in on a post,
-// and posts an app login to the app's port.
+// TestDevLogin checks that -dev mode stops at a page only on /login, signs in
+// on a post or another page, and posts an app login to the app's port.
 func TestDevLogin(t *testing.T) {
 	db, err := testDB(t)
 	if err != nil {
@@ -114,16 +114,18 @@ func TestDevLogin(t *testing.T) {
 	secureCookie = securecookie.New(securecookie.GenerateRandomKey(32), nil)
 	h := &loginHandler{db: db, devUser: "dev@example.com"}
 	cases := []struct {
-		method string
-		url    string
-		code   int
-		body   string
+		method   string
+		url      string
+		code     int
+		body     string
+		location string
 	}{
-		{"GET", "/login", 200, "Log in as dev@example.com"},
-		{"GET", "/login", 200, `href="/app-login-test"`},
-		{"POST", "/login", 303, ""},
-		{"GET", "/login?app_port=8765&app_state=st", 200, `action="http://127.0.0.1:8765/login"`},
-		{"GET", "/login?app_port=80&app_state=st", 400, ""},
+		{"GET", "/login", 200, "Log in as dev@example.com", ""},
+		{"GET", "/login", 200, `href="/app-login-test"`, ""},
+		{"POST", "/login", 303, "", "/"},
+		{"GET", "/test?a=b", 303, "", "/test?a=b"},
+		{"GET", "/login?app_port=8765&app_state=st", 200, `action="http://127.0.0.1:8765/login"`, ""},
+		{"GET", "/login?app_port=80&app_state=st", 400, "", ""},
 	}
 	for _, c := range cases {
 		w := httptest.NewRecorder()
@@ -134,6 +136,10 @@ func TestDevLogin(t *testing.T) {
 		}
 		if !strings.Contains(w.Body.String(), c.body) {
 			t.Errorf("%s %s: missing %s", c.method, c.url, c.body)
+		}
+		location := w.Header().Get("Location")
+		if location != c.location {
+			t.Errorf("%s %s: got location %q, want %q", c.method, c.url, location, c.location)
 		}
 	}
 }

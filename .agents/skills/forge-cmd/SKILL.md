@@ -98,7 +98,8 @@ context.
   `state` to `http://127.0.0.1:<app_port>/login`. The app answers with a
   redirect to `/app-login-completed`. `appLoginAction` checks the port and
   state, and the server never takes the address itself from the client.
-  In `-dev` mode, `/login` posts to the app at once when `app_port` is set.
+  In `-dev` mode, a page opened without a session signs in as the dev user at
+  once. `/login` posts to the app at once when `app_port` is set.
   Without it, `/login` shows `dev_login.bml`, which has a button to sign in
   as the dev user and a link to `/app-login-test`. That page, served only in
   `-dev` mode, shows how to test an app login by hand. Its `nc` loop prints

@@ -33,8 +33,10 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			if r.FormValue("app_port") != "" {
 				return h.postAppLogin(r.Context(), w, h.devUser, r.FormValue("app_port"), r.FormValue("app_state"))
 			}
-			if r.Method != "POST" {
-				// Stop at a page, so it can show how to test an app login.
+			if r.URL.Path == "/login" && r.Method != "POST" {
+				// Stop at a page, so a logout does not sign in again,
+				// and it can show how to test an app login.
+				// Other pages sign in at once.
 				recipe := struct {
 					DevUser string
 				}{
