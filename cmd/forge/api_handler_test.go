@@ -265,3 +265,68 @@ func TestHandlerNeedsUser(t *testing.T) {
 		}
 	}
 }
+
+// TestHandleUpdateProperties checks that properties of entries are updated
+// together, and that a bad request changes nothing.
+func TestHandleUpdateProperties(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = sqlite.AddEntryType(db, adminContext(), "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, typ := range map[string]string{"plate": "text", "frames": "int"} {
+		err = sqlite.AddDefault(db, adminContext(), &forge.Default{EntryType: "shot", Category: "property", Name: name, Type: typ})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, pth := range []string{"/s01", "/s02"} {
+		err = sqlite.AddEntry(db, adminContext(), &forge.Entry{Path: pth, Type: "shot"})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	api := &apiHandler{db: db}
+	cases := []struct {
+		label string
+		form  url.Values
+		ok    bool
+	}{
+		{"update", url.Values{"path": {"/s01", "/s01", "/s02"}, "name": {"plate", "frames", "plate"}, "value": {" file:///a ", "10", "/b"}}, true},
+		{"no path", url.Values{"name": {"plate"}, "value": {"x"}}, false},
+		{"fewer paths", url.Values{"path": {"/s01"}, "name": {"plate", "frames"}, "value": {"x", "1"}}, false},
+		{"fewer names", url.Values{"path": {"/s01", "/s02"}, "name": {"plate"}, "value": {"x", "x"}}, false},
+		{"fewer values", url.Values{"path": {"/s01", "/s02"}, "name": {"plate", "plate"}, "value": {"x"}}, false},
+		{"bad value", url.Values{"path": {"/s01", "/s02"}, "name": {"plate", "frames"}, "value": {"x", "x"}}, false},
+	}
+	wants := []struct{ path, name, value string }{
+		{"/s01", "plate", "/a"},
+		{"/s01", "frames", "10"},
+		{"/s02", "plate", "/b"},
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/api/update-properties", strings.NewReader(c.form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		_, err := api.handleUpdateProperties(adminContext(), nil, req)
+		if (err == nil) != c.ok {
+			t.Errorf("%v: got error %v, want ok %v", c.label, err, c.ok)
+		}
+		for _, want := range wants {
+			p, err := sqlite.GetProperty(db, adminContext(), want.path, want.name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Value != want.value {
+				t.Errorf("%v: %v %v: got %q, want %q", c.label, want.path, want.name, p.Value, want.value)
+			}
+		}
+	}
+}

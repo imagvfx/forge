@@ -397,15 +397,7 @@ func (h *apiHandler) handleUpdateProperty(ctx context.Context, w http.ResponseWr
 		return nil, fmt.Errorf("path not defined")
 	}
 	name := r.FormValue("name")
-	value := r.FormValue("value")
-	value = strings.TrimSpace(value)
-
-	// originally I wanted to remove this nautilus drop-file header in js, but didn't succeed.
-	// recent nautilus seems fix it, use it until we have this patch.
-	value = strings.ReplaceAll(value, "\r\n", "\n")
-	value = strings.ReplaceAll(value, "x-special/nautilus-clipboard\ncopy\n", "")
-	value = strings.ReplaceAll(value, "file://", "")
-
+	value := cleanPropertyValue(r.FormValue("value"))
 	for _, pth := range entPaths {
 		err := sqlite.UpdateProperty(h.db, ctx, forge.PropertyUpdater{EntryPath: pth, Name: name, Value: &value})
 		if err != nil {
@@ -413,6 +405,43 @@ func (h *apiHandler) handleUpdateProperty(ctx context.Context, w http.ResponseWr
 		}
 	}
 	return nil, nil
+}
+
+// handleUpdateProperties updates properties of entries at once.
+// It takes paths, names and values matched by order.
+// If one of them fails, nothing is updated.
+func (h *apiHandler) handleUpdateProperties(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	r.FormValue("") // To parse multipart form.
+	entPaths := r.PostForm["path"]
+	if len(entPaths) == 0 {
+		return nil, fmt.Errorf("path not defined")
+	}
+	names := r.PostForm["name"]
+	if len(names) != len(entPaths) {
+		return nil, fmt.Errorf("number of paths and names should be matched")
+	}
+	values := r.PostForm["value"]
+	if len(values) != len(entPaths) {
+		return nil, fmt.Errorf("number of paths and values should be matched")
+	}
+	upds := make([]forge.PropertyUpdater, 0, len(entPaths))
+	for i, pth := range entPaths {
+		value := cleanPropertyValue(values[i])
+		upds = append(upds, forge.PropertyUpdater{EntryPath: pth, Name: names[i], Value: &value})
+	}
+	err := sqlite.UpdateProperties(h.db, ctx, upds)
+	return nil, err
+}
+
+// cleanPropertyValue trims a value and removes what file managers add to dropped files.
+func cleanPropertyValue(value string) string {
+	value = strings.TrimSpace(value)
+	// originally I wanted to remove this nautilus drop-file header in js, but didn't succeed.
+	// recent nautilus seems fix it, use it until we have this patch.
+	value = strings.ReplaceAll(value, "\r\n", "\n")
+	value = strings.ReplaceAll(value, "x-special/nautilus-clipboard\ncopy\n", "")
+	value = strings.ReplaceAll(value, "file://", "")
+	return value
 }
 
 func (h *apiHandler) handleGetProperty(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {

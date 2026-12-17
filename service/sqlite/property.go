@@ -205,7 +205,7 @@ func getProperty(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Pro
 	return p, nil
 }
 
-// UpdateProperties is an efficient way of update properties of an entry, by group them in a transaction.
+// UpdateProperties is an efficient way of update properties of entries, by group them in a transaction.
 // If there's an error, all changes will be reverted.
 func UpdateProperties(db *sql.DB, ctx context.Context, upds []forge.PropertyUpdater) error {
 	tx, err := db.BeginTx(ctx, nil)
@@ -216,18 +216,18 @@ func UpdateProperties(db *sql.DB, ctx context.Context, upds []forge.PropertyUpda
 	if len(upds) == 0 {
 		return nil
 	}
-	// Before update the properties, check the updates are all related with an entry.
-	// If it isn't, refuse the updates.
-	path := upds[0].EntryPath
-	for _, upd := range upds[1:] {
-		if upd.EntryPath != path {
-			return fmt.Errorf("entry path should be same among property updaters in a bulk update")
+	for _, upd := range upds {
+		if upd.EntryPath == "" {
+			return fmt.Errorf("property path not specified")
+		}
+		if upd.Name == "" {
+			return fmt.Errorf("property name not specified")
 		}
 	}
 	for _, upd := range upds {
 		err := updateProperty(tx, ctx, upd)
 		if err != nil {
-			return err
+			return fmt.Errorf("%v %v: %w", upd.EntryPath, upd.Name, err)
 		}
 	}
 	err = tx.Commit()
