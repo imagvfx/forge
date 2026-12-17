@@ -1242,6 +1242,14 @@
 	background-color: var(--status-color-60, #DDD9);
 }
 
+:is(.statusDot, .subEntry)[data-temp="1"] {
+	background-image: linear-gradient(
+		-45deg,
+		rgba(255, 255, 255, 0.5) 48%,
+		rgba(255, 255, 255, 0) 52%
+	);
+}
+
 .subEntry.newSubEntry {
 	border: 1px solid #f84;
 }

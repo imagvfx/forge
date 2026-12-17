@@ -24,8 +24,8 @@ Fixed:
 - Per-entry property queries: found entries now load their properties in
   batches of 500 IDs instead of one query per entry.
 - Unused sub-entry properties: the entry page loads only the properties that
-  sub-entries show (`status`, `assignee`, `reviewer`, `due`) plus their sort
-  property.
+  sub-entries show (`status`, `temp_status`, `assignee`, `reviewer`, `due`)
+  plus their sort property.
 - Repeated thumbnail lookups: the thumbnail inheritance loop fetched the entry
   itself and each ancestor again for every entry without a thumbnail. It now
   fetches each path once per request.

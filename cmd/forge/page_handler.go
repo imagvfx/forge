@@ -831,7 +831,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		summarySubEntry[sub.Type] = true
 	}
 	// Sub entries only show these properties and sort by their sort property.
-	subProps := []string{"status", "assignee", "reviewer", "due"}
+	subProps := []string{"status", "temp_status", "assignee", "reviewer", "due"}
 	for _, prop := range entrySortProp {
 		if !slices.Contains(subProps, prop) {
 			subProps = append(subProps, prop)

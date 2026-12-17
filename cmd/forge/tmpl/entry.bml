@@ -102,7 +102,8 @@
 					<div class="dirEntryTop"> [
 						{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 						{{$s := index $.DirEntry.Property "status"}}
-						<div class="statusDot" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}"> []
+						{{$ts := index $.DirEntry.Property "temp_status"}}
+						<div class="statusDot" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
 						<div class="dirEntryTitle"> [
 							{{pathLinks $.DirEntry.Path}}
 							{{if recent $.DirEntry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
@@ -474,6 +475,7 @@
 														{{$assignee := ""}}{{$called := ""}}
 														{{with $p := index $sub.Property "assignee"}}{{$assignee = $p.Value}}{{$called = $p.Eval}}{{end}}
 														{{$status := ""}}{{with $p := index $sub.Property "status"}}{{$status = $p.Value}}{{end}}
+														{{$ts := index $sub.Property "temp_status"}}
 														{{$reviewer := ""}}{{$reviewerCalled := ""}}
 														{{with $p := index $sub.Property "reviewer"}}{{$reviewer = $p.Value}}{{$reviewerCalled = $p.Eval}}{{end}}
 														{{$due := ""}}
@@ -483,7 +485,7 @@
 														{{if and false (ne $i 0)}}
 														<div style="color:#aaa"> [+]
 														{{end}}
-														<div class="subEntry {{if eq $.User.Name $assignee}}my{{end}} copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}"> [
+														<div class="subEntry {{if eq $.User.Name $assignee}}my{{end}} copyable" data-copy-key="{{$subPath}} path" data-entry-path="{{$sub.Path}}" data-sub="{{$subPath}}" data-entry-type="{{$sub.Type}}" data-value="{{$status}}" {{if and $ts (ne (trim $ts.Value) "")}}data-temp="1"{{end}}> [
 															{{$subName}}
 														]
 														{{if or $assignee $reviewer $due}}
