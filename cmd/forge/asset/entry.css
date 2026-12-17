@@ -1173,16 +1173,25 @@
 	line-break: anywhere;
 }
 
-.archivedLabel {
-	padding: 2px 4px;
-	border-radius: 2px;
+.archivedIcon {
+	flex-shrink: 0;
+	width: 1em;
+	height: 1em;
+	margin-left: 0.3em;
+	/* The box sits on the baseline, past the padding of its picture. */
+	position: relative;
+	top: 0.125em;
+	align-self: baseline;
+	/* Paint the lines through a mask, so they take a color. */
 	background-color: #268;
-	font-size: 0.8rem;
-	color: white;
+	mask: url("/asset/icon/box-arrow-up-phosphor.svg") center / contain no-repeat;
+	opacity: 0.75;
 }
 
-.entry .archivedLabel {
-	font-size: 0.6rem;
+/* Match the directory title, which the row's gap already spaces. */
+.dirEntryTop .archivedIcon {
+	font-size: 1.2rem;
+	margin-left: 0;
 }
 
 .statusDot,

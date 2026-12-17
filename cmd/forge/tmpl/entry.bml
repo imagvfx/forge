@@ -111,7 +111,7 @@
 							<div class="copyCurrentPathButton"> []
 						]
 						{{if $.DirEntry.Archived}}
-						<div class="archivedLabel"> [Archived]
+						<div class="archivedIcon" title="archived"> []
 						{{end}}
 						<div class="flexSpacer"> []
 						<div class="dirEntryFunctions"> [
@@ -415,7 +415,7 @@
 										<div class="recentlyUpdatedDot forEntry"> []
 										{{end}}
 										{{if $ent.Archived}}
-										<div class="archivedLabel"> [Archived]
+										<div class="archivedIcon" title="archived"> []
 										{{end}}
 
 									]
