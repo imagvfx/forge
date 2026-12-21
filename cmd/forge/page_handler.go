@@ -1522,6 +1522,58 @@ func queryInt(r *http.Request, key string) (int, error) {
 	return n, nil
 }
 
+// assignedThumbnails returns the path of the thumbnail to show for the entry
+// of each change, its own or the nearest readable ancestor's.
+func assignedThumbnails(db *sql.DB, ctx context.Context, changes []*forge.Change) (map[string]string, error) {
+	paths := make([]string, 0)
+	added := make(map[string]bool)
+	for _, c := range changes {
+		if added[c.EntryPath] {
+			continue
+		}
+		added[c.EntryPath] = true
+		paths = append(paths, c.EntryPath)
+	}
+	has := func(paths []string) (map[string]bool, error) {
+		return readableThumbnails(db, ctx, paths)
+	}
+	own, err := has(paths)
+	if err != nil {
+		return nil, err
+	}
+	ents := make([]*forge.Entry, 0, len(paths))
+	for _, p := range paths {
+		ents = append(ents, &forge.Entry{Path: p, HasThumbnail: own[p]})
+	}
+	return inheritedThumbnails(ents, has)
+}
+
+// readableThumbnails reports whether the entry of each path has a thumbnail.
+// An entry the user cannot read has none, as an assigned entry can be under
+// one.
+func readableThumbnails(db *sql.DB, ctx context.Context, paths []string) (map[string]bool, error) {
+	has, err := sqlite.HasThumbnails(db, ctx, paths)
+	var e *forge.NotFoundError
+	if !errors.As(err, &e) {
+		return has, err
+	}
+	// Check one at a time to leave out the entries not readable.
+	has = make(map[string]bool)
+	for _, p := range paths {
+		one, err := sqlite.HasThumbnails(db, ctx, []string{p})
+		if errors.As(err, &e) {
+			// Mark it checked, or inheritedThumbnails asks again.
+			has[p] = false
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		has[p] = one[p]
+	}
+	return has, nil
+}
+
 // handleAssigned shows a page of changes by others on the entries assigned to
 // the user.
 // Opening it marks all changes as seen, and shows those after the old mark,
@@ -1585,40 +1637,53 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	for _, c := range page.Changes {
 		c.When = c.When.Local()
 	}
+	thumbnailPath, err := assignedThumbnails(h.db, ctx, page.Changes)
+	if err != nil {
+		return fmt.Errorf("check thumbnail info: %w", err)
+	}
+	// An entry cell spans the rows of its changes on the page.
+	entryRows := make(map[string]int)
+	for _, c := range page.Changes {
+		entryRows[c.EntryPath]++
+	}
 	recipe := struct {
-		User        *forge.User
-		UserIsAdmin bool
-		Ancestors   bool
-		Descendants bool
-		ByName      bool
-		Reverse     bool
-		Days        int
-		After       int
-		Until       int
-		Offset      int
-		Changes     []*forge.Change
-		PrevOffset  int
-		NextOffset  int
-		More        bool
-		MaxDays     int
-		Cut         bool
+		User          *forge.User
+		UserIsAdmin   bool
+		Ancestors     bool
+		Descendants   bool
+		ByName        bool
+		Reverse       bool
+		Days          int
+		After         int
+		Until         int
+		Offset        int
+		Changes       []*forge.Change
+		ThumbnailPath map[string]string
+		EntryRows     map[string]int
+		PrevOffset    int
+		NextOffset    int
+		More          bool
+		MaxDays       int
+		Cut           bool
 	}{
-		User:        u,
-		UserIsAdmin: isAdmin,
-		Ancestors:   find.Ancestors,
-		Descendants: find.Descendants,
-		ByName:      find.ByName,
-		Reverse:     find.Reverse,
-		Days:        find.Days,
-		After:       after,
-		Until:       find.Until,
-		Offset:      page.Offset,
-		Changes:     page.Changes,
-		PrevOffset:  max(page.Offset-assignedPageSize, 0),
-		NextOffset:  page.Offset + len(page.Changes),
-		More:        page.More,
-		MaxDays:     sqlite.MaxChangeDays,
-		Cut:         page.Cut,
+		User:          u,
+		UserIsAdmin:   isAdmin,
+		Ancestors:     find.Ancestors,
+		Descendants:   find.Descendants,
+		ByName:        find.ByName,
+		Reverse:       find.Reverse,
+		Days:          find.Days,
+		After:         after,
+		Until:         find.Until,
+		Offset:        page.Offset,
+		Changes:       page.Changes,
+		ThumbnailPath: thumbnailPath,
+		EntryRows:     entryRows,
+		PrevOffset:    max(page.Offset-assignedPageSize, 0),
+		NextOffset:    page.Offset + len(page.Changes),
+		More:          page.More,
+		MaxDays:       sqlite.MaxChangeDays,
+		Cut:           page.Cut,
 	}
 	return Tmpl.ExecuteTemplate(w, "assigned.bml", recipe)
 }

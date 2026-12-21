@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/imagvfx/forge"
+	"github.com/imagvfx/forge/service/sqlite"
 )
 
 func TestBuildStatusSummary(t *testing.T) {
@@ -142,5 +143,70 @@ func TestPrevNextEntries(t *testing.T) {
 		if path(prev) != c.prev || path(next) != c.next {
 			t.Errorf("%v: got %v %v, want %v %v", c.path, path(prev), path(next), c.prev, c.next)
 		}
+	}
+}
+
+func TestAssignedThumbnails(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := adminContext()
+	for _, u := range []string{"admin@imagvfx.com", "bob@x.com"} {
+		err = sqlite.AddUser(db, ctx, &forge.User{Name: u})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, typ := range []string{"show", "shot", "part"} {
+		err = sqlite.AddEntryType(db, ctx, typ)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	err = sqlite.AddDefault(db, ctx, &forge.Default{EntryType: "shot", Category: "property", Name: "assignee", Type: "user"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ents := []*forge.Entry{
+		{Path: "/s", Type: "show"},
+		{Path: "/s/a", Type: "shot"},
+		{Path: "/s/b", Type: "shot"},
+		{Path: "/s/b/comp", Type: "part"},
+	}
+	for _, e := range ents {
+		err = sqlite.AddEntry(db, ctx, e)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{"/s", "/s/b"} {
+		err = sqlite.AddThumbnail(db, ctx, &forge.Thumbnail{EntryPath: p, Data: []byte("x")})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Bob reads /s/a as its assignee and /s/b by access, but not /s.
+	bob := "bob@x.com"
+	err = sqlite.UpdateProperty(db, ctx, forge.PropertyUpdater{EntryPath: "/s/a", Name: "assignee", Value: &bob})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = sqlite.AddAccess(db, ctx, &forge.Access{EntryPath: "/s/b", Name: bob, Value: "r"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := []*forge.Change{}
+	for _, p := range []string{"/s/a", "/s/b/comp", "/s/b", "/s/b/comp"} {
+		changes = append(changes, &forge.Change{Log: &forge.Log{EntryPath: p}})
+	}
+	got, err := assignedThumbnails(db, userContext(bob), changes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"/s/b": "/s/b", "/s/b/comp": "/s/b"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }

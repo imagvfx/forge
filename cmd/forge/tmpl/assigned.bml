@@ -147,13 +147,35 @@ the line below a row would win over the line above the next. */
 	border-top-color: transparent;
 }
 
-.assignedTable tr:has(+ tr.same) td {
+/* The entry cell spans all rows of the entry, so it keeps its line below. */
+.assignedTable tr:has(+ tr.same) td:not(.assignedEntry) {
 	border-bottom-color: transparent;
 }
 
-/* An entry shows only on its first row in view. */
-.assignedTable tr.same .assignedPath {
-	visibility: hidden;
+/* The entry cell can be taller than the rows it spans. The rows but the last
+take a fixed height, which grows to fit them, so the extra goes to the last
+row and the changes stay at the top. */
+.assignedTable tr:has(+ tr.same) {
+	height: 1px;
+}
+
+/* The entry's thumbnail shows below its path. */
+.assignedPath {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	align-items: start;
+}
+
+.assignedThumb {
+	flex-shrink: 0;
+	width: 128px;
+	height: 72px;
+	object-fit: contain;
+}
+
+.assignedThumb.empty {
+	background-color: var(--color-bg-muted);
 }
 
 /* Values show whole, with their line breaks, wrapped in their width. */
@@ -224,7 +246,18 @@ the line below a row would win over the line above the next. */
 					{{$prev := ""}}
 					{{range $c := $.Changes}}
 					<tr class="assignedRow{{if eq $prev $c.EntryPath}} same{{end}}"> [
-						<td> [<a class="assignedPath" href="{{$c.EntryPath}}"> [{{$c.EntryPath}}]]
+						{{if ne $prev $c.EntryPath}}
+						<td class="assignedEntry" rowspan="{{index $.EntryRows $c.EntryPath}}"> [
+							<a class="assignedPath" href="{{$c.EntryPath}}"> [
+								<span> [{{$c.EntryPath}}]
+								{{with $t := index $.ThumbnailPath $c.EntryPath}}
+								<img class="assignedThumb" src="/thumbnail{{$t}}" loading="lazy"> []
+								{{else}}
+								<span class="assignedThumb empty"> []
+								{{end}}
+							]
+						]
+						{{end}}
 						<td> [<a href="/logs?path={{$c.EntryPath}}&category={{$c.Category}}&name={{$c.Name}}"> [{{$c.Name}}]]
 						<td class="values"> [
 							<span class="value"> [{{$c.Value}}]
