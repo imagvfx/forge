@@ -32,6 +32,35 @@
 	color: var(--color-text-muted);
 }
 
+.assignedFilter button.current {
+	color: var(--color-text);
+	font-weight: bold;
+}
+
+/* A view button keeps the width of its bold label, so picking one does not
+move the others. */
+.assignedViews button {
+	display: inline-flex;
+	flex-direction: column;
+}
+
+.assignedViews button::after {
+	content: attr(data-label);
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	font-weight: bold;
+}
+
+/* Unseen stands apart from both the title and the day buttons. */
+.assignedHeader h4 {
+	margin-right: 2rem;
+}
+
+.assignedFilter button.assignedUnseen {
+	margin-right: 2rem;
+}
+
 /* Prev and next always show, so they stay in place, with room below the
 list. */
 .assignedPager {
@@ -153,8 +182,13 @@ the line below a row would win over the line above the next. */
 		{{template "nav.bml" $}}
 		<div class="main"> [
 			<div class="one"> [
-				<div class="assignedHeader" data-after="{{$.After}}" data-until="{{$.Until}}" data-offset="{{$.Offset}}"> [
+				<div class="assignedHeader" data-days="{{$.Days}}" data-after="{{$.After}}" data-until="{{$.Until}}" data-offset="{{$.Offset}}"> [
 					<h4> [Changes on my assigned entries]
+					<div class="assignedFilter assignedViews"> [
+						<button class="assignedUnseen{{if not $.Days}} current{{end}}" data-label="unseen" onclick="setDays(0)"> [unseen]
+						<button {{if eq $.Days 1}}class="current"{{end}} data-label="1 day" onclick="setDays(1)"> [1 day]
+						<button {{if eq $.Days 3}}class="current"{{end}} data-label="3 days" onclick="setDays(3)"> [3 days]
+					]
 					<div style="flex:1"> []
 					<label class="assignedFilter"> [
 						<input type="checkbox" {{if $.Ancestors}}checked{{end}} onchange="setOption('parents', this.checked ? 'on' : 'off')"> []
@@ -210,7 +244,7 @@ the line below a row would win over the line above the next. */
 					<button onclick="setOffset({{$.NextOffset}})"{{if not $.More}} disabled{{end}}> [next]
 					{{end}}
 				]
-				{{if and $.Cut (not $.More)}}
+				{{if and $.Cut (not $.More) (not $.Days)}}
 				<div class="assignedLimit"> [Changes older than {{$.MaxDays}} days do not show.]
 				{{end}}
 			]
@@ -247,13 +281,27 @@ async function load(query) {
 function currentQuery() {
 	const query = new URLSearchParams();
 	const header = document.querySelector(".assignedHeader");
-	for (const key of ["after", "until", "offset"]) {
+	for (const key of ["days", "after", "until", "offset"]) {
 		const v = header.dataset[key];
 		if (v && v !== "0") {
 			query.set(key, v);
 		}
 	}
 	return query;
+}
+
+// setDays shows the changes of the last days, seen or not, or the unseen
+// changes for zero.
+// It keeps the old seen mark and the last log, as the page marked them seen
+// when it opened.
+function setDays(days) {
+	const query = currentQuery();
+	query.delete("offset");
+	query.delete("days");
+	if (days !== 0) {
+		query.set("days", days);
+	}
+	load(query);
 }
 
 // setOffset shows the page of the changes from the offset.

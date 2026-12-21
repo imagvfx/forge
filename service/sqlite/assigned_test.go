@@ -264,6 +264,18 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a tags >+x",
 		"/s/a tags >+y",
 	}, false)
+	// The days show the changes of those days only.
+	var twoDays int
+	err = db.QueryRow(`SELECT id FROM logs WHERE ctx_id='two days'`).Scan(&twoDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	days := find
+	days.Until = twoDays
+	days.Days = 1
+	check("1 day", days, []string{}, false)
+	days.Days = 3
+	check("3 days", days, []string{"/s/a note old>two days"}, false)
 	only := find
 	only.Ancestors = false
 	only.Descendants = false

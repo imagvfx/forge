@@ -131,7 +131,8 @@ not miss a change that affects their work.
   read. An entry shows once even when reached from several assigned entries.
 - Each change shows the value before it. Tag, entry link and chat changes
   already show only what changed.
-- Only unseen changes show. Changes older than 30 days do not show.
+- Views: the unseen changes, or all changes of the last 1 or 3 days, seen
+  or not. Changes older than 30 days do not show.
 - Order: the changes of an entry always sit together. By time, the entry
   changed last comes first and its changes go by item name. By name,
   entries go by path and their changes go newest first. The user can flip
@@ -147,8 +148,8 @@ not miss a change that affects their work.
 - Seen mark: opening the list marks all changes up to the latest one as
   seen, and the list shows the changes after the old mark. Users did not
   mark them by hand. The list keeps the old mark while it is open, so its
-  pages and options still show the same changes, and the next visit shows
-  only newer ones.
+  pages, views and options still show the same changes, and the next visit
+  shows only newer ones.
 
 
 ### Session

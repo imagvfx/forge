@@ -20,7 +20,7 @@ import (
 // "newest", and "seen_until" as the id of the last log the user saw.
 const AssignedSection = "assigned_page"
 
-// MaxChangeDays is how many days back unseen changes go.
+// MaxChangeDays is how many days back changes go.
 const MaxChangeDays = 30
 
 // diffTypes are the property types whose logs keep only the changed lines.
@@ -158,7 +158,11 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if until == 0 {
 		until = math.MaxInt
 	}
-	since := time.Now().Add(-MaxChangeDays * 24 * time.Hour)
+	days := find.Days
+	if days == 0 {
+		days = MaxChangeDays
+	}
+	since := time.Now().Add(-time.Duration(days) * 24 * time.Hour)
 	logs, cut, err := updatesByOthers(tx, ctx, find.User, find.After, until, since)
 	if err != nil {
 		return nil, err

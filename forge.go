@@ -321,6 +321,9 @@ type AssignedChangeFinder struct {
 	// After is the last log not to show, the seen mark when the page
 	// opened.
 	After int
+	// Days is how many days back changes go; zero goes back as far as it
+	// can.
+	Days int
 	// Until is the last log to show, so the pages do not shift with new
 	// changes; zero shows up to the latest.
 	Until  int

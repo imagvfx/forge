@@ -1524,9 +1524,10 @@ func queryInt(r *http.Request, key string) (int, error) {
 
 // handleAssigned shows a page of changes by others on the entries assigned to
 // the user.
-// Opening it marks all changes as seen, and shows those after the old mark.
+// Opening it marks all changes as seen, and shows those after the old mark,
+// or those of the days in the query, seen or not.
 // The query keeps the old mark, the offset, and the last log to show, so the
-// pages hold still.
+// pages and views hold still.
 func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1542,6 +1543,10 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		return err
 	}
 	offset, err := queryInt(r, "offset")
+	if err != nil {
+		return err
+	}
+	days, err := queryInt(r, "days")
 	if err != nil {
 		return err
 	}
@@ -1564,6 +1569,11 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		}
 	}
 	find.After = after
+	find.Days = min(max(days, 0), sqlite.MaxChangeDays)
+	if find.Days != 0 {
+		// The days show all their changes, seen or not.
+		find.After = 0
+	}
 	find.Until = until
 	offset = max(offset, 0)
 	find.Offset = offset
@@ -1582,6 +1592,7 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		Descendants bool
 		ByName      bool
 		Reverse     bool
+		Days        int
 		After       int
 		Until       int
 		Offset      int
@@ -1598,7 +1609,8 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		Descendants: find.Descendants,
 		ByName:      find.ByName,
 		Reverse:     find.Reverse,
-		After:       find.After,
+		Days:        find.Days,
+		After:       after,
 		Until:       find.Until,
 		Offset:      page.Offset,
 		Changes:     page.Changes,
