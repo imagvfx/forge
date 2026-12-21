@@ -1486,9 +1486,9 @@ func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter,
 // assignedFinder returns the finder of the user's assigned changes.
 // Parents are on unless the user turned them off, and children are off
 // unless the user turned them on.
-// Changes go by time, newest first, unless the user picked the name sort or
-// flipped the order, and are grouped by entry only if the user picked an
-// entry sort.
+// Entries go by their latest change, newest first, unless the user picked
+// the name sort or flipped the order.
+// The sorts before entry grouping read as their entry sorts.
 func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.AssignedChangeFinder, error) {
 	find := forge.AssignedChangeFinder{User: user, Ancestors: true}
 	sec := sqlite.AssignedSection
@@ -1501,7 +1501,6 @@ func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.Assigne
 		find.Descendants = data[0].Data["children"] == "on"
 		sort := data[0].Data["sort"]
 		find.ByName = sort == "name" || sort == "entry_name"
-		find.Group = sort == "entry_updated" || sort == "entry_name"
 		find.Reverse = data[0].Data["order"] == "oldest"
 	}
 	return find, nil
@@ -1583,7 +1582,6 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		Descendants bool
 		ByName      bool
 		Reverse     bool
-		Group       bool
 		After       int
 		Until       int
 		Offset      int
@@ -1600,7 +1598,6 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		Descendants: find.Descendants,
 		ByName:      find.ByName,
 		Reverse:     find.Reverse,
-		Group:       find.Group,
 		After:       find.After,
 		Until:       find.Until,
 		Offset:      page.Offset,

@@ -312,15 +312,12 @@ type AssignedChangeFinder struct {
 	User        string
 	Ancestors   bool
 	Descendants bool
-	// ByName sorts the changes by item name, then by entry path,
-	// instead of by time, newest first.
+	// ByName sorts the entries by path instead of by their latest change.
+	// Changes always go together by entry, and an entry stays whole on a
+	// page.
 	ByName bool
-	// Reverse flips the sort: oldest first, or Z to A.
-	// With Group, it flips only the order of the entries.
+	// Reverse flips the order of the entries: oldest first, or Z to A.
 	Reverse bool
-	// Group puts the changes of an entry together, and keeps an entry
-	// whole on a page.
-	Group bool
 	// After is the last log not to show, the seen mark when the page
 	// opened.
 	After int

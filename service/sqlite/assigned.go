@@ -15,9 +15,9 @@ import (
 )
 
 // AssignedSection is the user data section of the assigned page.
-// It keeps "parents" and "children" as "on" or "off", "sort" as "updated",
-// "name", "entry_updated" or "entry_name", "order" as "oldest" to flip the
-// sort or "newest", and "seen_until" as the id of the last log the user saw.
+// It keeps "parents" and "children" as "on" or "off", "sort" as
+// "entry_updated" or "entry_name", "order" as "oldest" to flip the sort or
+// "newest", and "seen_until" as the id of the last log the user saw.
 const AssignedSection = "assigned_page"
 
 // MaxChangeDays is how many days back unseen changes go.
@@ -179,16 +179,12 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 		}
 		changes = append(changes, &forge.Change{Log: l})
 	}
-	if find.Group {
-		groupByEntry(changes, find.ByName, find.Reverse)
-	} else {
-		sortChanges(changes, find.ByName, find.Reverse)
-	}
+	groupByEntry(changes, find.ByName, find.Reverse)
 	err = addUserCalled(tx, ctx, changes)
 	if err != nil {
 		return nil, err
 	}
-	start, end := pageRange(changes, find.Offset, find.Limit, find.Group)
+	start, end := pageRange(changes, find.Offset, find.Limit)
 	page := changes[start:end]
 	err = addBefore(tx, ctx, page)
 	if err != nil {
@@ -199,32 +195,18 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 
 // pageRange returns where the page of the offset and limit starts and ends
 // in the changes.
-// When grouped, it moves the start back and the end forward to keep the
-// entries at both ends whole.
-func pageRange(changes []*forge.Change, offset, limit int, group bool) (int, int) {
+// It moves the start back and the end forward to keep the entries at both
+// ends whole.
+func pageRange(changes []*forge.Change, offset, limit int) (int, int) {
 	start := min(offset, len(changes))
-	for group && start > 0 && start < len(changes) && changes[start-1].EntryPath == changes[start].EntryPath {
+	for start > 0 && start < len(changes) && changes[start-1].EntryPath == changes[start].EntryPath {
 		start--
 	}
 	end := min(start+limit, len(changes))
-	for group && end > 0 && end < len(changes) && changes[end-1].EntryPath == changes[end].EntryPath {
+	for end > 0 && end < len(changes) && changes[end-1].EntryPath == changes[end].EntryPath {
 		end++
 	}
 	return start, end
-}
-
-// sortChanges sorts the changes, which come newest first, by item name
-// and entry path if byName, then flips them if reverse.
-// Changes of the same item stay newest first.
-func sortChanges(changes []*forge.Change, byName, reverse bool) {
-	if byName {
-		slices.SortStableFunc(changes, func(a, b *forge.Change) int {
-			return cmp.Or(strings.Compare(a.Name, b.Name), strings.Compare(a.EntryPath, b.EntryPath))
-		})
-	}
-	if reverse {
-		slices.Reverse(changes)
-	}
 }
 
 // groupByEntry puts the changes of an entry together, from changes that come

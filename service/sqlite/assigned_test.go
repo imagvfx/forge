@@ -195,8 +195,8 @@ func TestAssignedChanges(t *testing.T) {
 	// The note set again later does not show, but tags add up.
 	check("no access to /s", find, []string{
 		"/s/a/comp note >p1",
-		"/s/a tags >+x",
 		"/s/a note two days>n1",
+		"/s/a tags >+x",
 		"/s/a tags >+y",
 	}, false)
 	err = AddAccess(db, ctx, &forge.Access{EntryPath: "/s", Name: "bob@x.com", Value: "rw"})
@@ -212,69 +212,40 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a tags >+y",
 	}
 	check("all", find, all, false)
+	// Entries go by their latest change, and changes inside by name.
 	oldest := find
 	oldest.Reverse = true
 	check("oldest first", oldest, []string{
-		"/s/a tags >+y",
-		"/s/a tags >+x",
-		"/s fps >24",
-		"/s/a/comp note >p1",
-	}, false)
-	byName := find
-	byName.ByName = true
-	check("by name", byName, []string{
-		"/s fps >24",
-		"/s/a/comp note >p1",
-		"/s/a tags >+x",
-		"/s/a tags >+y",
-	}, false)
-	byName.Reverse = true
-	check("by name, Z to A", byName, []string{
-		"/s/a tags >+y",
-		"/s/a tags >+x",
-		"/s/a/comp note >p1",
-		"/s fps >24",
-	}, false)
-	group := find
-	group.Group = true
-	// Entries go by their latest change, and changes inside by name.
-	check("by entry", group, all, false)
-	group.Reverse = true
-	check("by entry, oldest first", group, []string{
 		"/s/a tags >+x",
 		"/s/a tags >+y",
 		"/s fps >24",
 		"/s/a/comp note >p1",
 	}, false)
 	// Entries go by path, and changes inside newest first.
-	group.ByName = true
-	group.Reverse = false
-	check("by entry and name", group, []string{
+	byName := find
+	byName.ByName = true
+	check("by name", byName, []string{
 		"/s fps >24",
 		"/s/a tags >+x",
 		"/s/a tags >+y",
 		"/s/a/comp note >p1",
 	}, false)
+	// A page ends after the whole entry.
 	page := find
 	page.Offset = 1
 	page.Limit = 2
-	check("page 2", page, all[1:3], true)
+	check("page end", page, all[1:], false)
+	page.Limit = 1
+	check("page 2", page, all[1:2], true)
+	// A page starts at the first change of the entry.
 	page.Offset = 3
-	check("page 3", page, all[3:], false)
-	// A grouped page ends after the whole entry.
-	group.ByName = false
-	group.Offset = 1
-	group.Limit = 2
-	check("by entry, page end", group, all[1:], false)
-	// A grouped page starts at the first change of the entry.
-	group.Offset = 3
-	group.Limit = 1
-	grouped, err := AssignedChanges(db, bob, group)
+	page.Limit = 1
+	started, err := AssignedChanges(db, bob, page)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if grouped.Offset != 2 || len(grouped.Changes) != 2 {
-		t.Fatalf("by entry, page start: got offset %v and %v changes, want 2 and 2", grouped.Offset, len(grouped.Changes))
+	if started.Offset != 2 || len(started.Changes) != 2 {
+		t.Fatalf("page start: got offset %v and %v changes, want 2 and 2", started.Offset, len(started.Changes))
 	}
 	first, err := AssignedChanges(db, bob, find)
 	if err != nil {
@@ -289,8 +260,8 @@ func TestAssignedChanges(t *testing.T) {
 	until.Until = changes[2].ID
 	// A change after until does not set the note again.
 	check("until tags", until, []string{
-		"/s/a tags >+x",
 		"/s/a note two days>n1",
+		"/s/a tags >+x",
 		"/s/a tags >+y",
 	}, false)
 	only := find

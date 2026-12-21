@@ -112,14 +112,13 @@ list. */
 	vertical-align: top;
 }
 
-/* Grouped by entry, lines split only the entries. Both rows drop the line
-between them, as the line below a row would win over the line above the
-next. */
-.assignedTable.grouped tr.same td {
+/* Lines split only the entries. Both rows drop the line between them, as
+the line below a row would win over the line above the next. */
+.assignedTable tr.same td {
 	border-top-color: transparent;
 }
 
-.assignedTable.grouped tr:has(+ tr.same) td {
+.assignedTable tr:has(+ tr.same) td {
 	border-bottom-color: transparent;
 }
 
@@ -169,10 +168,8 @@ next. */
 				<div class="assignedActions"> [
 					<div style="flex:1"> []
 					<select class="assignedSort" onchange="setOption('sort', this.value)"> [
-						<option value="updated" {{if not (or $.Group $.ByName)}}selected{{end}}> [updated]
-						<option value="name" {{if and (not $.Group) $.ByName}}selected{{end}}> [name]
-						<option value="entry_updated" {{if and $.Group (not $.ByName)}}selected{{end}}> [entry updated]
-						<option value="entry_name" {{if and $.Group $.ByName}}selected{{end}}> [entry name]
+						<option value="entry_updated" {{if not $.ByName}}selected{{end}}> [entry updated]
+						<option value="entry_name" {{if $.ByName}}selected{{end}}> [entry name]
 					]
 					{{$title := "newest first"}}
 					{{if and $.ByName $.Reverse}}
@@ -189,7 +186,7 @@ next. */
 					{{end}}
 				]
 				{{if $.Changes}}
-				<table class="assignedTable{{if $.Group}} grouped{{end}}"> [
+				<table class="assignedTable"> [
 					{{$prev := ""}}
 					{{range $c := $.Changes}}
 					<tr class="assignedRow{{if eq $prev $c.EntryPath}} same{{end}}"> [

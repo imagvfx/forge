@@ -47,8 +47,8 @@ name.
   `assigned.go` holds `AssignedChanges`, which reads updates and deletes
   newest first and stops at the time window, as `time` has no index. It
   drops overwritten changes, own changes, and deletes in Go, filters the
-  whole window, sorts it by name, flips it, or groups it by entry as the
-  finder asks, then finds before values only for the page. It finds
+  whole window, groups it by entry in the order the finder asks, then finds
+  before values only for the page. It finds
   assignees by scanning `properties`, which is fast enough without an index
   on `val`.
 - `accessors`, `group_members` (`accessor.go`, `user.go`, `group.go`,
@@ -59,8 +59,9 @@ name.
   `show_archived`.
 - `user_data` (`user_data.go`): arbitrary per-user section/key/value data.
   The `assigned_page` user data section keeps `parents`, `children`,
-  `sort` (`updated`, `name`, `entry_updated` or `entry_name`), `order`
-  (`oldest` flips the sort), and `seen_until` (the last seen log id).
+  `sort` (`entry_updated` or `entry_name`; the older `updated` and `name`
+  read as these), `order` (`oldest` flips the sort), and `seen_until`
+  (the last seen log id).
 - `sessions` (`session.go`): login session ids with `user` and `created_at`.
   `AddSession` removes rows older than 30 days, the `securecookie` lifetime.
 
