@@ -76,7 +76,19 @@ func assignedData(tx *sql.Tx, ctx context.Context, user, key string) (string, er
 	return data[0].Data[key], nil
 }
 
-// seenMark returns the id of the last log the user saw.
+// SeenMark returns the id of the last log the user saw.
+func SeenMark(db *sql.DB, ctx context.Context, user string) (int, error) {
+	if forge.UserNameFromContext(ctx) != user {
+		return 0, forge.Unauthorized("cannot get the seen mark of another user")
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	return seenMark(tx, ctx, user)
+}
+
 func seenMark(tx *sql.Tx, ctx context.Context, user string) (int, error) {
 	v, err := assignedData(tx, ctx, user, "seen_until")
 	if err != nil {
@@ -89,7 +101,7 @@ func seenMark(tx *sql.Tx, ctx context.Context, user string) (int, error) {
 }
 
 // MarkAllSeen marks all changes, up to the log, as seen by the user.
-// It returns the mark before, to undo it with UnmarkAllSeen.
+// It returns the mark before, or the mark when it is already past the log.
 func MarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) (int, error) {
 	if forge.UserNameFromContext(ctx) != user {
 		return 0, forge.Unauthorized("cannot mark seen for another user")
@@ -112,31 +124,6 @@ func MarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) (int, 
 		return 0, err
 	}
 	return seen, tx.Commit()
-}
-
-// UnmarkAllSeen moves the seen mark of the user back to the log.
-// It does not move the mark forward.
-func UnmarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) error {
-	if forge.UserNameFromContext(ctx) != user {
-		return forge.Unauthorized("cannot unmark seen for another user")
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	seen, err := seenMark(tx, ctx, user)
-	if err != nil {
-		return err
-	}
-	if logID >= seen {
-		return nil
-	}
-	err = setUserData(tx, ctx, user, AssignedSection, "seen_until", strconv.Itoa(logID))
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 // AssignedChanges returns a page of changes by others on the entries
@@ -167,16 +154,12 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, err
 	}
-	seen, err := seenMark(tx, ctx, find.User)
-	if err != nil {
-		return nil, err
-	}
 	until := find.Until
 	if until == 0 {
 		until = math.MaxInt
 	}
 	since := time.Now().Add(-MaxChangeDays * 24 * time.Hour)
-	logs, cut, err := updatesByOthers(tx, ctx, find.User, seen, until, since)
+	logs, cut, err := updatesByOthers(tx, ctx, find.User, find.After, until, since)
 	if err != nil {
 		return nil, err
 	}

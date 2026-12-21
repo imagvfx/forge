@@ -129,18 +129,14 @@ func TestSeenMark(t *testing.T) {
 	if err == nil {
 		t.Fatal("another user: want an error")
 	}
-	// Unmark moves the mark back only.
-	err = UnmarkAllSeen(db, bob, "bob@x.com", 7)
+	got, err := SeenMark(db, bob, "bob@x.com")
 	if err != nil {
 		t.Fatal(err)
 	}
-	check(5)
-	err = UnmarkAllSeen(db, bob, "bob@x.com", 2)
-	if err != nil {
-		t.Fatal(err)
+	if got != 5 {
+		t.Fatalf("SeenMark: got %v, want 5", got)
 	}
-	check(2)
-	err = UnmarkAllSeen(db, bob, "carol@x.com", 0)
+	_, err = SeenMark(db, bob, "carol@x.com")
 	if err == nil {
 		t.Fatal("another user: want an error")
 	}
@@ -302,13 +298,11 @@ func TestAssignedChanges(t *testing.T) {
 	only.Descendants = false
 	check("assigned only", only, all[2:], false)
 	// Only the changes after the seen mark show.
-	_, err = MarkAllSeen(db, bob, "bob@x.com", changes[1].ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	check("seen", find, all[:1], false)
+	seen := find
+	seen.After = changes[1].ID
+	check("seen", seen, all[:1], false)
 	// Reading stops at the seen mark, before the time window.
-	seenPage, err := AssignedChanges(db, bob, find)
+	seenPage, err := AssignedChanges(db, bob, seen)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +322,7 @@ func TestAssignedChanges(t *testing.T) {
 	}
 	carol := forge.ContextWithUserName(context.Background(), "carol@x.com")
 	setProps(t, db, carol, "c6", []string{"/s/a"}, map[string]string{"note": "n3"})
-	called, err := AssignedChanges(db, bob, find)
+	called, err := AssignedChanges(db, bob, seen)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,9 +334,6 @@ func TestAssignedChanges(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("called: got %q, want %q", got, want)
 	}
-	_, err = MarkAllSeen(db, bob, "bob@x.com", called.Changes[0].ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	check("all seen", find, []string{}, false)
+	seen.After = called.Changes[0].ID
+	check("all seen", seen, []string{}, false)
 }

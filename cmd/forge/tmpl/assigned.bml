@@ -19,7 +19,6 @@
 
 /* Buttons show as plain text or icons. */
 .assignedFilter button,
-.assignedAction,
 .assignedOrder {
 	padding: 0;
 	border: none;
@@ -58,24 +57,13 @@ list. */
 	text-decoration: line-through;
 }
 
-.assignedAction {
-	font: inherit;
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
-}
-
 .assignedActions {
 	display: flex;
 	gap: 1rem;
 	margin-bottom: 1rem;
 }
 
-.assignedAction:hover {
-	color: var(--color-text);
-	text-decoration: underline;
-}
-
-/* The sort picks how the changes go, muted like the actions. */
+/* The sort picks how the changes go, muted like the filters. */
 .assignedSort {
 	font: inherit;
 	font-size: 0.8rem;
@@ -98,12 +86,6 @@ list. */
 
 .assignedOrder.reverse img {
 	transform: rotate(180deg);
-}
-
-/* The last page ends with another mark all as seen, for those who read to
-the end. */
-.assignedEnd {
-	margin-bottom: 1rem;
 }
 
 /* The list says when it reached how far back changes go. */
@@ -172,7 +154,7 @@ next. */
 		{{template "nav.bml" $}}
 		<div class="main"> [
 			<div class="one"> [
-				<div class="assignedHeader" data-until="{{$.Until}}" data-offset="{{$.Offset}}"> [
+				<div class="assignedHeader" data-after="{{$.After}}" data-until="{{$.Until}}" data-offset="{{$.Offset}}"> [
 					<h4> [Changes on my assigned entries]
 					<div style="flex:1"> []
 					<label class="assignedFilter"> [
@@ -185,10 +167,6 @@ next. */
 					]
 				]
 				<div class="assignedActions"> [
-					{{if $.Changes}}
-					<button id="markAllSeen" class="assignedAction" data-last="{{$.Until}}" onclick="markAllSeen(this)"> [mark all as seen]
-					{{end}}
-					<button id="undoSeen" class="assignedAction" hidden onclick="unmarkAllSeen()"> [undo mark all as seen]
 					<div style="flex:1"> []
 					<select class="assignedSort" onchange="setOption('sort', this.value)"> [
 						<option value="updated" {{if not (or $.Group $.ByName)}}selected{{end}}> [updated]
@@ -229,13 +207,6 @@ next. */
 				{{else}}
 				<div> [No changes to show.]
 				{{end}}
-				{{if not $.More}}
-				{{if $.Changes}}
-				<div class="assignedEnd"> [
-					<button class="assignedAction" data-last="{{$.Until}}" onclick="markAllSeen(this)"> [mark all as seen]
-				]
-				{{end}}
-				{{end}}
 				<div class="assignedFilter assignedPager"> [
 					{{if or $.Offset $.More}}
 					<button onclick="setOffset({{$.PrevOffset}})"{{if not $.Offset}} disabled{{end}}> [prev]
@@ -257,7 +228,7 @@ next. */
 "use strict";
 
 // load shows the changes of the query in place, so the page does not reload.
-// A query without until takes the latest changes.
+// A query without until takes the latest changes, and marks them seen.
 async function load(query) {
 	const url = `${location.pathname}?${query}`;
 	const res = await fetch(url);
@@ -267,9 +238,9 @@ async function load(query) {
 	}
 	const doc = new DOMParser().parseFromString(await res.text(), "text/html");
 	document.querySelector(".one").replaceWith(doc.querySelector(".one"));
-	document.getElementById("undoSeen").hidden = seenBefore === null;
-	// Keep the latest query in the address, without until, to see new
-	// changes when the page reloads.
+	// Keep the latest query in the address, without after and until, to see
+	// new changes when the page reloads.
+	query.delete("after");
 	query.delete("until");
 	query.delete("offset");
 	history.replaceState(null, "", query.size ? `${location.pathname}?${query}` : location.pathname);
@@ -279,7 +250,7 @@ async function load(query) {
 function currentQuery() {
 	const query = new URLSearchParams();
 	const header = document.querySelector(".assignedHeader");
-	for (const key of ["until", "offset"]) {
+	for (const key of ["after", "until", "offset"]) {
 		const v = header.dataset[key];
 		if (v && v !== "0") {
 			query.set(key, v);
@@ -293,11 +264,6 @@ function setOffset(offset) {
 	const query = currentQuery();
 	query.set("offset", offset);
 	load(query);
-}
-
-// refresh shows the changes shown again, after they changed.
-function refresh() {
-	load(currentQuery());
 }
 
 // setOption saves an option of the page, like the order or whether to show
@@ -316,38 +282,6 @@ function setOption(key, value) {
 		const query = currentQuery();
 		query.delete("offset");
 		load(query);
-	});
-}
-
-// seenBefore is the seen mark before the last mark all as seen on this page,
-// to undo it; null when there is nothing to undo.
-let seenBefore = null;
-
-// markAllSeen marks all changes, up to the last one shown, as seen.
-function markAllSeen(button) {
-	const data = new FormData();
-	data.append("log_id", button.dataset.last);
-	postForge("/api/mark-all-seen", data, (before, err) => {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
-		seenBefore = before;
-		refresh();
-	});
-}
-
-// unmarkAllSeen undoes the last mark all as seen on this page.
-function unmarkAllSeen() {
-	const data = new FormData();
-	data.append("log_id", seenBefore);
-	postForge("/api/unmark-all-seen", data, (_, err) => {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
-		seenBefore = null;
-		refresh();
 	});
 }
 ```]

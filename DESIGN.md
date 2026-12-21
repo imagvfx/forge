@@ -146,9 +146,11 @@ not miss a change that affects their work.
   it was opened, so a new change does not shift the pages; changing the
   sort, order or scope takes the latest changes again. Sorted by entry, a
   page keeps each entry whole, so it may hold a few more changes.
-- Seen mark: the user marks all unseen changes as seen, on every page, up to
-  the latest change when the list was opened, so a change made while reading
-  still shows next time. The user can undo it only while still on the page.
+- Seen mark: opening the list marks all changes up to the latest one as
+  seen, and the list shows the changes after the old mark. Users did not
+  mark them by hand. The list keeps the old mark while it is open, so its
+  pages and options still show the same changes, and the next visit shows
+  only newer ones.
 
 
 ### Session

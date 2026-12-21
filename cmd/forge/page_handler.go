@@ -1525,7 +1525,9 @@ func queryInt(r *http.Request, key string) (int, error) {
 
 // handleAssigned shows a page of changes by others on the entries assigned to
 // the user.
-// The query picks the offset and the last log to show; a missing last log takes the latest one.
+// Opening it marks all changes as seen, and shows those after the old mark.
+// The query keeps the old mark, the offset, and the last log to show, so the
+// pages hold still.
 func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1544,6 +1546,10 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	if err != nil {
 		return err
 	}
+	after, err := queryInt(r, "after")
+	if err != nil {
+		return err
+	}
 	until, err := queryInt(r, "until")
 	if err != nil {
 		return err
@@ -1553,7 +1559,12 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		if err != nil {
 			return err
 		}
+		after, err = sqlite.MarkAllSeen(h.db, ctx, user, until)
+		if err != nil {
+			return err
+		}
 	}
+	find.After = after
 	find.Until = until
 	offset = max(offset, 0)
 	find.Offset = offset
@@ -1573,6 +1584,7 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		ByName      bool
 		Reverse     bool
 		Group       bool
+		After       int
 		Until       int
 		Offset      int
 		Changes     []*forge.Change
@@ -1589,6 +1601,7 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		ByName:      find.ByName,
 		Reverse:     find.Reverse,
 		Group:       find.Group,
+		After:       find.After,
 		Until:       find.Until,
 		Offset:      page.Offset,
 		Changes:     page.Changes,

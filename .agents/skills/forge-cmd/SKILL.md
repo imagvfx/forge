@@ -33,9 +33,9 @@ stay in `service/sqlite`.
   `updated-by.bml` lists the changes of one `ctx_id` (`/updated-by`), linked
   from the item history, which also posts reverts to `/api/revert`.
   `assigned.bml` (`/assigned`) lists a page of unseen changes on the user's
-  assigned entries. Its query (`offset`, `until`) picks the
-  page, which it fetches and swaps in place. It posts `/api/mark-all-seen` and
-  `/api/unmark-all-seen`.
+  assigned entries. Opening it without `until` moves the seen mark, and its
+  query (`after`, the old mark, `until`, `offset`) picks the page, which it
+  fetches and swaps in place.
   Its data lives in the `assigned_page` user data section. `nav.bml` links
   it with a bell, dimmed unless `/api/has-unseen-changes` says otherwise.
 - `cmd/forge/asset/`: client-side JS, static CSS, icons, and images served

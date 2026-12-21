@@ -1686,20 +1686,15 @@ func (h *apiHandler) handleRevert(ctx context.Context, w http.ResponseWriter, r 
 	return sqlite.Revert(h.db, ctx, rev, dryRun)
 }
 
-func (h *apiHandler) handleMarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	user := forge.UserNameFromContext(ctx)
-	logID, err := strconv.Atoi(r.FormValue("log_id"))
-	if err != nil {
-		return nil, err
-	}
-	return sqlite.MarkAllSeen(h.db, ctx, user, logID)
-}
-
 // handleHasUnseenChanges tells whether the user has unseen changes on the
 // assigned page.
 func (h *apiHandler) handleHasUnseenChanges(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := forge.UserNameFromContext(ctx)
 	find, err := assignedFinder(h.db, ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	find.After, err = sqlite.SeenMark(h.db, ctx, user)
 	if err != nil {
 		return nil, err
 	}
@@ -1709,14 +1704,4 @@ func (h *apiHandler) handleHasUnseenChanges(ctx context.Context, w http.Response
 		return nil, err
 	}
 	return len(page.Changes) != 0, nil
-}
-
-func (h *apiHandler) handleUnmarkAllSeen(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	user := forge.UserNameFromContext(ctx)
-	logID, err := strconv.Atoi(r.FormValue("log_id"))
-	if err != nil {
-		return nil, err
-	}
-	err = sqlite.UnmarkAllSeen(h.db, ctx, user, logID)
-	return nil, err
 }

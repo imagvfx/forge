@@ -327,8 +327,6 @@ func main() {
 	mux.HandleFunc("/api/bulk-update", api.Handler(api.handleBulkUpdate))
 	mux.HandleFunc("/api/revert", api.Handler(api.handleRevert))
 	mux.HandleFunc("/api/has-unseen-changes", api.Handler(api.handleHasUnseenChanges))
-	mux.HandleFunc("/api/mark-all-seen", api.Handler(api.handleMarkAllSeen))
-	mux.HandleFunc("/api/unmark-all-seen", api.Handler(api.handleUnmarkAllSeen))
 	fs := http.FileServer(http.Dir("asset"))
 	mux.Handle("/asset/", http.StripPrefix("/asset/", fs))
 	mux.Handle("/favicon.ico", fs)

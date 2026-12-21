@@ -321,6 +321,9 @@ type AssignedChangeFinder struct {
 	// Group puts the changes of an entry together, and keeps an entry
 	// whole on a page.
 	Group bool
+	// After is the last log not to show, the seen mark when the page
+	// opened.
+	After int
 	// Until is the last log to show, so the pages do not shift with new
 	// changes; zero shows up to the latest.
 	Until  int
