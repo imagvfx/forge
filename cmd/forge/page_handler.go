@@ -951,29 +951,9 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			endStatus[t][s] = true
 		}
 	}
-	// Get possible status for entry types defines it.
-	possibleStatus := make(map[string][]forge.Status)
-	for _, typ := range baseTypes {
-		status := make([]forge.Status, 0)
-		p, err := sqlite.GetGlobal(h.db, ctx, typ, "possible_status")
-		if err != nil {
-			var e *forge.NotFoundError
-			if !errors.As(err, &e) {
-				return err
-			}
-			possibleStatus[typ] = status
-			continue
-		}
-		for _, ps := range strings.Fields(p.Value) {
-			toks := strings.Split(ps, ":")
-			name := toks[0]
-			color := ""
-			if len(toks) > 1 {
-				color = toks[1]
-			}
-			status = append(status, forge.Status{Name: name, Color: color})
-		}
-		possibleStatus[typ] = status
+	possibleStatus, err := readPossibleStatus(h.db, ctx, baseTypes)
+	if err != nil {
+		return err
 	}
 	// Get thumbnail paths of entries.
 	thumbnailPath, err := inheritedThumbnails(append(subEnts, ent), func(paths []string) (map[string]bool, error) {
@@ -1522,6 +1502,36 @@ func queryInt(r *http.Request, key string) (int, error) {
 	return n, nil
 }
 
+// readPossibleStatus returns the possible status of each base type, with
+// their colors.
+// A type without possible_status has none.
+func readPossibleStatus(db *sql.DB, ctx context.Context, baseTypes []string) (map[string][]forge.Status, error) {
+	possibleStatus := make(map[string][]forge.Status)
+	for _, typ := range baseTypes {
+		status := make([]forge.Status, 0)
+		p, err := sqlite.GetGlobal(db, ctx, typ, "possible_status")
+		if err != nil {
+			var e *forge.NotFoundError
+			if !errors.As(err, &e) {
+				return nil, err
+			}
+			possibleStatus[typ] = status
+			continue
+		}
+		for _, ps := range strings.Fields(p.Value) {
+			toks := strings.Split(ps, ":")
+			name := toks[0]
+			color := ""
+			if len(toks) > 1 {
+				color = toks[1]
+			}
+			status = append(status, forge.Status{Name: name, Color: color})
+		}
+		possibleStatus[typ] = status
+	}
+	return possibleStatus, nil
+}
+
 // assignedThumbnails returns the path of the thumbnail to show for the entry
 // of each change, its own or the nearest readable ancestor's.
 func assignedThumbnails(db *sql.DB, ctx context.Context, changes []*forge.Change) (map[string]string, error) {
@@ -1546,6 +1556,28 @@ func assignedThumbnails(db *sql.DB, ctx context.Context, changes []*forge.Change
 		ents = append(ents, &forge.Entry{Path: p, HasThumbnail: own[p]})
 	}
 	return inheritedThumbnails(ents, has)
+}
+
+// assignedStatusEntries returns the entry of each change, with only its
+// status and temp_status.
+// An entry hidden from the user, like an archived one, is left out.
+func assignedStatusEntries(db *sql.DB, ctx context.Context, changes []*forge.Change) (map[string]*forge.Entry, error) {
+	ents := make(map[string]*forge.Entry)
+	for _, c := range changes {
+		_, ok := ents[c.EntryPath]
+		if ok {
+			continue
+		}
+		found, err := sqlite.FindEntries(db, ctx, forge.EntryFinder{Path: &c.EntryPath, Properties: []string{"status", "temp_status"}})
+		if err != nil {
+			return nil, err
+		}
+		ents[c.EntryPath] = nil
+		if len(found) != 0 {
+			ents[c.EntryPath] = found[0]
+		}
+	}
+	return ents, nil
 }
 
 // readableThumbnails reports whether the entry of each path has a thumbnail.
@@ -1641,49 +1673,65 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	if err != nil {
 		return fmt.Errorf("check thumbnail info: %w", err)
 	}
+	entries, err := assignedStatusEntries(h.db, ctx, page.Changes)
+	if err != nil {
+		return err
+	}
+	baseTypes, err := sqlite.FindBaseEntryTypes(h.db, ctx)
+	if err != nil {
+		return err
+	}
+	possibleStatus, err := readPossibleStatus(h.db, ctx, baseTypes)
+	if err != nil {
+		return err
+	}
 	// An entry cell spans the rows of its changes on the page.
 	entryRows := make(map[string]int)
 	for _, c := range page.Changes {
 		entryRows[c.EntryPath]++
 	}
 	recipe := struct {
-		User          *forge.User
-		UserIsAdmin   bool
-		Ancestors     bool
-		Descendants   bool
-		ByName        bool
-		Reverse       bool
-		Days          int
-		After         int
-		Until         int
-		Offset        int
-		Changes       []*forge.Change
-		ThumbnailPath map[string]string
-		EntryRows     map[string]int
-		PrevOffset    int
-		NextOffset    int
-		More          bool
-		MaxDays       int
-		Cut           bool
+		User           *forge.User
+		UserIsAdmin    bool
+		Ancestors      bool
+		Descendants    bool
+		ByName         bool
+		Reverse        bool
+		Days           int
+		After          int
+		Until          int
+		Offset         int
+		Changes        []*forge.Change
+		ThumbnailPath  map[string]string
+		EntryRows      map[string]int
+		Entries        map[string]*forge.Entry
+		PossibleStatus map[string][]forge.Status
+		PrevOffset     int
+		NextOffset     int
+		More           bool
+		MaxDays        int
+		Cut            bool
 	}{
-		User:          u,
-		UserIsAdmin:   isAdmin,
-		Ancestors:     find.Ancestors,
-		Descendants:   find.Descendants,
-		ByName:        find.ByName,
-		Reverse:       find.Reverse,
-		Days:          find.Days,
-		After:         after,
-		Until:         find.Until,
-		Offset:        page.Offset,
-		Changes:       page.Changes,
-		ThumbnailPath: thumbnailPath,
-		EntryRows:     entryRows,
-		PrevOffset:    max(page.Offset-assignedPageSize, 0),
-		NextOffset:    page.Offset + len(page.Changes),
-		More:          page.More,
-		MaxDays:       sqlite.MaxChangeDays,
-		Cut:           page.Cut,
+		User:           u,
+		UserIsAdmin:    isAdmin,
+		Ancestors:      find.Ancestors,
+		Descendants:    find.Descendants,
+		ByName:         find.ByName,
+		Reverse:        find.Reverse,
+		Days:           find.Days,
+		After:          after,
+		Until:          find.Until,
+		Offset:         page.Offset,
+		Changes:        page.Changes,
+		ThumbnailPath:  thumbnailPath,
+		EntryRows:      entryRows,
+		Entries:        entries,
+		PossibleStatus: possibleStatus,
+		PrevOffset:     max(page.Offset-assignedPageSize, 0),
+		NextOffset:     page.Offset + len(page.Changes),
+		More:           page.More,
+		MaxDays:        sqlite.MaxChangeDays,
+		Cut:            page.Cut,
 	}
 	return Tmpl.ExecuteTemplate(w, "assigned.bml", recipe)
 }

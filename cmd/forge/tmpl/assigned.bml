@@ -3,6 +3,7 @@
 	<head> [
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<script src="/asset/common.js?v={{assetVer}}"> []
+		<style> [`{{template "entry.bml.css" .}}`]
 		<style> [```
 .assignedHeader {
 	display: flex;
@@ -167,6 +168,35 @@ row and the changes stay at the top. */
 	align-items: start;
 }
 
+/* The status dot goes left of the path, as on the entry page. */
+.assignedName {
+	display: flex;
+	gap: 0.3rem;
+	align-items: center;
+}
+
+.statusDot {
+	flex-shrink: 0;
+	width: 0.5rem;
+	height: 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: 50%;
+	background-color: #DDDC;
+}
+
+.statusDot[data-entry-type][data-value]:not([data-value=""]) {
+	background-color: var(--status-color-80, #DDDC);
+	border: 1px solid var(--status-color, var(--color-border));
+}
+
+.statusDot[data-temp="1"] {
+	background-image: linear-gradient(
+		-45deg,
+		rgba(255, 255, 255, 0.5) 48%,
+		rgba(255, 255, 255, 0) 52%
+	);
+}
+
 .assignedThumb {
 	flex-shrink: 0;
 	width: 128px;
@@ -249,7 +279,17 @@ row and the changes stay at the top. */
 						{{if ne $prev $c.EntryPath}}
 						<td class="assignedEntry" rowspan="{{index $.EntryRows $c.EntryPath}}"> [
 							<a class="assignedPath" href="{{$c.EntryPath}}"> [
-								<span> [{{$c.EntryPath}}]
+								<span class="assignedName"> [
+									{{$e := index $.Entries $c.EntryPath}}
+									{{if $e}}
+									{{$s := index $e.Property "status"}}
+									{{$ts := index $e.Property "temp_status"}}
+									<span class="statusDot" data-entry-type="{{$e.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
+									{{else}}
+									<span class="statusDot"> []
+									{{end}}
+									<span> [{{$c.EntryPath}}]
+								]
 								{{with $t := index $.ThumbnailPath $c.EntryPath}}
 								<img class="assignedThumb" src="/thumbnail{{$t}}" loading="lazy"> []
 								{{else}}
