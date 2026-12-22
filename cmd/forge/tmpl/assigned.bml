@@ -160,6 +160,17 @@ row and the changes stay at the top. */
 	height: 1px;
 }
 
+/* Entries are set apart by about a line of space at their bottom, and some
+at their top. */
+.assignedTable tr:not(.same) td {
+	padding-top: 0.5rem;
+}
+
+.assignedTable tr:not(:has(+ tr.same)) td,
+.assignedTable td.assignedEntry {
+	padding-bottom: 1.25rem;
+}
+
 /* The entry's thumbnail shows below its path. */
 .assignedPath {
 	display: flex;
