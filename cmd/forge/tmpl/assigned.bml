@@ -197,11 +197,20 @@ row and the changes stay at the top. */
 	);
 }
 
+/* Like the entry page, an entry's own thumbnail has a solid outline, and an
+inherited or missing one has a dashed outline. */
 .assignedThumb {
 	flex-shrink: 0;
+	box-sizing: border-box;
 	width: 128px;
 	height: 72px;
 	object-fit: contain;
+	border: 1px dashed var(--color-border);
+	border-radius: 3px;
+}
+
+.assignedThumb.exists {
+	border-style: solid;
 }
 
 .assignedThumb.empty {
@@ -291,7 +300,7 @@ row and the changes stay at the top. */
 									<span> [{{$c.EntryPath}}]
 								]
 								{{with $t := index $.ThumbnailPath $c.EntryPath}}
-								<img class="assignedThumb" src="/thumbnail{{$t}}" loading="lazy"> []
+								<img class="assignedThumb{{if eq $t $c.EntryPath}} exists{{end}}" src="/thumbnail{{$t}}" loading="lazy"> []
 								{{else}}
 								<span class="assignedThumb empty"> []
 								{{end}}
