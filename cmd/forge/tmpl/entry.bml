@@ -358,12 +358,6 @@
 								<input name="name" placeholder="name" {{if $.ResultsFromSearch}}disabled{{end}}> []
 								<button {{if $.ResultsFromSearch}}disabled{{end}}> [+]
 							]
-							<!-- Property Filter -->
-							<form class="filterEntryForm" action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
-								<input name="entry_page_entry_type" type="hidden" value="{{$entType}}"> []
-								<input name="entry_page_property_filter" type="text" value="{{index $.UserSetting.EntryPagePropertyFilter $entType}}" placeholder="filter"> []
-								<input name="update_filter" type="hidden" value="1"> []
-							]
 							<!-- Sort -->
 							<form class="sortEntryForm" action="/api/update-user-setting" method="POST" onSubmit="return submitAPI(this);"> [
 								<input name="entry_page_entry_type" type="hidden" value="{{$entType}}"> []

@@ -1119,16 +1119,6 @@ func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.Respons
 		err = sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_expand_property", Value: expand})
 		return nil, err
 	}
-	if r.FormValue("update_filter") != "" {
-		entryType := r.FormValue("entry_page_entry_type")
-		filter := r.FormValue("entry_page_property_filter")
-		propertyFilter := map[string]string{
-			entryType: filter,
-		}
-		user := forge.UserNameFromContext(ctx)
-		err := sqlite.UpdateUserSetting(h.db, ctx, forge.UserSettingUpdater{User: user, Key: "entry_page_property_filter", Value: propertyFilter})
-		return nil, err
-	}
 	if r.FormValue("update_sort") != "" {
 		entryType := r.FormValue("entry_page_entry_type")
 		sortProp := r.FormValue("entry_page_sort_property") // sort by entry name if empty

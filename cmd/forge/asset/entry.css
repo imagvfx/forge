@@ -607,16 +607,8 @@
 	width: 1.2rem;
 }
 
-.entryTypeBar > .filterEntryForm {
-	flex: 1;
-	display: flex;
-}
-
-.entryTypeBar > .filterEntryForm > input[name="entry_page_property_filter"] {
-	flex: 1;
-}
-
 .entryTypeBar > .sortEntryForm {
+	margin-left: auto;
 	display: flex;
 	align-items: center;
 }

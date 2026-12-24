@@ -738,12 +738,6 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				defaultProp[typ][d.Name] = true
 			}
 		}
-		// user property filter
-		if setting.EntryPagePropertyFilter != nil && setting.EntryPagePropertyFilter[typ] != "" {
-			filter := setting.EntryPagePropertyFilter[typ]
-			propFilters[typ] = strings.Fields(filter)
-			continue
-		}
 		// global property filter
 		g, err := sqlite.GetGlobal(h.db, ctx, typ, "property_filter")
 		if err != nil {
@@ -751,7 +745,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			if !errors.As(err, &e) {
 				return err
 			}
-			// neither filter exists
+			// no filter exists
 			props := make([]string, 0)
 			for p := range defaultProp[typ] {
 				if !strings.HasPrefix(p, ".") {

@@ -410,7 +410,6 @@ type UserSetting struct {
 	EntryPageShowHiddenProperty string
 	EntryPageExpandProperty     bool
 	EntryPageSearchEntryType    string
-	EntryPagePropertyFilter     map[string]string
 	EntryPageSortProperty       map[string]string
 	PickedProperty              map[string]string
 	PickedPropertyInputSize     [2]int
