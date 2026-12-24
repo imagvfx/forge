@@ -22,7 +22,7 @@ func Revert(db *sql.DB, ctx context.Context, rev forge.Reverter, dryRun bool) (*
 	if rev.EntryPath != "" && (rev.Category == "" || rev.Name == "") {
 		return nil, fmt.Errorf("category and name needed with entry path")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return nil, err
 	}

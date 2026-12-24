@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 
@@ -23,6 +24,38 @@ func Open(path string) (*sql.DB, error) {
 		return nil, fmt.Errorf("strict mode: %w", err)
 	}
 	return db, nil
+}
+
+// beginWrite begins a transaction that writes to the db.
+//
+// A plain BEGIN, which db.BeginTx runs, takes the write lock at the first write.
+// It is a problem when the transaction reads before that:
+//
+//  1. A reads, without the lock.
+//  2. B takes the lock, writes, and commits, which frees the lock.
+//  3. A writes. The lock is free, but it fails with "database is locked",
+//     as what A read is already old.
+//
+// Waiting cannot make it new, so SQLite fails at once, without waiting for busy_timeout.
+//
+// BEGIN IMMEDIATE takes the write lock before A reads, so B cannot write in between.
+// Whoever comes later waits for the lock.
+// Do not use it for a transaction that only reads. It does not have this problem,
+// and would wait for writes for nothing.
+//
+// db.BeginTx has no option for BEGIN IMMEDIATE, but is still needed to get a *sql.Tx.
+// A transaction cannot begin inside another, so the plain one is closed first.
+func beginWrite(db *sql.DB, ctx context.Context) (*sql.Tx, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.ExecContext(ctx, `ROLLBACK; BEGIN IMMEDIATE`)
+	if err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	return tx, nil
 }
 
 // Init initializes the db.

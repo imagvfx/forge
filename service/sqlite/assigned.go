@@ -106,7 +106,7 @@ func MarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) (int, 
 	if forge.UserNameFromContext(ctx) != user {
 		return 0, forge.Unauthorized("cannot mark seen for another user")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return 0, err
 	}

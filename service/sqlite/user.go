@@ -167,7 +167,7 @@ func AddUser(db *sql.DB, ctx context.Context, u *forge.User) error {
 	if u.Name == "" {
 		return fmt.Errorf("user not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -261,7 +261,7 @@ func UpdateUser(db *sql.DB, ctx context.Context, upd forge.UserUpdater) error {
 	if upd.Name == "" {
 		return fmt.Errorf("user not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

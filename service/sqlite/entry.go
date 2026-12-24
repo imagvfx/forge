@@ -483,7 +483,7 @@ func AddEntry(db *sql.DB, ctx context.Context, e *forge.Entry) error {
 	if e.Path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -774,7 +774,7 @@ func RenameEntry(db *sql.DB, ctx context.Context, path, newName string) error {
 	if newName == "" {
 		return fmt.Errorf("new entry name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -916,7 +916,7 @@ func ArchiveEntry(db *sql.DB, ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -970,7 +970,7 @@ func UnarchiveEntry(db *sql.DB, ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1024,7 +1024,7 @@ func DeleteEntry(db *sql.DB, ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -1113,7 +1113,7 @@ func DeleteEntryRecursive(db *sql.DB, ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("entry path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

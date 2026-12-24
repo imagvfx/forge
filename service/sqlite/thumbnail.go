@@ -131,7 +131,7 @@ func AddThumbnail(db *sql.DB, ctx context.Context, thumb *forge.Thumbnail) error
 	if thumb.EntryPath == "" {
 		return fmt.Errorf("thumbnail path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -196,7 +196,7 @@ func UpdateThumbnail(db *sql.DB, ctx context.Context, upd forge.ThumbnailUpdater
 	if upd.EntryPath == "" {
 		return fmt.Errorf("thumbnail path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -269,7 +269,7 @@ func DeleteThumbnail(db *sql.DB, ctx context.Context, path string) error {
 	if path == "" {
 		return fmt.Errorf("thumbnail path not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -331,7 +331,7 @@ func deleteThumbnail(tx *sql.Tx, ctx context.Context, path string) error {
 // the log, and is meant for thumbnails the user could already read.
 // A thumbnail that has a tiny or new data since it was read is skipped.
 func SetTinyThumbnails(db *sql.DB, ctx context.Context, thumbs []*forge.Thumbnail) error {
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

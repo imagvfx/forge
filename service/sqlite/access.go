@@ -516,7 +516,7 @@ func AddAccess(db *sql.DB, ctx context.Context, a *forge.Access) error {
 	if err != nil {
 		return err
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -603,7 +603,7 @@ func UpdateAccess(db *sql.DB, ctx context.Context, upd forge.AccessUpdater) erro
 			return err
 		}
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -690,7 +690,7 @@ func DeleteAccess(db *sql.DB, ctx context.Context, path, name string) error {
 	if name == "" {
 		return fmt.Errorf("accessor not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
