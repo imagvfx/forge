@@ -99,8 +99,6 @@ func findUserSettings(tx *sql.Tx, ctx context.Context, find forge.UserSettingFin
 			err = json.Unmarshal([]byte(value), &s.EntryPageExpandProperty)
 		case "entry_page_search_entry_type":
 			err = json.Unmarshal([]byte(value), &s.EntryPageSearchEntryType)
-		case "entry_page_property_filter":
-			err = json.Unmarshal([]byte(value), &s.EntryPagePropertyFilter)
 		case "entry_page_sort_property":
 			err = json.Unmarshal([]byte(value), &s.EntryPageSortProperty)
 		case "picked_property":
@@ -153,9 +151,6 @@ func findUserSettings(tx *sql.Tx, ctx context.Context, find forge.UserSettingFin
 	settings := make([]*forge.UserSetting, 0, len(setting))
 	for _, s := range setting {
 		// set default values
-		if s.EntryPagePropertyFilter == nil {
-			s.EntryPagePropertyFilter = make(map[string]string)
-		}
 		if s.EntryPageSortProperty == nil {
 			s.EntryPageSortProperty = make(map[string]string)
 		}
@@ -323,22 +318,6 @@ func updateUserSetting(tx *sql.Tx, ctx context.Context, upd forge.UserSettingUpd
 			return fmt.Errorf("invalid update value type for key: %v", upd.Key)
 		}
 		value, err = json.Marshal(updateSearchEntryType)
-		if err != nil {
-			return err
-		}
-	case "entry_page_property_filter":
-		propFilter := setting.EntryPagePropertyFilter
-		if propFilter == nil {
-			propFilter = make(map[string]string)
-		}
-		updatePropFilter, ok := upd.Value.(map[string]string)
-		if !ok {
-			return fmt.Errorf("invalid update value type for key: %v", upd.Key)
-		}
-		for entryType, f := range updatePropFilter {
-			propFilter[entryType] = f
-		}
-		value, err = json.Marshal(propFilter)
 		if err != nil {
 			return err
 		}
