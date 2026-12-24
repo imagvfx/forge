@@ -183,7 +183,7 @@ func AddUser(db *sql.DB, ctx context.Context, u *forge.User) error {
 	return nil
 }
 
-// splitUserName splits a username into a name and a domain parts.
+// splitUserName splits a username into name and domain parts.
 func splitUserName(username string) (string, string, error) {
 	if strings.Contains(username, " ") {
 		return "", "", fmt.Errorf("username should not contains spaces: %v", username)
@@ -241,7 +241,7 @@ func addUser(tx *sql.Tx, ctx context.Context, u *forge.User) error {
 			return err
 		}
 	}
-	// add everyone group if the user is first one who is signed with this domain.
+	// add the everyone group of this domain if the user is the first one from it.
 	everyone := "everyone@" + domain
 	_, err = getGroup(tx, ctx, everyone)
 	if err != nil {

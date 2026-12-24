@@ -238,9 +238,9 @@ func userEnabled(tx *sql.Tx, ctx context.Context, user string) (bool, error) {
 	return enabled, nil
 }
 
-// UserRead simulates the context user read the path.
+// UserRead checks whether the context user can read the path.
 // It returns nil if the path exists and the user can read the path.
-// It returns forge.NotFound error if the path is not exists or
+// It returns forge.NotFound error if the path does not exist or
 // the context user doesn't have read permission.
 func UserRead(db *sql.DB, ctx context.Context, path string) error {
 	tx, err := db.BeginTx(ctx, nil)
@@ -296,15 +296,15 @@ func (c *accessCache) read(tx *sql.Tx, ctx context.Context, path string) error {
 		return err
 	}
 	if mode == nil {
-		// The entry should invisible to the user.
+		// The entry should be invisible to the user.
 		return forge.NotFound("cannot access to entry: %s", path)
 	}
 	return nil
 }
 
-// UserWrite simulates the context user write to the path.
+// UserWrite checks whether the context user can write to the path.
 // It returns nil if the path exists and the user can write to the path.
-// It returns forge.NotFound error if the path is not exists or
+// It returns forge.NotFound error if the path does not exist or
 // the context user doesn't have read permission.
 // It returns forge.Unauthorized error when the user doesn't have write permission.
 func UserWrite(db *sql.DB, ctx context.Context, path string) error {
@@ -330,7 +330,7 @@ func userWrite(tx *sql.Tx, ctx context.Context, path string) error {
 		return err
 	}
 	if mode == nil {
-		// The entry should invisible to the user.
+		// The entry should be invisible to the user.
 		return forge.NotFound("cannot access to entry: %s", path)
 	}
 	if *mode == "r" {
@@ -341,7 +341,7 @@ func userWrite(tx *sql.Tx, ctx context.Context, path string) error {
 
 // userAccessMode returns the user's access control for an entry.
 // It checks the parents recursively as access control inherits.
-// It returns (nil, nil) when there is no access_control exists for the user.
+// It returns (nil, nil) when no access control exists for the user.
 func userAccessMode(tx *sql.Tx, ctx context.Context, path string) (*string, error) {
 	if path == "" {
 		return nil, fmt.Errorf("path should be specified for access check")
@@ -354,7 +354,7 @@ func userAccessMode(tx *sql.Tx, ctx context.Context, path string) (*string, erro
 }
 
 // mode returns the user's access mode for path, or nil when there is none.
-// Lower entry has precedence to higher entry,
+// A lower entry takes precedence over a higher entry,
 // so a path without its own rule for the user inherits the parent's mode.
 func (c *accessCache) mode(tx *sql.Tx, ctx context.Context, path string) (*string, error) {
 	if c.admin == nil {
@@ -394,14 +394,14 @@ func (c *accessCache) localMode(tx *sql.Tx, ctx context.Context, path string) (*
 	if err != nil {
 		return nil, false, err
 	}
-	// In a same entry, user accessor has precedence to group accessor.
+	// In the same entry, a user accessor takes precedence over a group accessor.
 	for _, a := range as {
 		if a.Type == "user" && a.Name == c.user {
 			return &a.Value, true, nil
 		}
 	}
 	// a user can be a member of multiple groups,
-	// let's find most permissive
+	// so find the most permissive mode
 	value := ""
 	for _, a := range as {
 		if a.Type == "user" {
@@ -461,7 +461,7 @@ func IsAdmin(db *sql.DB, ctx context.Context, user string) (bool, error) {
 
 func isAdmin(tx *sql.Tx, ctx context.Context, user string) (bool, error) {
 	if user == "system" {
-		// system will be implictly treated as admin.
+		// system is implicitly treated as admin.
 		return true, nil
 	}
 	return isGroupMember(tx, ctx, "admin", user)

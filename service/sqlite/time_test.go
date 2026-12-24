@@ -7,8 +7,8 @@ import (
 )
 
 func TestParseTimeScan(t *testing.T) {
-	// sqlite uses variable length of string for micro seconds.
-	// Time.Scan should convert these string into time without having error.
+	// sqlite uses strings of variable length for microseconds.
+	// Time.Scan should convert these strings into times without an error.
 	cases := []struct {
 		s any
 	}{

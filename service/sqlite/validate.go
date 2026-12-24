@@ -42,10 +42,10 @@ func validatePropertyName(name string) error {
 	return nil
 }
 
-// validateProperty validates a property with related infos.
-// It saves the result to p.RawValue when it has processed well.
-// It modifies p.Value to make it better form to log.
-// Every type should allow empty Value while its meaning can be different on the type.
+// validateProperty validates a property with related info.
+// It saves the result to p.RawValue when it succeeds.
+// It changes p.Value to a better form for logs.
+// Every type should allow an empty Value, while its meaning can differ by type.
 func validateProperty(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
 	if p == nil {
 		return fmt.Errorf("unable to validate nil property")
@@ -78,8 +78,8 @@ func validateProperty(tx *sql.Tx, ctx context.Context, p, old *forge.Property) e
 	return validate(tx, ctx, p, old)
 }
 
-// validateSpecialProperty validates special properties those Forge treats specially.
-// For normal properties, it will return the input value unmodified.
+// validateSpecialProperty validates properties that Forge treats specially.
+// It leaves normal properties unmodified.
 func validateSpecialProperty(tx *sql.Tx, ctx context.Context, p, old *forge.Property) (bool, error) {
 	switch p.Name {
 	case ".predefined_sub_entries":
@@ -132,7 +132,7 @@ func validateText(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 	}
 	remap := setting.CopyPathRemap
 	// reverse the copy path mapping
-	// maybe it's worth having better mapping mechanism.
+	// maybe it's worth having a better mapping mechanism.
 	// but this is what I have now.
 	toks := strings.Split(remap, ";")
 	if len(toks) != 2 {
@@ -180,7 +180,7 @@ func validateTimecode(tx *sql.Tx, ctx context.Context, p, old *forge.Property) e
 		p.RawValue = ""
 		return nil
 	}
-	// Need 8 digits in what ever form.
+	// Need 8 digits in any form.
 	isDigit := map[string]bool{
 		"0": true, "1": true, "2": true, "3": true, "4": true,
 		"5": true, "6": true, "7": true, "8": true, "9": true,
@@ -195,7 +195,7 @@ func validateTimecode(tx *sql.Tx, ctx context.Context, p, old *forge.Property) e
 	if len(tc) != 8 {
 		return fmt.Errorf("invalid timecode string: %v", p.Value)
 	}
-	// make the value a formal form of timecode. ex) 00:00:00:00
+	// format the value as a standard timecode. ex) 00:00:00:00
 	p.Value = strings.Join(
 		[]string{
 			tc[0:2], tc[2:4], tc[4:6], tc[6:8],
@@ -207,7 +207,7 @@ func validateTimecode(tx *sql.Tx, ctx context.Context, p, old *forge.Property) e
 }
 
 func validateEntryPath(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
-	// It will save 'val' entry as it's id.
+	// It saves the entry as its id.
 	if p.Value == "" {
 		p.RawValue = ""
 		return nil
@@ -231,7 +231,7 @@ func validateEntryPath(tx *sql.Tx, ctx context.Context, p, old *forge.Property) 
 	return nil
 }
 
-// Entry name property accepts path of an entry and returns it's name.
+// Entry name property accepts the path of an entry and returns its name.
 func validateEntryName(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
 	return validateEntryPath(tx, ctx, p, old)
 }
@@ -331,7 +331,7 @@ func validateDate(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 		return nil
 	}
 	// the value should be a plain date.
-	// need 8 digits in what ever form.
+	// need 8 digits in any form.
 	isDigit := map[rune]bool{
 		'0': true, '1': true, '2': true, '3': true, '4': true,
 		'5': true, '6': true, '7': true, '8': true, '9': true,
@@ -398,8 +398,8 @@ func validateTag(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error 
 		}
 		v = strings.TrimSpace(v)
 		v = strings.ReplaceAll(v, " ", "_") // no space in tag for equal-search
-		v = strings.ReplaceAll(v, "+", "_") // avoid confuse caused by op vs val
-		v = strings.ReplaceAll(v, "-", "_") // avoid confuse caused by op vs val
+		v = strings.ReplaceAll(v, "+", "_") // avoid confusion between op and val
+		v = strings.ReplaceAll(v, "-", "_") // avoid confusion between op and val
 		v = strings.ReplaceAll(v, ",", "_") // avoid comma in a tag for search like 'tag:a,b,c'
 		switch op {
 		case '+':
@@ -422,9 +422,9 @@ func validateTag(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error 
 	rawVal := strings.Join(newlines, "\n")
 	if rawVal != "" {
 		// for line matching search in sqlite
-		// new form of tag adds '[' and ']' to not allow sqlite
-		// to trim newline characters at start and end.
-		// (when the value only have a int)
+		// the new form of tag adds '[' and ']' to keep sqlite
+		// from trimming newline characters at the start and end
+		// (when the value is only an int).
 		// those are needed for search.
 
 		rawVal = "[\n" + rawVal + "\n]"
@@ -435,7 +435,7 @@ func validateTag(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error 
 
 func validateSearch(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
 	// search can have multiple search queries.
-	// part before '|' is name of a search query, after it is the query.
+	// the part before '|' is the name of a search query, and the part after it is the query.
 	//
 	// ex)
 	// 	shots|type=shot
@@ -539,14 +539,14 @@ func validateChat(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error
 		if op == '>' && reply == "" {
 			return nil
 		}
-		// f deletes or replies to ch. ch will be replaced by it's output.
+		// f deletes or replies to ch. ch will be replaced by its output.
 		f := func(ch string, d int) (string, error) {
 			if op == '-' {
 				return "", nil
 			}
 			// '>'
 			if d >= 1 {
-				// Structuring it is not a problem but displaying is.
+				// Structuring it is not a problem, but displaying it is.
 				return "", fmt.Errorf("cannot reply to a reply: %v", chatID)
 			}
 			replyID := ctxID
@@ -593,7 +593,7 @@ func traverseChat(chat string, id string, f func(string, int) (string, error), d
 			}
 			continue
 		}
-		// This chat isn't what we are finding. But one of it's replies might.
+		// This chat isn't what we are looking for, but one of its replies might be.
 		thisChat, replyMessages, ok := strings.Cut(ch, replySep)
 		if !ok {
 			outs = append(outs, ch)

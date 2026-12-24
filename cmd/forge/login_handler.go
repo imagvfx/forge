@@ -70,8 +70,8 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		}
 		// state prevents hijacking of communication
 		//
-		// Note: Google Chrome (and maybe other browsers too) secretly loads this page again from background.
-		// Skip to create a new state in that case, as that will break this whole login process.
+		// Note: Google Chrome (and maybe other browsers too) silently loads this page again in the background.
+		// Skip creating a new state in that case, as it would break the whole login process.
 		if session["state"] == "" {
 			session["state"] = newLoginToken()
 		}
@@ -86,7 +86,7 @@ func (h *loginHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		session["entry_url"] = entryURL
 		appKey := r.FormValue("app_session_key")
 		if appKey != "" {
-			// Need to store the authentication info so the app could retrive it with api.
+			// Need to store the authentication info so the app can retrieve it with the api.
 			session["app_session_key"] = appKey
 		}
 		// Set them even when empty, so a login left by an app does not post
@@ -166,7 +166,7 @@ func (h *loginHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		if len(part) != 3 {
 			return fmt.Errorf("oauth id token should consist of 3 parts")
 		}
-		// usually we need to verify jwt token, but will skip this time as we just got from authorization server.
+		// usually we need to verify the jwt token, but skip it as we just got it from the authorization server.
 		payload, err := base64.RawURLEncoding.DecodeString(part[1])
 		if err != nil {
 			return err

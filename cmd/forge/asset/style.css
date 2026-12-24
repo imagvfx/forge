@@ -40,7 +40,7 @@ a:hover {
 	display: flex;
 }
 
-/* left and right is a pair used in main class. */
+/* left and right are a pair used in the main class. */
 .left {
 }
 
@@ -50,7 +50,7 @@ a:hover {
 	flex-direction: column;
 }
 
-/* one is used alone in main class. */
+/* one is used alone in the main class. */
 .one {
 	padding: 1rem;
 	flex: 1;

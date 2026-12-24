@@ -73,8 +73,8 @@ type sessionCh struct {
 	created time.Time
 }
 
-// AppSessionManager holds sessions for apps until they ask them.
-// It helps app login process.
+// AppSessionManager holds sessions for apps until they ask for them.
+// It helps the app login process.
 type AppSessionManager struct {
 	sync.Mutex
 	chs map[string]*sessionCh
@@ -104,8 +104,8 @@ func (m *AppSessionManager) DebugStatus() {
 	}()
 }
 
-// RecieveSession waits to recieve the session for given key.
-// After 5 minutes has passed it will return timeout error.
+// RecieveSession waits to receive the session for the given key.
+// It returns a timeout error after 5 minutes.
 func (m *AppSessionManager) RecieveSession(key string) (AppSession, error) {
 	ch := m.recieveSessionCh(key)
 	select {
@@ -117,7 +117,7 @@ func (m *AppSessionManager) RecieveSession(key string) (AppSession, error) {
 	}
 }
 
-// recieveSessionCh returns channel for recieving the session for given key.
+// recieveSessionCh returns the channel for receiving the session for the given key.
 func (m *AppSessionManager) recieveSessionCh(key string) <-chan AppSession {
 	m.Lock()
 	defer m.Unlock()
@@ -130,7 +130,7 @@ func (m *AppSessionManager) recieveSessionCh(key string) <-chan AppSession {
 	return m.chs[key].ch
 }
 
-// SendSession saves a session for given key.
+// SendSession saves a session for the given key.
 // It drops the session when one is already waiting for the key.
 func (m *AppSessionManager) SendSession(key string, sess AppSession) {
 	m.Lock()
@@ -147,14 +147,14 @@ func (m *AppSessionManager) SendSession(key string, sess AppSession) {
 	}
 }
 
-// deleteSession deletes a session for given key.
+// deleteSession deletes the session for the given key.
 func (m *AppSessionManager) deleteSession(key string) {
 	m.Lock()
 	defer m.Unlock()
 	delete(m.chs, key)
 }
 
-// clearOldSessions deletes sessions those are aged over 5 minutes.
+// clearOldSessions deletes sessions older than 5 minutes.
 func (m *AppSessionManager) clearOldSessions() {
 	m.Lock()
 	defer m.Unlock()

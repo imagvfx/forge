@@ -95,7 +95,7 @@ func findGroupMembers(tx *sql.Tx, ctx context.Context, find forge.MemberFinder) 
 }
 
 func isGroupMember(tx *sql.Tx, ctx context.Context, group, member string) (bool, error) {
-	// The group and member should be exist.
+	// The group and member should exist.
 	_, err := getGroup(tx, ctx, group)
 	if err != nil {
 		return false, err

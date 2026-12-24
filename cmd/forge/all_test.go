@@ -8,7 +8,7 @@ import (
 	"github.com/imagvfx/forge/service/sqlite"
 )
 
-// testDB returns a sql db for a test, caller is responsible for close when the process ends.
+// testDB returns a sql db for a test, and the caller is responsible for closing it.
 func testDB(t *testing.T) (*sql.DB, error) {
 	tempDir := t.TempDir()
 	tempDB := filepath.Join(tempDir, "temp.db")

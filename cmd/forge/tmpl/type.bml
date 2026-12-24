@@ -155,7 +155,7 @@
 								<option value="access"> [access]
 								<option value="sub_entry"> [sub entry]
 								{{if not (has $t.Name ".")}}
-								<!-- global only has meaning to base types -->
+								<!-- globals only have meaning for base types -->
 								<option value="global"> [global]
 								{{end}}
 							]

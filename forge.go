@@ -57,7 +57,7 @@ type EntryFinder struct {
 	Path          *string
 	Types         []string
 	Properties    []string // Load only these properties when set.
-	Archived      bool     // Don't set manually, it will be automatically set.
+	Archived      bool     // Don't set manually, it is set automatically.
 }
 
 type EntrySearcher struct {
@@ -71,14 +71,14 @@ type EntryTypeUpdater struct {
 }
 
 // Status indicates a status in an entry type.
-// It should have css complient color information.
+// Its color should be a valid css color.
 type Status struct {
 	Name  string
 	Color string
 }
 
-// Default is property, environ or sub-entry defined for entry type,
-// So it will be automatically created while creation of an entry of the entry type.
+// Default is a property, environ, access or sub-entry defined for an entry type.
+// An entry of the type gets it automatically.
 type Default struct {
 	ID        int
 	EntryType string
@@ -103,8 +103,8 @@ type DefaultUpdater struct {
 	Value     *string
 }
 
-// Global is similar with Default in a sense that it is tied to an EntryType.
-// But it won't be created for each entry. So it cannot be overrided as well.
+// Global is similar to Default in the sense that it is tied to an EntryType.
+// But it isn't created for each entry, so an entry cannot override it.
 type Global struct {
 	ID        int
 	EntryType string
@@ -166,7 +166,7 @@ func (p *Property) MarshalJSON() ([]byte, error) {
 		RawValue  string
 		UpdatedAt string
 	}{
-		Path:      p.EntryPath, // TODO: change to EntryPath as like Property itself
+		Path:      p.EntryPath, // TODO: change to EntryPath like Property itself
 		Name:      p.Name,
 		Type:      p.Type,
 		Eval:      p.Eval,
@@ -241,7 +241,7 @@ func AccessorTypes() []string {
 	}
 }
 
-// Accessor is either a user or a group, that can be specified in entry access control list.
+// Accessor is either a user or a group, that can be specified in the access control list of an entry.
 type Accessor struct {
 	ID       int
 	IsGroup  bool
@@ -435,8 +435,8 @@ type UserSettingUpdater struct {
 }
 
 // UserDataSection includes some or all user data in a section.
-// Unlike UserSetting, it could have arbitrary section and data,
-// Parsing the data is left up to the clients.
+// Unlike UserSetting, it can have arbitrary sections and data.
+// Parsing the data is left to the clients.
 // Disabled is filled only when found with WithDisabled.
 type UserDataSection struct {
 	Section  string

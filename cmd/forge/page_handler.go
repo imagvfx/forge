@@ -331,17 +331,17 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			if err != nil {
 				return err
 			}
-			// the update doesn't affect current page
+			// the update doesn't affect the setting we already read
 			setting.EntryPageSearchEntryType = searchEntryType
 		}
 	}
 	var sq searchQuery
 	if search != "" || searchEntryType != "" {
-		// User pressed search button,
-		// Note that it rather clear the search if every search field is emtpy.
+		// User pressed the search button.
+		// Note that it clears the search instead if every search field is empty.
 		err := func() error {
 			if searchEntryType == "" && search == "" {
-				// user not searching
+				// user is not searching
 				return nil
 			}
 			resultsFromSearch = true
@@ -349,8 +349,8 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			if sq.mode == "entry" {
 				// TODO: delete this mode when ui use '-by' search on Alt+Enter
 				//
-				// sql couldn't handle query if path list is too long
-				// so let's just get one by one
+				// sql cannot handle the query if the path list is too long,
+				// so get them one by one
 				paths := make([]string, 0)
 				for _, q := range sq.words {
 					if strings.HasPrefix(q, "/") {
@@ -436,10 +436,10 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				}
 			}
 			if _, ok := newSubEnts[ent.Path]; ok {
-				// ent is already one of needed types.
+				// ent is already one of the needed types.
 				continue
 			}
-			// get parent of the type, if there is.
+			// get the ancestor of the types, if there is one.
 			ancs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{
 				ChildPath: &ent.Path,
 				Types:     sq.gets,
@@ -451,7 +451,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				continue
 			}
 			sort.Slice(ancs, func(i, j int) bool {
-				// reverse sort, so we can get a nearest ancestor.
+				// reverse sort, so the nearest ancestor comes first.
 				return strings.Compare(ancs[i].Path, ancs[j].Path) > 0
 			})
 			anc := ancs[0]
@@ -468,7 +468,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	// Organize the sub entries by type and by parent.
 	subEntsByTypeByGroup := make(map[string]map[string][]*forge.Entry) // map[type]map[parent]
 	if !resultsFromSearch {
-		// It might not have any sub entry, still entry page needs the sub type labels.
+		// Even without any sub entry, the entry page needs the sub type labels.
 		p := ent.Property[".sub_entry_types"]
 		if p != nil {
 			for _, subtyp := range strings.Split(p.Value, ",") {
@@ -486,7 +486,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	}
 	if groupByProp == "" {
 		for _, e := range subEnts {
-			// at least one group needed
+			// at least one group is needed
 			if subEntsByTypeByGroup[e.Type] == nil {
 				// This should come from search results.
 				subEntsByTypeByGroup[e.Type] = make(map[string][]*forge.Entry)
@@ -664,7 +664,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				if bProp == nil {
 					return 1
 				}
-				// Even they are properties with same name, their types can be different.
+				// Even when properties have the same name, their types can be different.
 				cmp := k * strings.Compare(aProp.Type, bProp.Type)
 				if cmp != 0 {
 					return cmp
@@ -682,13 +682,13 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 				if cmp != 0 {
 					return cmp
 				}
-				// It always sorts entries with their name in ascending order.
+				// Entries with the same value are always sorted by name in ascending order.
 				return strings.Compare(a.Name(), b.Name())
 			}()
 			if cmp != 0 {
 				return cmp < 0
 			}
-			// It sorts entries with their name with order set by entrySortDesc.
+			// Sort entries by path, in the order set by entrySortDesc.
 			cmp = k * strings.Compare(a.Path, b.Path)
 			return cmp <= 0
 		})
@@ -813,7 +813,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		}
 		showSubEntry[sub.Type] = true
 		subEntryTypes[sub.Type] = strings.Fields(subtypes.Value)
-		// summary_sub_entries needs expose_sub_entries to effect
+		// summary_sub_entries needs expose_sub_entries to take effect
 		_, err = sqlite.GetGlobal(h.db, ctx, sub.Type, "summary_sub_entries")
 		if err != nil {
 			var e *forge.NotFoundError
@@ -1093,7 +1093,7 @@ func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter
 		if err != nil {
 			return err
 		}
-		// when item type is user, we need their name alog with id
+		// when the item type is user, we need their names along with ids
 		users, err := sqlite.ActiveUsers(h.db, ctx)
 		if err != nil {
 			return err
@@ -1107,7 +1107,7 @@ func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter
 		for _, u := range users {
 			called[u.Name] = u.Called
 		}
-		// history is selected set of logs of an item.
+		// history is a selected set of logs of an item.
 		history := make([]*forge.Log, 0)
 		for _, l := range logs {
 			l.When = l.When.Local()
@@ -1440,7 +1440,7 @@ func (h *pageHandler) handleUserData(ctx context.Context, w http.ResponseWriter,
 	if len(data) != 1 {
 		return forge.NotFound("not found user data section: %s", section)
 	}
-	// TODO: change User as *forge.User in every templates
+	// TODO: change User to *forge.User in every template
 	recipe := struct {
 		User        *forge.User
 		UserIsAdmin bool

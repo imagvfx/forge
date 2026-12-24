@@ -102,7 +102,7 @@ type testDefault struct {
 var testDefaults = []testDefault{
 	{typ: "show", ctg: "property", k: "sup", t: "user", v: ""},
 	{typ: "show", ctg: "environ", k: "LIBRARY_ROOT", t: "text", v: "/mnt/imag/lib"},
-	// TODO: add 'entry_name' environ makes the test fail, caused by validation of default property.
+	// TODO: adding an 'entry_name' environ makes the test fail, caused by validation of default property.
 	{typ: "shot", ctg: "property", k: "cg", t: "text", v: ""},
 	{typ: "shot", ctg: "property", k: "direction", t: "text", v: ""},
 	{typ: "shot", ctg: "property", k: "due", t: "date", v: ""},
@@ -139,7 +139,7 @@ var testEntries = []testEntry{
 	{path: "/test/shot/cg/0010/match", typ: "part"},
 	{path: "/test/shot/cg/0010/ani", typ: "part"},
 	{path: "/test/shot/cg/0010/lgt", typ: "part"},
-	// Cannot create entry that is existing.
+	// Cannot create an entry that already exists.
 	{path: "/test/shot/cg/0010/lgt", typ: "part", want: errors.New("entry exists: /test/shot/cg/0010/lgt")},
 	// Trailing slashes should be removed.
 	{path: "/test/shot/cg/0010/lgt//", typ: "part", want: errors.New("entry exists: /test/shot/cg/0010/lgt")},
@@ -147,7 +147,7 @@ var testEntries = []testEntry{
 	{path: "/test/shot/cg/0010/a part", typ: "part", want: errors.New("entry name has invalid character ' ': /test/shot/cg/0010/a part")},
 	{path: "\\test\\shot\\not-exist\\0010\\fx", typ: "part", want: errors.New("entry name has invalid character '\\': \\test\\shot\\not-exist\\0010\\fx")},
 	{path: "/test/shot/cg/0010/#fx", typ: "part", want: errors.New("entry name has invalid character '#': /test/shot/cg/0010/#fx")},
-	// validation of parent path checks it's existance. no check to invalid characters.
+	// validation of a parent path checks its existence, not invalid characters.
 	{path: "/test/shot/#cg/0010/lgt", typ: "part", want: errors.New("check parent: entry not found: /test/shot/#cg/0010")},
 	{path: "/test/shot/cg/0020", typ: "shot"},
 	{path: "/test/shot/cg/0020/ani", typ: "part"},
@@ -161,7 +161,7 @@ var testEntries = []testEntry{
 	{path: "/test/asset/char/android", typ: "asset"},
 	{path: "/test/asset/set", typ: "group"},
 	{path: "/test/asset/set/cabin", typ: "asset"},
-	// check case sensitive search for entries,
+	// check case-sensitive search for entries,
 	{path: "/TEST", typ: "show"},
 	{path: "/prop_owner", typ: "show"},
 	{path: "/prop_owner/shot", typ: "category"},
@@ -184,7 +184,7 @@ type testProperty struct {
 }
 
 var testUpdateProps = []testProperty{
-	// below for pure validation. clean-up after set.
+	// below are only for validation. clean up after set.
 	{path: "/test/shot/cg/0010", k: "direction", v: "title\r\n\r\n", expect: "title"},
 	{path: "/test/shot/cg/0010", k: "direction", v: "title\r\n\r\nbody", expect: "title\n\nbody"},
 	{path: "/test/shot/cg/0010", k: "direction", v: "", expect: ""},
@@ -227,9 +227,9 @@ var testUpdateProps = []testProperty{
 	{path: "/test/shot/cg/0010", k: "asset", v: "-/test/asset/char/human1", expect: ""},
 	{path: "/test/shot/cg/0010", k: "asset", v: "+/test/asset/not-existing", expect: "/test/asset/not-existing"}, // not sure it should return error
 	{path: "/test/shot/cg/0010", k: "asset", v: "-/test/asset/not-existing", expect: ""},
-	{path: "/test/shot/cg/0010", k: "asset", v: "+github.com/kzmdstu/setup", expect: "github.com/kzmdstu/setup"}, // is it good thing to link other site?
+	{path: "/test/shot/cg/0010", k: "asset", v: "+github.com/kzmdstu/setup", expect: "github.com/kzmdstu/setup"}, // is it a good thing to link to other sites?
 	{path: "/test/shot/cg/0010", k: "asset", v: "-github.com/kzmdstu/setup", expect: ""},
-	{path: "/test/shot/cg/0010", k: "asset", v: "+even;not!valid.domain!@#", expect: "even;not!valid.domain!@#"}, // let't think if I shouldn't accept this
+	{path: "/test/shot/cg/0010", k: "asset", v: "+even;not!valid.domain!@#", expect: "even;not!valid.domain!@#"}, // think about whether I should reject this
 	{path: "/test/shot/cg/0010", k: "asset", v: "-even;not!valid.domain!@#", expect: ""},
 	{path: "/test/shot/cg/0010", k: "asset", v: "+ multiple\n\n +addition ", expect: "addition\nmultiple"},
 	{path: "/test/shot/cg/0010", k: "asset", v: "- multiple\n\n -subtraction ", expect: "addition"},
@@ -254,7 +254,7 @@ var testUpdateProps = []testProperty{
 	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0012   ", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
 	{updater: "reader@imagvfx.com", path: "/test/shot/cg/0010/ani", k: "chat", v: "-0012", want: errors.New("entry modification not allowed: /test/shot/cg/0010/ani")},
 	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0012", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi"},
-	// below properties for search.
+	// below properties are for search.
 	{path: "/test", k: "sup", v: "admin@imagvfx.com", expect: "admin@imagvfx.com"},
 	{path: "/test/shot/cg/0010", k: "cg", v: "remove", expect: "remove"},
 	{path: "/test/shot/cg/0010", k: "tag", v: "+due=2023/05/21\n+important", expect: "due=2023/05/21\nimportant"},
@@ -733,7 +733,7 @@ func TestEntries(t *testing.T) {
 		}
 	}
 
-	// test renames and revert it back.
+	// test renames and revert them.
 	for _, rename := range testRenames {
 		dir := path.Dir(rename.path)
 		oldName := path.Base(rename.path)
@@ -784,7 +784,7 @@ func TestEntries(t *testing.T) {
 			}
 			if len(got) != 0 {
 				if len(got) == 1 && got[0] == "/" {
-					// anyone can search root, even to an uninvited user
+					// anyone can search root, even an uninvited user
 					continue
 				}
 				t.Fatalf("searched %q from %q: uninvited user shouldn't be able to search child entries, got: %v", s.query, s.path, got)
@@ -970,7 +970,7 @@ func TestEntries(t *testing.T) {
 		t.Fatalf("off: delete section: %v", err)
 	}
 
-	// test environ after user data as environ overrided by user data.
+	// test environs after user data, as user data overrides environs.
 	for _, c := range testEntryEnviron {
 		envs, err := sqlite.EntryEnvirons(db, adminContext(), c.path)
 		if !equalError(c.wantErr, err) {

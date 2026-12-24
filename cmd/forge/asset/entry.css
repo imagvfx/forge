@@ -1043,7 +1043,7 @@
 	font-weight: bold;
 	border: 1px solid #FFF0;
 	font-size: 0.65rem;
-	/* Due to the font-size difference, I had to manually match it's height to
+	/* Due to the font-size difference, I had to manually match its height to
 	   .entryInfo.infoTitle with padding. */
 	padding: 0.15rem 0.2rem 0rem 0.2rem;
 	cursor: pointer;

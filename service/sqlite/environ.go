@@ -83,8 +83,8 @@ func entryEnvirons(tx *sql.Tx, ctx context.Context, path string) ([]*forge.Prope
 	return envs, nil
 }
 
-// GetEnvirons get environs defined in an entry.
-// It doesn't count inherited environs unlike EntryEnvirons.
+// GetEnvirons returns the environs defined in an entry.
+// Unlike EntryEnvirons, it doesn't include inherited environs.
 func GetEnvirons(db *sql.DB, ctx context.Context, path string) ([]*forge.Property, error) {
 	if path == "" {
 		return nil, fmt.Errorf("environ path not specified")

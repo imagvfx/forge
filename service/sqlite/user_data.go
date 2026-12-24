@@ -228,9 +228,9 @@ func getUserDataSection(tx *sql.Tx, ctx context.Context, user, section string) (
 	return sec, nil
 }
 
-// SetUserData sets a user data to the sql file.
-// It adds if the user data is not exists.
-// It will update the value instead, if the user data is already exists.
+// SetUserData sets user data in the db.
+// It adds the user data if it does not exist.
+// It updates the value instead if the user data already exists.
 // It turns an off key back on, since a written value is meant to be used.
 func SetUserData(db *sql.DB, ctx context.Context, user, section, key, value string) error {
 	ctxUser := forge.UserNameFromContext(ctx)
@@ -336,9 +336,9 @@ func setUserDataDisabled(tx *sql.Tx, ctx context.Context, user, section, key str
 	return nil
 }
 
-// DeleteUserData deletes a user data from the sql file.
-// NOTE: It will not return an error even the user data wasn't existed.
-// The user should check it explicitly, if needed.
+// DeleteUserData deletes user data from the db.
+// NOTE: It does not return an error even if the user data did not exist.
+// The caller should check it explicitly, if needed.
 func DeleteUserData(db *sql.DB, ctx context.Context, user, section, key string) error {
 	ctxUser := forge.UserNameFromContext(ctx)
 	if ctxUser == "" {
