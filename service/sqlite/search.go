@@ -100,7 +100,7 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 		return nil, err
 	}
 	if search.SearchRoot == "/" {
-		// Prevent search root become two slashes by adding slash again.
+		// Prevent the search root from having two slashes when a slash is added later.
 		search.SearchRoot = ""
 	}
 	wheres := parseSearchKeywords(search.Keywords)
@@ -126,7 +126,7 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				allSubInclusive[sub] = true
 			} else if sub == "(sub)" {
 				// e.g. "(sub).prop=val" (any descendant, excluding self)
-				sub = "**" // trick to distinquish it from * query
+				sub = "**" // trick to distinguish it from * query
 				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = false
 			} else {
@@ -180,8 +180,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	}
 	query := fmt.Sprintf(queryTmpl, whereArchived, whereRoot, whereInner)
 	if false {
-		// We need these prints time to time. Do not delete.
-		// NOTE: don't sure this query will be valid. it could fall especially when a value has quote(') in it.
+		// We need these prints from time to time. Do not delete.
+		// NOTE: this query may not be valid, especially when a value has a quote (') in it.
 		query := strings.Replace(query, "?", "'%s'", -1)
 		query = fmt.Sprintf(query, vals...)
 		fmt.Println(query)
@@ -201,8 +201,8 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 // parseSearchKeywords parses raw search keyword tokens into structured where clauses.
 func parseSearchKeywords(keywords []string) []where {
 	wheres := make([]where, 0, len(keywords))
-	// order of cmps are important. don't let prior values shadow later.
-	// ex) if compare a keyword with "<" earlier, "<=" cannot be compared.
+	// the order of cmps is important. don't let earlier values shadow later ones.
+	// ex) if "<" comes before "<=", "<=" never matches.
 	cmps := []string{"=", "!=", ":", "!:", "<=", ">=", "<", ">"}
 	for _, kwd := range keywords {
 		kwd = strings.TrimSpace(kwd)
@@ -250,8 +250,8 @@ func parseSearchKeywords(keywords []string) []where {
 		wh.Key = key
 		wh.Cmp = cmp
 		wh.Val = val // exclude colon or equal
-		// special keywords those aren't actual properties.
-		// multiple queries on special keywords aren't supported yet and will pick up the last one.
+		// some keywords are special and aren't actual properties.
+		// multiple queries on a special keyword aren't supported yet, and the last one is used.
 		wheres = append(wheres, wh)
 	}
 	return wheres
@@ -278,8 +278,8 @@ func buildWhereCond(tx *sql.Tx, ctx context.Context, searchRoot string, wh where
 		return sqlCond{sql: q, vals: queryVals}
 	}
 	if wh.Key == "name" {
-		// workaround to glob limitation.
-		// exact values with glob query
+		// workaround for a glob limitation.
+		// use exact values with a glob query
 		// eg. path (NOT) GLOB '*/fx'
 		// user should provide the exact name.
 		wh.Exact = true
@@ -298,7 +298,7 @@ func buildWhereCond(tx *sql.Tx, ctx context.Context, searchRoot string, wh where
 		return sqlCond{sql: q, vals: queryVals}
 	}
 	if wh.Key == "type" {
-		// could't think of in-exact type search
+		// couldn't think of a use for inexact type search
 		wh.Exact = true
 		vals := wh.Values()
 		queryVals := make([]any, 0, len(vals))
@@ -317,7 +317,7 @@ func buildWhereCond(tx *sql.Tx, ctx context.Context, searchRoot string, wh where
 		wh.Exact = true
 		vals := wh.Values()
 		if len(vals) == 0 {
-			// "has=" means find entries which don't have any child.
+			// "has=" means find entries that don't have any children.
 			not := "NOT "
 			if wh.Exclude {
 				not = ""
@@ -388,7 +388,7 @@ func buildGenericCond(tx *sql.Tx, ctx context.Context, searchRoot string, wh whe
 
 // buildUpdatedCond builds a SQL condition for the "updated" special search keyword.
 func buildUpdatedCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
-	wh.Exact = true // there will be too many results if we allow in-exact search.
+	wh.Exact = true // there will be too many results if we allow inexact search.
 	vals := wh.Values()
 	queries := make([]string, 0, len(vals))
 	queryVals := make([]any, 0)
@@ -402,7 +402,7 @@ func buildUpdatedCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
 			if cmp == "<" || cmp == "<=" || cmp == ">" || cmp == ">=" {
 				ds, de := expandValueForDate(tx, ctx, v, cmp)
 				if de != "" {
-					// date range not suitable for these comparison types
+					// a date range is not suitable for these comparison types
 					return "FALSE", nil
 				}
 				ts, err := time.Parse("2006/01/02", ds)
@@ -411,12 +411,12 @@ func buildUpdatedCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
 				}
 				if cmp == ">" {
 					// for example, updated>-1 should be treated as updated>=0.
-					// without this, updated>-1 will search everything updated the previous day.
+					// without this, updated>-1 will also find everything updated on the previous day.
 					cmp = ">="
 					ts = ts.Add(24 * time.Hour)
 				}
 				if cmp == "<=" {
-					// updated<=0 should be able to search updates made today.
+					// updated<=0 should also find updates made today.
 					cmp = "<"
 					ts = ts.Add(24 * time.Hour)
 				}
@@ -429,8 +429,8 @@ func buildUpdatedCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
 				return "FALSE", nil
 			}
 			if de == "" {
-				// value of updated_at is an exact time, but search cannot be worked that way.
-				// define start and end of the day.
+				// updated_at is an exact time, but the search is by day.
+				// define the start and end of the day.
 				te := ts.Add(24 * time.Hour)
 				q := "((entries.created_at >= ? AND entries.created_at < ?)"
 				q += " OR EXISTS (SELECT 1 FROM properties WHERE properties.entry_id=entries.id AND properties.updated_at >= ? AND properties.updated_at < ?))"
@@ -530,7 +530,7 @@ func buildPropertyCond(tx *sql.Tx, ctx context.Context, wh where) sqlCond {
 		if wh.Cmp == "<" || wh.Cmp == "<=" || wh.Cmp == ">" || wh.Cmp == ">=" {
 			ds, de := expandValueForDate(tx, ctx, v, wh.Cmp)
 			if de != "" {
-				// date range not suitable for these comparation types
+				// a date range is not suitable for these comparison types
 				dateCmp = "FALSE"
 			} else {
 				dateCmp = "COALESCE(properties.val, default_properties.value) != ''"
@@ -647,9 +647,9 @@ func buildAllSubQueryCond(sub string, conds []sqlCond, inclusive bool) sqlCond {
 	}
 }
 
-// SearchEntriesByPropertyValues search entries those property value is one of suggested values.
-// Currently it only works well with text properties. Not sure I want more as it is only used
-// for search by id now.
+// SearchEntriesByPropertyValues searches entries whose property value is one of the given values.
+// Currently it only works well with text properties. Not sure I want more, as it is only used
+// to search by id now.
 func SearchEntriesByPropertyValues(db *sql.DB, ctx context.Context, path, prop string, vals []string) ([]*forge.Entry, error) {
 	if path == "" {
 		return nil, fmt.Errorf("entry path not specified")
@@ -742,7 +742,7 @@ func entryRowsToEntries(tx *sql.Tx, ctx context.Context, rows *sql.Rows) ([]*for
 				return nil, err
 			}
 			// userRead returns forge.NotFoundError
-			// because of the user doesn't have permission to see the entry.
+			// because the user doesn't have permission to see the entry.
 			continue
 		}
 		ents = append(ents, e)
@@ -760,7 +760,7 @@ func expandSpecialValue(tx *sql.Tx, ctx context.Context, v string) string {
 		if v == "@today" {
 			return day.Format("2006/01/02")
 		}
-		// check it is @today+n, @today-n form
+		// check if it is in @today+n or @today-n form
 		suffix := v[len("@today"):]
 		op := suffix[0]
 		n, err := strconv.Atoi(suffix[1:])
@@ -768,8 +768,8 @@ func expandSpecialValue(tx *sql.Tx, ctx context.Context, v string) string {
 			return v
 		}
 		// time.Hour is already a big number and
-		// if n is also too big, i.e 10000000000,
-		// ParseDuration will raise error.
+		// if n is also too big, e.g. 10000000000,
+		// the duration will overflow.
 		// let's limit n to +- 10000
 		n = min(n, 10000)
 		d := time.Duration(n) * 24 * time.Hour
@@ -813,8 +813,8 @@ func expandValueForDate(tx *sql.Tx, ctx context.Context, v, cmp string) (string,
 			return v, false
 		}
 		// time.Hour is already a big number and
-		// if n is also too big, i.e 10000000000,
-		// ParseDuration will raise error.
+		// if n is also too big, e.g. 10000000000,
+		// the duration will overflow.
 		// let's limit n to +- 10000
 		n = min(n, 10000)
 		d := time.Duration(n) * 24 * time.Hour
@@ -828,12 +828,12 @@ func expandValueForDate(tx *sql.Tx, ctx context.Context, v, cmp string) (string,
 	}
 	if v != "0" && !strings.HasPrefix(v, "+") && !strings.HasPrefix(v, "-") && !strings.Contains(v, "..") && !strings.HasSuffix(v, "d") {
 		if cmp != "=" && cmp != "!=" && cmp != ":" && cmp != "!:" {
-			// dateRest fills rest date when user put imcomplete yy or yy/mm format
+			// rest fills in the rest of the date when the user enters only yyyy or yyyy/mm
 			// date <  2024  <=  date <  2024/00/00
 			// date <= 2024  <=  date <= 2024/99/99
 			// date >= 2024  =>  date >= 2024/00/00
 			// date >  2024  =>  date >  2024/99/99
-			// TODO: this complecates logic, is it worth?
+			// TODO: this complicates the logic, is it worth it?
 			rest := "0000/00/00"
 			if cmp == ">" || cmp == "<=" {
 				rest = "9999/99/99"

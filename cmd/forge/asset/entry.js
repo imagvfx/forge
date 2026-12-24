@@ -168,7 +168,7 @@ window.onload = () => {
 					}
 					ent.classList.remove("hidden");
 				}
-				// also handle containers when user set 'group by' option.
+				// also handle containers when the user set the 'group by' option.
 				let nTotal = 0;
 				for (const cnt of forType.querySelectorAll(".entryListContainer")) {
 					let n = 0;
@@ -398,7 +398,7 @@ window.onload = () => {
 			const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
 			const item = event.target.closest(".selectStatusMenuItem");
 			if (item != null) {
-				// change status when user clicked .selectStatusMenuItem
+				// change status when the user clicks .selectStatusMenuItem
 				let selectedEnts = selectedEntries();
 				if (selectedEnts.length != 0) {
 					if (!selectedEnts.includes(thisEnt)) {
@@ -518,7 +518,7 @@ window.onload = () => {
 			}
 			area.classList.add("adding");
 			const input = area.querySelector(".subEntryAdderInput");
-			// move cursor to end of input content
+			// move the cursor to the end of the input content
 			const sel = window.getSelection();
 		    sel.selectAllChildren(input);
 		    sel.collapseToEnd();
@@ -573,7 +573,7 @@ window.onload = () => {
 		if (event.target.closest(".propertyPickerValue")) {
 			if ((ctrlPressed && event.code == "Enter") || event.code == "NumpadEnter") {
 				if (event.isComposing) {
-					// there are multiple signals coming in korean input mode
+					// multiple events come in korean input mode
 					return;
 				}
 				updateFromPropertyPicker();
@@ -582,7 +582,7 @@ window.onload = () => {
 		}
 		if (subEntArea.classList.contains("editMode")) {
 			// key binding for edit mode
-			// even in edit mode, text editing in user-editables shouldn't be interupted.
+			// even in edit mode, text editing in user-editables shouldn't be interrupted.
 			const userEditables = ["TEXTAREA", "INPUT"];
 			if (userEditables.includes(event.target.tagName)) {
 				return;
@@ -751,7 +751,7 @@ window.onload = () => {
 			const popup = event.target.closest("#updatePropertyPopup");
 			const nameInput = popup.querySelector(".propertyPickerName");
 			if (nameInput.dataset.building) {
-				// nameInput is on building. not an user event.
+				// nameInput is being built. not a user event.
 				return;
 			}
 			const entType = popup.dataset.entryType;
@@ -763,7 +763,7 @@ window.onload = () => {
 			nameInput.dataset.value = prop;
 			// change local cache
 			LastPickedProperty[entType] = prop;
-			// let server to remember
+			// let the server remember it
 			const data = new FormData();
 			data.append("update_picked_property", "1");
 			data.append("entry_type", entType);
@@ -1042,7 +1042,7 @@ window.onload = () => {
 	const quickSearches = document.getElementsByClassName("quickSearchLink");
 	for (const qs of quickSearches) {
 		qs.onclick = () => {
-			// for historical reason, the data encoded as uri string
+			// for historical reasons, the data is encoded as a uri string
 			const p = new URLSearchParams(qs.dataset.search);
 			let query = "";
 			if (p.get("search_entry_type")) {
@@ -1101,7 +1101,7 @@ window.onload = () => {
 	for (const dot of document.getElementsByClassName("subEntry")) {
 		dot.onclick = (event) => {
 			// go to the entry the dot is indicating.
-			// *unless* user want to edit the entry in the current page.
+			// *unless* the user wants to edit the entry in the current page.
 			if (event.altKey || event.ctrlKey || event.metaKey) {
 				return;
 			}
@@ -1138,20 +1138,20 @@ window.onload = () => {
 				return;
 			}
 			// Treat alt+click as a command to turn on editMode immediately.
-			// NOTE: ctrlKey and metaKey are also binded to see which is better key binding.
-			// I might eventually remove altKey binding.
+			// NOTE: ctrlKey and metaKey are also bound to see which is the better key binding.
+			// I might eventually remove the altKey binding.
 			if (event.altKey || event.ctrlKey || event.metaKey) {
 				subEntArea.classList.add("editMode");
 				printStatus("edit mode");
 				alreadyHandled = true;
 				return;
 			}
-			// Two conditions should met to turn on editMode.
-			// User holding mouse down for reasonable duration,
-			// and mouse movement should be relatively small. (to distinguish it from text selection)
+			// Two conditions should be met to turn on editMode.
+			// The user should hold the mouse down long enough,
+			// and the mouse movement should be small. (to distinguish it from text selection)
 			function matchMousedownId(n) {
-				// Do not merge this function into setTimeout function,
-				// It will not working correctly because of mousedownId variable scope.
+				// Do not merge this function into the setTimeout function.
+				// It will not work correctly because of the scope of mousedownId.
 				return mousedownId == n
 			}
 			function distance(dx, dy) {
@@ -1182,12 +1182,12 @@ window.onload = () => {
 			}, 500)
 		}
 		ent.onmouseup = () => {
-			// Mouse would be up-ed inside of ".statusDot, .infoTitle, .assigneeInput". It is ok.
+			// The mouse could be released inside of ".statusDot, .infoTitle, .assigneeInput". It is ok.
 			mousedownId = 0;
 		}
 		ent.onclick = (event) => {
 			if (event.target.closest("a")) {
-				// it will go to other page. keep this state.
+				// it will go to another page. keep this state.
 				return;
 			}
 			if (
@@ -1195,7 +1195,7 @@ window.onload = () => {
 				document.querySelector(".subEntryArea.adding")
 			) {
 				// close those first.
-				// a bit clunky where most logic is on document.onclick,
+				// a bit clunky, as most logic is in document.onclick,
 				// but entry selection is separate from that.
 				return;
 			}
@@ -1203,7 +1203,7 @@ window.onload = () => {
 				return;
 			}
 			if (!alreadyHandled && subEntArea.classList.contains("editMode")) {
-				// check new entry is same type with current selected entry, otherwise it cannot be expanded.
+				// check that the new entry has the same type as the selected entry, otherwise the selection cannot be expanded.
 				const selEnt = document.querySelector(".entry.selected");
 				if ((selEnt != null) && (ent.dataset.entryType != selEnt.dataset.entryType)) {
 					printErrorStatus("entry type is different from selected entries");
@@ -1767,12 +1767,12 @@ window.onpageshow = () => {
 	const thumbnailImgs = document.getElementsByClassName("thumbnailImg");
 	for (const img of thumbnailImgs) {
 		if ((window.getComputedStyle(img).visibility == "visible") && (img.naturalWidth == 0)) {
-			// TODO: It seems the following argument isn't true anymore. Please check again if we can delete this code.
+			// TODO: The following explanation doesn't seem true anymore. Check again if we can delete this code.
 			//
-			// This means we uploaded the thumbnail, but doesn't show properly
-			// as we arrive this page with browser's previous button.
-			// Interestingly the "?t=curent-time" part are gone (at least) in firefox.
-			// It makes the browser uses the old 'not found' cache.
+			// This means we uploaded the thumbnail, but it doesn't show properly
+			// as we came to this page with the browser's back button.
+			// Interestingly the "?t=current-time" part is gone, at least in firefox.
+			// It makes the browser use the old 'not found' cache.
 			img.src = `${img.src.split("?")[0]}?t=${Date.now()}`;
 		}
 	}
@@ -1821,8 +1821,8 @@ function goSearch(query) {
 		}
 		query = q;
 	} else {
-		// user might have changed search_entry_type.
-		// in '&' search case search type should not changed.
+		// the user might have changed search_entry_type.
+		// in an '&' search, the search type should not change.
 		const sel = document.querySelector("#searchTypeSelect");
 		p.set("search_entry_type", sel.value)
 	}
@@ -2055,7 +2055,7 @@ function updateThumbnail(thumb) {
 	const now = Date.now();
 	if (thumb.dataset.lastUpload) {
 		// Prevent Safari from firing this event twice.
-		// TODO: resolve the base problem
+		// TODO: fix the root cause
 		const last = Number(thumb.dataset.lastUpload);
 		const d = now - last;
 		if (d < 1000) {
@@ -2094,7 +2094,7 @@ function deleteThumbnail(thumb) {
 			thumb.parentElement.classList.add("deleteError");
 			printErrorStatus(err);
 		}
-		// the image is gone, reflect it to img tag (even if it will not visible).
+		// the image is gone, so update the img tag too (even if it will not be visible).
 		// TODO: inherit parent thumbnail
 		const img = thumb.querySelector(".thumbnailImg");
 		img.src = "";
@@ -2108,8 +2108,8 @@ function updateFromPropertyPicker() {
 	const popup = document.querySelector("#updatePropertyPopup");
 	const nameInput = popup.querySelector(".propertyPickerName");
 	if (!nameInput.dataset.modified) {
-		// updatePropertyPopup often exposed before propertyPickerValue has updated. (which I should fix)
-		// prevent accidental update using previous info data.
+		// updatePropertyPopup is often shown before propertyPickerValue is updated. (which I should fix)
+		// prevent an accidental update with the previous info data.
 		printErrorStatus("info not modified");
 		return;
 	}
@@ -2261,8 +2261,8 @@ function refreshInfoValue(path, ctg, name, v) {
 		infoElem.insertAdjacentHTML("beforeend", v.HTML);
 	}
 	initInfos(infoElem);
-	// Look UpdatedAt to check it was actually updated.
-	// It might not, if new value is same as the old one.
+	// Look at UpdatedAt to check if it was actually updated.
+	// It might not be, if the new value is the same as the old one.
 	const updated = new Date(v.UpdatedAt);
 	const now = Date.now();
 	const delta = (now - updated);
@@ -2417,7 +2417,7 @@ function toggleUpdatePropertyPopup(sel) {
 	if (popupHandle) {
 		popupHandle.classList.remove("popupHandle");
 		if (sel == popupHandle) {
-			// popup is already opened, close
+			// the popup is already open, close it
 			if (popup.classList.contains("expose")) {
 				popup.classList.remove("expose");
 				return;
@@ -2513,7 +2513,7 @@ function toggleUpdatePropertyPopup(sel) {
 			pickerValue.focus();
 		}, 0);
 	}
-	// slight adjust of the popup position to make statusDots aligned.
+	// slightly adjust the popup position to align statusDots.
 	popup.style.removeProperty("right");
 	const right = sel.closest(".right");
 	const offset = offsetFrom(sel, right);
@@ -2525,7 +2525,7 @@ function toggleUpdatePropertyPopup(sel) {
 	popup.classList.add("expose");
 	const value = popup.querySelector(".propertyPickerValue");
 	value.style.width = value.dataset.oldWidth;
-	// some times popup placed outside of window. prevent it.
+	// sometimes the popup is placed outside of the window. prevent it.
 	const bodyRect = document.body.getBoundingClientRect();
 	const popupRect = popup.getBoundingClientRect();
 	const valueRect = value.getBoundingClientRect();
@@ -2540,10 +2540,10 @@ function toggleUpdatePropertyPopup(sel) {
 	}
 }
 
-// autoComplete takes input tag and possible autocompleted values and label.
-// It takes oncomplete function as an argument that will be called with user selected value.
-// It will give oncomplete raw input value when it cannot find any item with the value.
-// it returns clean function which unbind handlers for autoComplete of the input.
+// autoComplete takes an input tag and the labels and values to complete it with.
+// It calls oncomplete with the value the user selected.
+// It calls oncomplete with the raw input value when no item matches it.
+// It returns a clean function that unbinds the autoComplete handlers of the input.
 function autoComplete(input, labels, vals, oncomplete) {
 	// Turn off browser's default autocomplete behavior.
 	input.setAttribute("autocomplete", "off");
@@ -2590,7 +2590,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 			menu.classList.remove("invisible");
 		}
 	}
-	// Don't set input.onkeydown, it will swipe default (typing characters) behavior of input.
+	// Don't set input.onkeydown, it will wipe out the default behavior (typing characters) of the input.
 	const onkeydown = (event) => {
 		if (input.contentEditable == "true") {
 			if (event.key == "Enter") {
@@ -2673,7 +2673,7 @@ function autoComplete(input, labels, vals, oncomplete) {
 	input.addEventListener("input", oninput);
 	input.addEventListener("keydown", onkeydown);
 	input.addEventListener("keyup", onkeyup);
-	// clean clears event handlers binded in this function.
+	// clean clears event handlers bound in this function.
 	function clean() {
 		input.removeEventListener("input", oninput);
 		input.removeEventListener("keydown", onkeydown);
@@ -2682,8 +2682,8 @@ function autoComplete(input, labels, vals, oncomplete) {
 	return clean;
 }
 
-// cleanAutoComplete is a function clears autoComplete handlers binded to .propertyPickerValue.
-// Feel not so good, but I couldn't think better way to clear it. At least for now.
+// cleanAutoComplete is a function that clears autoComplete handlers bound to .propertyPickerValue.
+// It doesn't feel great, but I couldn't think of a better way to clear them for now.
 let cleanAutoComplete = null;
 
 function reloadPropertyPicker(popup, ctg, prop, forceProp) {
@@ -2880,7 +2880,7 @@ function subEntryAdder() {
 			const types = [];
 			for (const sel of selected) {
 				if (sel.querySelector(`.subEntry[data-sub="${sub}"]`)) {
-					// The parent already has entry we want to create.
+					// The parent already has the entry we want to create.
 					continue;
 				}
 				let parent = sel.dataset.entryPath;
@@ -2888,8 +2888,8 @@ function subEntryAdder() {
 					parent = "";
 				}
 				paths.push(`${parent}/${sub}`);
-				// BUG: 'fx/a' entry should follow possibleSubTypes of 'fx', not selected entry
-				// find real types for grand sub entries
+				// BUG: 'fx/a' should follow possibleSubTypes of 'fx', not of the selected entry.
+				// find the real types for nested sub entries
 				types.push(sel.dataset.possibleSubTypes);
 			}
 			if (paths.length == 0) {
@@ -2936,11 +2936,11 @@ function subEntryAdder() {
 						if (prop.status) {
 							subEntry.dataset.value = prop.status.Value;
 						}
-						// temporary border for letting user notice new subEntry entries. (until reload page)
+						// temporary border to let the user notice new subEntry entries. (until the page reloads)
 						subEntry.classList.add("newSubEntry");
 						const subEnt = document.querySelector(`.entry[data-entry-path="${parent}"]`);
 						if (!subEnt) {
-							// this could happen when user created non-direct child. eg. fx/main
+							// this could happen when the user created a non-direct child. eg. fx/main
 							// TODO: handle this gracefully
 							continue;
 						}

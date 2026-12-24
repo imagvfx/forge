@@ -171,7 +171,7 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 			keys = append(keys, "(? GLOB entries.path || '/*' OR entries.path='/')")
 			vals = append(vals, *find.ChildPath)
 		} else {
-			// no entry is parent of root
+			// root has no parent entry
 			keys = append(keys, "FALSE")
 		}
 	}
@@ -243,7 +243,7 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 				return nil, err
 			}
 			// userRead returns forge.NotFoundError
-			// because of the user doesn't have permission to see the entry.
+			// because the user doesn't have permission to see the entry.
 			continue
 		}
 		ents = append(ents, e)
@@ -505,7 +505,7 @@ func addEntryR(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 		return fmt.Errorf("root entry cannot be created or deleted by user")
 	}
 	e.Path = strings.TrimSuffix(e.Path, "/")
-	// Check and apply the type if it is predefined sub entry of the parent.
+	// Check and apply the type if it is a predefined sub entry of the parent.
 	parentPath := filepath.Dir(e.Path)
 	entName := filepath.Base(e.Path)
 	validChars := strings.Join([]string{
@@ -580,7 +580,7 @@ func addEntryR(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 			subName := strings.TrimSpace(toks[0])
 			subType := strings.TrimSpace(toks[1])
 			if subName == "*" || subName == entName {
-				// Star (*) is catch all name.
+				// Star (*) is a catch-all name.
 				predefinedType = subType
 				break
 			}
@@ -791,8 +791,8 @@ func RenameEntry(db *sql.DB, ctx context.Context, path, newName string) error {
 }
 
 func renameEntry(tx *sql.Tx, ctx context.Context, path, newName string) error {
-	// Rename an entry actually affects many sub entries,
-	// should be picky.
+	// Renaming an entry affects its sub entries too,
+	// so check the arguments strictly.
 	if path == "" {
 		return fmt.Errorf("need a path for rename")
 	}
@@ -817,7 +817,7 @@ func renameEntry(tx *sql.Tx, ctx context.Context, path, newName string) error {
 	}
 	parent := filepath.Dir(path)
 	if path == "/" {
-		// the result is slash(/), should be empty string.
+		// the result is a slash (/), but it should be an empty string.
 		parent = ""
 	}
 	err := userWrite(tx, ctx, parent)
@@ -854,8 +854,8 @@ func renameEntry(tx *sql.Tx, ctx context.Context, path, newName string) error {
 	if err != nil {
 		return err
 	}
-	// root entry successfully renamed,
-	// let's do it for all sub entries.
+	// the entry itself is renamed,
+	// now do it for all its sub entries.
 	like := path + `/*`
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
@@ -1041,15 +1041,15 @@ func DeleteEntry(db *sql.DB, ctx context.Context, path string) error {
 }
 
 func deleteEntry(tx *sql.Tx, ctx context.Context, path string) error {
-	// Delete an entry actually affects many sub entries,
-	// should be picky.
+	// Deleting an entry can affect its sub entries,
+	// so check the arguments strictly.
 	if path == "" {
 		return fmt.Errorf("need a path to delete")
 	}
 	if path == "/" {
 		return fmt.Errorf("cannot delete root entry")
 	}
-	// The entry that will be deleted shouldn't have sub entries.
+	// The entry to delete shouldn't have sub entries.
 	like := path + `/*`
 	rows, err := tx.QueryContext(ctx, `
 		SELECT

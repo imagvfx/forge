@@ -13,10 +13,10 @@ import (
 	"github.com/imagvfx/forge"
 )
 
-// evalProperty evaluates a value in db to a value for user.
-// It also performs basic validation in case the value in db is outdated.
-// Invalid value can come from manual modification of db, or formatting change to property type.
-// Eg. It once saved string path of an entry for entry_path, but now saves the id.
+// evalProperty evaluates a value in the db to a value for the user.
+// It also performs basic validation in case the value in the db is outdated.
+// An invalid value can come from manual modification of the db, or a format change of a property type.
+// Eg. entry_path once saved the path of an entry as a string, but now saves its id.
 func evalProperty(tx *sql.Tx, ctx context.Context, p *forge.Property) {
 	handled := evalSpecialProperty(tx, ctx, p)
 	if handled {
@@ -183,8 +183,8 @@ func evalInt(tx *sql.Tx, ctx context.Context, p *forge.Property) {
 func evalTag(tx *sql.Tx, ctx context.Context, p *forge.Property) {
 	val := p.RawValue
 	if strings.HasPrefix(val, "[") && strings.HasSuffix(val, "]") {
-		// new form of tag adds '[' and ']',
-		// see comment on validateTag function for the reason.
+		// the new form of tag adds '[' and ']',
+		// see the comment in validateTag for the reason.
 		val = p.RawValue[1 : len(val)-1]
 	}
 	p.Eval = strings.TrimSpace(val)
@@ -201,8 +201,8 @@ func evalChat(tx *sql.Tx, ctx context.Context, p *forge.Property) {
 	p.Value = ""
 }
 
-// evalSpecialProperty evaluates special properties that defined in forge.
-// It will return true when given property was special property.
+// evalSpecialProperty evaluates special properties defined in forge.
+// It returns true when the given property is a special property.
 func evalSpecialProperty(tx *sql.Tx, ctx context.Context, p *forge.Property) bool {
 	switch p.Name {
 	case ".predefined_sub_entries":
@@ -221,7 +221,7 @@ func evalSpecialProperty(tx *sql.Tx, ctx context.Context, p *forge.Property) boo
 				p.ValueError = fmt.Errorf("invalid entry type id for '%v' in .predefined_sub_entries: %v", p.Name, typeID)
 				return true
 			}
-			// Internally it saves with entry type id. Get the type name.
+			// It is saved as an entry type id. Get the type name.
 			typ, err := getEntryTypeByID(tx, ctx, id)
 			if err != nil {
 				var e *forge.NotFoundError

@@ -68,7 +68,7 @@ var pageHandlerFuncs = template.FuncMap{
 		return t.Format(time.RFC3339)
 	},
 	"entryName": func(name string) template.HTML {
-		// wrap entry name after underscore or before camel cases
+		// allow a line break after an underscore or before a capital letter in camel case
 		wasUnder := false
 		wasUpper := false
 		word := ""
@@ -182,8 +182,8 @@ var pageHandlerFuncs = template.FuncMap{
 	"escapeQuery": func(s string) string {
 		return url.QueryEscape(s)
 	},
-	// topName is name of the entry directly under the root for given path.
-	// Which indicates a show name.
+	// topName returns the name of the entry directly under the root for the given path,
+	// which is the show name.
 	"topName": func(s string) string {
 		return strings.Split(s, "/")[1]
 	},
@@ -215,8 +215,8 @@ var pageHandlerFuncs = template.FuncMap{
 	"dir":  filepath.Dir,
 	"base": filepath.Base,
 	"statusSummary": func(entGroups [][]*forge.Entry) map[string]map[string]int {
-		// to know what is entGroups, see subEntryGroups
-		summary := make(map[string]map[string]int) // map[entryType][status]occurence
+		// see subEntryGroups for what entGroups is
+		summary := make(map[string]map[string]int) // map[entryType][status]occurrence
 		for _, ents := range entGroups {
 			for _, ent := range ents {
 				if summary[ent.Type] == nil {
@@ -264,7 +264,7 @@ func infoValueElement(p *forge.Property) template.HTML {
 				if d != 0 {
 					open = "open"
 				} else if i == len(chats)-1 {
-					// last base chat should be shown
+					// the last base chat should be shown
 					open = "open"
 				}
 				output += "<details class='detailContent' " + open + ">"

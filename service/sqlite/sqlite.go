@@ -25,7 +25,7 @@ func Open(path string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Init initialize the db.
+// Init initializes the db.
 // It is ok to initialize the db multiple times.
 func Init(db *sql.DB) error {
 	tx, err := db.Begin()

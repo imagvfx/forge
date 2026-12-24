@@ -23,8 +23,8 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		return err
 	}
 
-	// not really know what is happening, but r.ParseForm cannot populate formdata to r.Form.
-	// this is a temporal alternative.
+	// I don't really know why, but r.ParseForm doesn't put the form data in r.Form.
+	// this is a temporary workaround.
 	r.FormValue("paths")
 
 	paths, ok := r.PostForm["paths"]
@@ -185,7 +185,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 		}
 		sheet.SetRow(cell, labels)
 
-		// need lookup label order
+		// to look up the column of a label
 		labelIndex := make(map[string]int)
 		for i, l := range labels {
 			labelIndex[l.(string)] = i
@@ -201,7 +201,7 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 			}
 
 			rowData := make([]any, len(labels))
-			// rowData[0] is just a place holder for thumbnail
+			// rowData[0] is just a placeholder for the thumbnail
 			rowData[1] = filepath.Dir(ent.Path)
 			rowData[2] = filepath.Base(ent.Path)
 			for prop, p := range ent.Property {
@@ -211,8 +211,8 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 				}
 			}
 
-			// NOTE: export of sub-entry properties is for management convinience,
-			// so data could be manipulated before it is written.
+			// NOTE: sub-entry properties are exported for management convenience,
+			// so the data can be changed before it is written.
 			for _, sub := range sortedSubEntries[ent.Type] {
 				subEnt, ok := subEntry[ent.Path][sub]
 				if !ok {
@@ -327,7 +327,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 	for _, ent := range ents {
 		var envs []*forge.Property
 		if ent.Path == root {
-			// should save inherited environ for backup root
+			// should save inherited environs for the backup root
 			envs, err = sqlite.EntryEnvirons(h.db, ctx, ent.Path)
 			if err != nil {
 				return err
@@ -340,7 +340,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		}
 		environ := make([]string, 0, len(envs))
 		for _, e := range envs {
-			// give type to environs was a mistake, they will eventually be simple text
+			// giving types to environs was a mistake, they will eventually be simple text
 			val := strings.ReplaceAll(e.Eval, "\n", "\\n") // escape newline
 			environ = append(environ, e.Name+"="+val)
 		}
@@ -351,7 +351,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 	for _, ent := range ents {
 		var accs []*forge.Access
 		if ent.Path == root {
-			// should save inherited accesses for backup root
+			// should save inherited accesses for the backup root
 			accs, err = sqlite.EntryAccessList(h.db, ctx, ent.Path)
 			if err != nil {
 				return err
@@ -364,7 +364,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 		}
 		accessList := make([]string, 0, len(accs))
 		for _, a := range accs {
-			// give type to environs was a mistake, they will eventually be simple text
+			// giving types to environs was a mistake, they will eventually be simple text
 			accessList = append(accessList, a.Name+"="+a.Value)
 		}
 		entryAccessList[ent.Path] = strings.Join(accessList, "\n")

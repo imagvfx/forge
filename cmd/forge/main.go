@@ -152,14 +152,14 @@ func main() {
 		log.Fatal(err)
 	}
 	if dbCreated {
-		// TODO: when fatal raised from this block,
-		// remaining code will not be called even if we re-run the program,
-		// as the db has already created.
-		// how to handle this better?
+		// TODO: when this block ends with a fatal error,
+		// the rest of it will not run even if we re-run the program,
+		// as the db has already been created.
+		// how can we handle this better?
 		ctx := forge.ContextWithUserName(context.Background(), "system")
 		for _, t := range cfg.EntryType.Types {
 			if t.Name == "root" {
-				// root entry type should be already created.
+				// root entry type should already be created.
 				continue
 			}
 			err = sqlite.AddEntryType(db, ctx, t.Name)

@@ -1,20 +1,20 @@
 package forge
 
-// Arrange inserts/removes a element 'el' at index 'idx'.
+// Arrange inserts or removes an element 'el' at index 'idx'.
 //
-// It will perform equality check with 'key(el)'.
-// When key function is nil, it cannot compare elements.
-// So 'elems' will be returned as untouched.
+// It compares elements by 'key(el)'.
+// When the key function is nil, it cannot compare elements,
+// so it returns 'elems' untouched.
 //
-// If a key for 'el' already exists, it will override the value
-// if user set 'override' to true.
-// When it overrides, it will not touch the original index.
+// If the key of 'el' already exists, it overrides the value
+// only when 'override' is true.
+// When it overrides, it keeps the original index.
 //
 // idx < 0 means remove the element.
-// idx >= len(elems) means append it to the last.
+// idx >= len(elems) means append it to the end.
 //
-// ex) When elems is []string{"a", "b", "c"} with given arguments,
-// results will be same as following.
+// ex) When elems is []string{"a", "b", "c"}, the given arguments
+// return the following results.
 //
 //	elems = []string{"b", "c"}       where path = "a" and idx = -1
 //	elems = []string{"a", "b", "c"}  where path = "a" and idx = 0

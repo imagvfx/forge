@@ -1,6 +1,6 @@
 package forge
 
-// OIDC stands for open id connect.
+// OIDC stands for OpenID Connect.
 type OIDC struct {
 	ClientID     string
 	ClientSecret string

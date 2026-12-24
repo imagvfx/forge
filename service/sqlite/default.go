@@ -635,7 +635,7 @@ func addDefaultSubEntry(tx *sql.Tx, ctx context.Context, d *forge.Default) error
 		return err
 	}
 	d.ID = int(id)
-	// TODO: should I add sub_entry when a default created?
+	// TODO: should I add sub_entry when a default is created?
 	return nil
 }
 
@@ -737,7 +737,7 @@ func updateDefaultProperty(tx *sql.Tx, ctx context.Context, upd forge.DefaultUpd
 	if err != nil {
 		return err
 	}
-	// For value, we will only update properties having old default value with the new one.
+	// For value, only update properties that still have the old default value.
 	if d.Value != *upd.Value {
 		_, err := tx.ExecContext(ctx, `
 		UPDATE properties
@@ -818,7 +818,7 @@ func updateDefaultEnviron(tx *sql.Tx, ctx context.Context, upd forge.DefaultUpda
 			return err
 		}
 	}
-	// For value, we will only update environs having old default value with the new one.
+	// For value, only update environs that still have the old default value.
 	if old.Value != *upd.Value {
 		_, err := tx.ExecContext(ctx, `
 		UPDATE environs
@@ -882,7 +882,7 @@ func updateDefaultAccess(tx *sql.Tx, ctx context.Context, upd forge.DefaultUpdat
 	if err != nil {
 		return err
 	}
-	// Things can be chaotic if we change pre-existing accesses on entry.
+	// Things can get chaotic if we change existing accesses of entries.
 	// Let's not do that.
 	return nil
 }
@@ -927,8 +927,8 @@ func updateDefaultSubEntry(tx *sql.Tx, ctx context.Context, upd forge.DefaultUpd
 	if err != nil {
 		return err
 	}
-	// Will not update sub-entries of the entries unlike properties or environs.
-	// As sub-entries are more complicated then others and hard to update correctly.
+	// Unlike properties or environs, do not update sub-entries of existing entries,
+	// as sub-entries are more complicated than others and hard to update correctly.
 	return nil
 }
 

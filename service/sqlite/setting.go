@@ -119,7 +119,7 @@ func findUserSettings(tx *sql.Tx, ctx context.Context, find forge.UserSettingFin
 						if !errors.As(err, &e) {
 							return nil, err
 						}
-						// The entry deleted, don't show it.
+						// The entry was deleted, don't show it.
 						continue
 					}
 					s.PinnedPaths = append(s.PinnedPaths, ent.Path)
@@ -212,10 +212,10 @@ func getUserSetting(tx *sql.Tx, ctx context.Context, user string) (*forge.UserSe
 	return settings[0], nil
 }
 
-// getUserSettingShowArchived internally used in findEntries/searchEntries to avoid infinite recursion
-// due to 'pinned_paths_v2' user setting, which calls getEntryById that calls findEntries.
+// getUserSettingShowArchived is used internally in findEntries/searchEntries to avoid infinite recursion
+// due to the 'pinned_paths_v2' user setting, which calls getEntryByID, which calls findEntries.
 //
-// TODO: I need to resolve the base reason. Maybe shouldn't call getEntry in findUserSetting.
+// TODO: I need to fix the root cause. Maybe findUserSettings shouldn't call getEntryByID.
 func getUserSettingShowArchived(tx *sql.Tx, ctx context.Context, user string) (bool, error) {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
@@ -386,7 +386,7 @@ func updateUserSetting(tx *sql.Tx, ctx context.Context, upd forge.UserSettingUpd
 			return err
 		}
 	case "pinned_paths":
-		// Correct the key with internal represetation version.
+		// Change the key to the one for the internal representation.
 		upd.Key = "pinned_paths_v2"
 		pinned, ok := upd.Value.(forge.StringSliceArranger)
 		if !ok {
@@ -398,7 +398,7 @@ func updateUserSetting(tx *sql.Tx, ctx context.Context, upd forge.UserSettingUpd
 		}
 		key := func(a string) string { return a }
 		pinnedPaths := forge.Arrange(setting.PinnedPaths, pinned.Value, pinned.Index, key, false)
-		// Convert to internal represetation.
+		// Convert to the internal representation.
 		pinnedIDs := make([]int, 0)
 		for _, p := range pinnedPaths {
 			id, err := getEntryID(tx, ctx, p)

@@ -206,8 +206,8 @@ func getProperty(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Pro
 	return p, nil
 }
 
-// UpdateProperties is an efficient way of update properties of entries, by group them in a transaction.
-// If there's an error, all changes will be reverted.
+// UpdateProperties updates properties of entries efficiently, by grouping them in a transaction.
+// If there's an error, all changes are reverted.
 func UpdateProperties(db *sql.DB, ctx context.Context, upds []forge.PropertyUpdater) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -293,7 +293,7 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 		}
 		for _, ln := range strings.Split(gl.Value, "\n") {
 			// eg. "undistort_resolution: match.assignee"
-			// multiple owners for a property should be defined at another line.
+			// each owner of a property should be defined on its own line.
 			ln = strings.TrimSpace(ln)
 			if ln == "" {
 				continue
@@ -318,13 +318,13 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 				if !errors.As(err, &e) {
 					return err
 				}
-				// subPath not exists.
+				// subPath does not exist.
 				continue
 			}
 			if p.Value != ctxUser {
 				continue
 			}
-			// user have right to update.
+			// the user has the right to update.
 			deferredErr = nil
 			break
 		}

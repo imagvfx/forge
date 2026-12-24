@@ -11,10 +11,10 @@ import (
 
 // see createAccessorTable for table creation.
 
-// addEveryoneGroup adds 'everyone' group to accessors table.
-// everyone group includes every user as the name says.
-// One unique thing for everyone group is that it won't hold members.
-// Membership checking for any user to everyone will return true.
+// addEveryoneGroup adds the 'everyone' group to the accessors table.
+// The everyone group includes every user, as the name says.
+// Unlike other groups, it doesn't hold members.
+// Checking the membership of any user in it returns true.
 // The group isn't allowed to be renamed or deleted.
 func addEveryoneGroup(tx *sql.Tx) error {
 	_, err := tx.Exec(`
@@ -31,9 +31,9 @@ func addEveryoneGroup(tx *sql.Tx) error {
 	return nil
 }
 
-// addAdminGroup adds 'admin' group to accessors table.
-// admin group is created while initializing db, so it's the first created accessor.
-// Members of admin group are able to see/modify any entry.
+// addAdminGroup adds the 'admin' group to the accessors table.
+// The admin group is created while initializing the db, before any user.
+// Members of the admin group can see and modify any entry.
 // The group isn't allowed to be renamed or deleted.
 func addAdminGroup(tx *sql.Tx) error {
 	_, err := tx.Exec(`

@@ -436,8 +436,8 @@ func (h *apiHandler) handleUpdateProperties(ctx context.Context, w http.Response
 // cleanPropertyValue trims a value and removes what file managers add to dropped files.
 func cleanPropertyValue(value string) string {
 	value = strings.TrimSpace(value)
-	// originally I wanted to remove this nautilus drop-file header in js, but didn't succeed.
-	// recent nautilus seems fix it, use it until we have this patch.
+	// I first tried to remove this nautilus drop-file header in js, but it didn't work.
+	// recent nautilus seems to have fixed it, so keep this until we have that version.
 	value = strings.ReplaceAll(value, "\r\n", "\n")
 	value = strings.ReplaceAll(value, "x-special/nautilus-clipboard\ncopy\n", "")
 	value = strings.ReplaceAll(value, "file://", "")
@@ -561,8 +561,8 @@ func (h *apiHandler) handleUpdateEntryEnvirons(ctx context.Context, w http.Respo
 	}
 	value := r.FormValue("value")
 	value = strings.TrimSpace(value)
-	// an environ can have value with multiple lines.
-	// merge the line with the next line, if a line ends with '\' character.
+	// an environ can have a value with multiple lines.
+	// if a line ends with a '\' character, merge it with the next line.
 	blocks := make([]string, 0)
 	block := ""
 	for _, l := range strings.Split(value, "\n") {
@@ -595,10 +595,10 @@ func (h *apiHandler) handleUpdateEntryEnvirons(ctx context.Context, w http.Respo
 	return nil, nil
 }
 
-// updateEntryEnviron updates entry environ with a block that has update info.
-// A block should starts with + or - prefix, following KEY=VALUE.
-// VALUE may be consists of multple lines.
-// It will return without doing anything if given block is invalid.
+// updateEntryEnviron updates an entry environ with a block that has update info.
+// A block should start with a + or - prefix, followed by KEY=VALUE.
+// VALUE may have multiple lines.
+// It returns without doing anything if the given block is invalid.
 func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) error {
 	if block == "" {
 		return nil
@@ -607,8 +607,8 @@ func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) 
 	block = block[1:]
 	k, v, ok := strings.Cut(block, "=")
 	// '+KEY' without '=' means it will update with the current value,
-	// which is usually inherits from one of ancestor entries.
-	// It is useful for multi entry environ editing.
+	// which is usually inherited from one of the ancestor entries.
+	// It is useful for editing environs of multiple entries.
 	keepValue := !ok
 	switch prefix {
 	case "+":
@@ -644,10 +644,10 @@ func (h *apiHandler) updateEntryEnviron(ctx context.Context, pth, block string) 
 		}
 		delete := false
 		if v == "" {
-			// delete environs from all entries.
+			// delete the environ whatever its value is.
 			delete = true
 		} else if v == env.Value {
-			// delete environs from entries those environ value is v.
+			// delete the environ only when its value is v.
 			delete = true
 		}
 		if !delete {
@@ -686,8 +686,7 @@ func (h *apiHandler) handleDeleteEnviron(ctx context.Context, w http.ResponseWri
 				if !errors.As(err, &e) {
 					return nil, err
 				}
-				// the environ doesn't exist, but it should be generous.
-				// let's skip.
+				// the environ doesn't exist, but skip it as generous is set.
 				continue
 			}
 		}
@@ -790,9 +789,9 @@ func (h *apiHandler) handleUpdateEntryAccessList(ctx context.Context, w http.Res
 	return nil, nil
 }
 
-// updateEntryAccess updates entry access with a line that has update info.
-// The line should starts with + or - prefix, following KEY=VALUE.
-// It will return without doing anything if given line is invalid.
+// updateEntryAccess updates an entry access with a line that has update info.
+// The line should start with a + or - prefix, followed by KEY=VALUE.
+// It returns without doing anything if the given line is invalid.
 func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) error {
 	if line == "" {
 		return nil
@@ -800,7 +799,7 @@ func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) er
 	prefix := string(line[0])
 	line = line[1:]
 	k, v, ok := strings.Cut(line, "=")
-	// see reasoning of keepValue in updateEntryEnviron.
+	// see updateEntryEnviron for why keepValue is needed.
 	keepValue := !ok
 	switch prefix {
 	case "+":
@@ -876,8 +875,7 @@ func (h *apiHandler) handleDeleteAccess(ctx context.Context, w http.ResponseWrit
 				if !errors.As(err, &e) {
 					return nil, err
 				}
-				// the access doesn't exist, but it should be generous.
-				// let's skip.
+				// the access doesn't exist, but skip it as generous is set.
 				continue
 			}
 		}
@@ -1003,7 +1001,7 @@ func (h *apiHandler) handleGetSessionUser(ctx context.Context, w http.ResponseWr
 }
 
 func (h *apiHandler) handleTestSession(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	// reaching here is the evidence of success.
+	// reaching here means the session is valid.
 	return true, nil
 }
 
@@ -1086,7 +1084,7 @@ func (h *apiHandler) handleGetUserSetting(ctx context.Context, w http.ResponseWr
 }
 
 func (h *apiHandler) handleUpdateUserSetting(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	// NOTE: don't use make, maps not for the update should be nil
+	// NOTE: don't use make, as maps that are not updated should be nil
 	if r.FormValue("update_entry_page_hide_side_menu") != "" {
 		v := r.FormValue("hide")
 		hide, err := strconv.ParseBool(v)
@@ -1344,10 +1342,10 @@ func (h *apiHandler) handleDeleteUserData(ctx context.Context, w http.ResponseWr
 	return nil, err
 }
 
-// handleDryRunBulkUpdate checks what will happen when bulk update of entries processed from uploaded excel file.
+// handleDryRunBulkUpdate checks what a bulk update from an uploaded excel file will do.
 //
-// The result shows what entries will be added, and what entries will be updated in the following format.
-// Entries not in any of the list is already match with given data.
+// The result shows which entries will be added and which will be updated, in the following format.
+// Entries in neither list already match the given data.
 // Msg is null when Err is not empty.
 //
 //	{
@@ -1368,19 +1366,19 @@ func (h *apiHandler) handleDryRunBulkUpdate(ctx context.Context, w http.Response
 	return nil, nil
 }
 
-// handleBulkUpdate adds and/or updates multiple entries at once from uploaded excel file.
+// handleBulkUpdate adds and/or updates multiple entries at once from an uploaded excel file.
 //
-// First row of the file should hold label of columns.
-// It needs 2 special columns, 'parent' and 'name'. They consist of full path of the entry, and cannot be empty.
-// Other column represents a property of entry. If the property does not exist in the entry type, it will be skipped.
+// The first row of the file should hold the column labels.
+// It needs 2 special columns, 'parent' and 'name'. They make up the full path of the entry, and cannot be empty.
+// Each other column is a property of the entry. If the entry type does not have the property, it is skipped.
 //
-// The result shows an error if it happened during the process.
+// The result shows an error if one happened during the process.
 //
 //	{
 //		"Err": "",
 //	}
 //
-// NOTE: With non-empty "dryrun" form-value, like "dryrun=1", it will perform handleDryRunBulkUpdate and return it's result instead.
+// NOTE: With a non-empty "dryrun" form value, like "dryrun=1", it runs handleDryRunBulkUpdate and returns its result instead.
 func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	KiB := int64(1 << 10)
 	r.ParseMultipartForm(100 * KiB) // 100KiB buffer size
@@ -1463,7 +1461,7 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 	if parentIdx == -1 {
 		return nil, fmt.Errorf("'parent' field not found in %q sheet", sheet)
 	}
-	// To check the ancestor with db only once.
+	// To check each ancestor in the db only once.
 	valueRows := rows[1:]
 	for n, cols := range valueRows {
 		if len(cols) == 0 {
@@ -1488,9 +1486,9 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 		}
 		parent = path.Clean(parent)
 		if parent == "/" {
-			// It's uncommon to create a child of root from bulk update.
-			// When it happens it will be very hard to restore.
-			// Maybe it wouldn't sufficient to prevent disaster, but better than nothing.
+			// It's uncommon to create a child of root from a bulk update.
+			// When it happens by mistake, it is very hard to restore.
+			// This may not be enough to prevent a disaster, but it is better than nothing.
 			return nil, fmt.Errorf("cannot create a direct child of root from bulk update")
 		}
 		entPath := ""
@@ -1561,9 +1559,9 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 				r := bytes.NewBuffer(thumb.File)
 				img, _, err := image.Decode(r)
 				if err != nil {
-					// Error on thumbnail parsing shouldn't interrupt whole update process.
-					// This is an TEMPORARY fix.
-					// TODO: think better way to handle these errors
+					// An error on thumbnail parsing shouldn't interrupt the whole update.
+					// This is a TEMPORARY fix.
+					// TODO: think of a better way to handle these errors
 					log.Printf("failed to decode image on %v: %v\n", entPath, err)
 					return nil
 				}
