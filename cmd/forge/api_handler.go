@@ -834,10 +834,10 @@ func (h *apiHandler) updateEntryAccess(ctx context.Context, pth, line string) er
 		}
 		delete := false
 		if v == "" {
-			// delete environs from all entries.
+			// delete the access whatever its value is.
 			delete = true
 		} else if v == acc.Value {
-			// delete environs from entries those environ value is v.
+			// delete the access only when its value is v.
 			delete = true
 		}
 		if !delete {
@@ -1344,7 +1344,7 @@ func (h *apiHandler) handleDeleteUserData(ctx context.Context, w http.ResponseWr
 	return nil, err
 }
 
-// handleCheckBulkUpdate checks what will happen when bulk update of entries processed from uploaded excel file.
+// handleDryRunBulkUpdate checks what will happen when bulk update of entries processed from uploaded excel file.
 //
 // The result shows what entries will be added, and what entries will be updated in the following format.
 // Entries not in any of the list is already match with given data.

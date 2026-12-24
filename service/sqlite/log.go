@@ -71,7 +71,8 @@ func EntryLogs(db *sql.DB, ctx context.Context, path string) ([]*forge.Log, erro
 	return FindLogs(db, ctx, forge.LogFinder{EntryPath: &path})
 }
 
-// when id is empty, it will find logs of root.
+// findLogs finds the logs that match find.
+// It ignores nil fields of find.
 func findLogs(tx *sql.Tx, ctx context.Context, find forge.LogFinder) ([]*forge.Log, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
