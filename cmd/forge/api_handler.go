@@ -1616,6 +1616,11 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 			if !defaultProp[p] {
 				continue
 			}
+			v := strings.TrimSpace(val)
+			if plus && v == "" {
+				// nothing to add to the current value
+				continue
+			}
 			oldv, seen := propValue[p]
 			if !seen {
 				props = append(props, p)
@@ -1630,11 +1635,8 @@ func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter
 					oldv = old.Value
 				}
 			}
-			v := strings.TrimSpace(val)
 			if plus {
-				if v != "" {
-					propValue[p] = oldv + "\n" + v
-				}
+				propValue[p] = oldv + "\n" + v
 			} else {
 				if seen {
 					return nil, fmt.Errorf("got label %q more than once, use %q if you want to combine them", p, p+"+")

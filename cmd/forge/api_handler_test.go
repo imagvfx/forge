@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/imagvfx/forge"
 	"github.com/imagvfx/forge/service/sqlite"
+	"github.com/xuri/excelize/v2"
 )
 
 // TestHandleGetPropertiesGenerous checks that missing properties fail by default
@@ -327,6 +330,101 @@ func TestHandleUpdateProperties(t *testing.T) {
 			if p.Value != want.value {
 				t.Errorf("%v: %v %v: got %q, want %q", c.label, want.path, want.name, p.Value, want.value)
 			}
+		}
+	}
+}
+
+// TestHandleBulkUpdatePlus checks that a "+" column adds to the current value,
+// and that its empty cell keeps the value.
+func TestHandleBulkUpdatePlus(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := adminContext()
+	err = sqlite.AddUser(db, ctx, &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = sqlite.AddEntryType(db, ctx, "shot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"note", "cg"} {
+		err = sqlite.AddDefault(db, ctx, &forge.Default{EntryType: "shot", Category: "property", Name: name, Type: "text"})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{"/proj", "/proj/s01"} {
+		err = sqlite.AddEntry(db, ctx, &forge.Entry{Path: p, Type: "shot"})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	api := &apiHandler{db: db}
+	// The last column keeps the empty cells before it from being trimmed.
+	cases := []struct {
+		label []any
+		cells []any
+		want  string
+	}{
+		{[]any{"note+", "cg"}, []any{"", "x"}, "old"},
+		{[]any{"note+", "cg"}, []any{"new", "x"}, "old\nnew"},
+		{[]any{"note+", "note+", "cg"}, []any{"", "", "x"}, "old"},
+		{[]any{"note+", "note+", "cg"}, []any{"", "new", "x"}, "old\nnew"},
+		{[]any{"note+", "note+", "cg"}, []any{"new", "", "x"}, "old\nnew"},
+		{[]any{"note", "cg"}, []any{"", "x"}, ""},
+		{[]any{"note", "note+", "cg"}, []any{"base", "", "x"}, "base"},
+		{[]any{"note", "note+", "cg"}, []any{"base", "new", "x"}, "base\nnew"},
+		{[]any{"note", "note+", "cg"}, []any{"", "new", "x"}, "new"},
+		{[]any{"note", "note+", "cg"}, []any{"", "", "x"}, ""},
+		{[]any{"note+", "note", "cg"}, []any{"", "base", "x"}, "base"},
+	}
+	for _, c := range cases {
+		old := "old"
+		err := sqlite.UpdateProperty(db, ctx, forge.PropertyUpdater{EntryPath: "/proj/s01", Name: "note", Value: &old})
+		if err != nil {
+			t.Fatal(err)
+		}
+		xl := excelize.NewFile()
+		label := append([]any{"parent", "name"}, c.label...)
+		err = xl.SetSheetRow("Sheet1", "A1", &label)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cells := append([]any{"/proj", "s01"}, c.cells...)
+		err = xl.SetSheetRow("Sheet1", "A2", &cells)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := &bytes.Buffer{}
+		form := multipart.NewWriter(body)
+		file, err := form.CreateFormFile("file", "update.xlsx")
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = xl.Write(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = form.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/bulk-update", body)
+		req.Header.Set("Content-Type", form.FormDataContentType())
+		_, err = api.handleBulkUpdate(ctx, httptest.NewRecorder(), req)
+		if err != nil {
+			t.Fatalf("%v %q: %v", c.label, c.cells, err)
+		}
+		got, err := sqlite.GetProperty(db, ctx, "/proj/s01", "note")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Value != c.want {
+			t.Fatalf("%v %q: got %q, want %q", c.label, c.cells, got.Value, c.want)
 		}
 	}
 }
