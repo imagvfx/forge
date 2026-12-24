@@ -118,7 +118,8 @@ func ParentEntries(db *sql.DB, ctx context.Context, path string) ([]*forge.Entry
 	return ents, nil
 }
 
-// when id is empty, it will find entries of root.
+// findEntries finds the entries that match find.
+// It ignores nil fields of find.
 func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*forge.Entry, error) {
 	user := forge.UserNameFromContext(ctx)
 	if user == "" {

@@ -162,7 +162,8 @@ func GetAccessList(db *sql.DB, ctx context.Context, path string) ([]*forge.Acces
 	return accs, nil
 }
 
-// when id is empty, it will find access controls of root.
+// findAccessList finds the access controls that match find.
+// It ignores nil fields of find.
 func findAccessList(tx *sql.Tx, ctx context.Context, find forge.AccessFinder) ([]*forge.Access, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)

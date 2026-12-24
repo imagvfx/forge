@@ -60,7 +60,8 @@ func entryProperties(tx *sql.Tx, ctx context.Context, path string) ([]*forge.Pro
 	return findProperties(tx, ctx, forge.PropertyFinder{EntryPath: &path})
 }
 
-// when id is empty, it will find properties of root.
+// findProperties finds the properties that match find.
+// It ignores nil fields of find.
 func findProperties(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) ([]*forge.Property, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)

@@ -108,8 +108,8 @@ func GetEnvirons(db *sql.DB, ctx context.Context, path string) ([]*forge.Propert
 	return envs, nil
 }
 
-// when id is empty, it will find environs of root.
-// It returns a map instead of a slice, because it is better structure for aggregating the parents` environs.
+// findEnvirons finds the environs that match find.
+// It ignores nil fields of find.
 func findEnvirons(tx *sql.Tx, ctx context.Context, find forge.PropertyFinder) ([]*forge.Property, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
