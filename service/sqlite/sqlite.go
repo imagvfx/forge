@@ -14,7 +14,7 @@ func Open(path string) (*sql.DB, error) {
 	if path == "" {
 		return nil, fmt.Errorf("db path required")
 	}
-	dsn := path + "?_foreign_keys=on&_busy_timeout=1000&_journal_mode=WAL&_synchronous=NORMAL"
+	dsn := path + "?_foreign_keys=on&_busy_timeout=5000&_journal_mode=WAL&_synchronous=NORMAL"
 	db, err := sql.Open("sqlite3", dsn)
 	if err != nil {
 		return nil, err
