@@ -257,7 +257,7 @@ func AddEnviron(db *sql.DB, ctx context.Context, e *forge.Property) error {
 	if e.Type == "" {
 		return fmt.Errorf("environ type not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ func UpdateEnviron(db *sql.DB, ctx context.Context, upd forge.PropertyUpdater) e
 	if upd.Name == "" {
 		return fmt.Errorf("environ name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -424,7 +424,7 @@ func DeleteEnviron(db *sql.DB, ctx context.Context, path, name string) error {
 	if name == "" {
 		return fmt.Errorf("environ name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

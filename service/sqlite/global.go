@@ -134,7 +134,7 @@ func AddGlobal(db *sql.DB, ctx context.Context, g *forge.Global) error {
 	if g.Type == "" {
 		return fmt.Errorf("global type not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -201,7 +201,7 @@ func UpdateGlobal(db *sql.DB, ctx context.Context, upd forge.GlobalUpdater) erro
 	if upd.Type != nil && *upd.Type == "" {
 		return fmt.Errorf("global type not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -264,7 +264,7 @@ func DeleteGlobal(db *sql.DB, ctx context.Context, entryType, name string) error
 	if name == "" {
 		return fmt.Errorf("global name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

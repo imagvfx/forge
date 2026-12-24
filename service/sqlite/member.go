@@ -134,7 +134,7 @@ func AddGroupMember(db *sql.DB, ctx context.Context, m *forge.Member) error {
 	if m.Member == "" {
 		return fmt.Errorf("member not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -200,7 +200,7 @@ func DeleteGroupMember(db *sql.DB, ctx context.Context, group, member string) er
 	if member == "" {
 		return fmt.Errorf("member not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

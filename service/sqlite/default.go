@@ -391,7 +391,7 @@ func AddDefault(db *sql.DB, ctx context.Context, d *forge.Default) error {
 	if d.Type == "" {
 		return fmt.Errorf("default type not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -649,7 +649,7 @@ func UpdateDefault(db *sql.DB, ctx context.Context, upd forge.DefaultUpdater) er
 	if upd.Name == "" {
 		return fmt.Errorf("default name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -942,7 +942,7 @@ func DeleteDefault(db *sql.DB, ctx context.Context, entryType, ctg, name string)
 	if name == "" {
 		return fmt.Errorf("default name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

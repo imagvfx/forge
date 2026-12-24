@@ -209,7 +209,7 @@ func getProperty(tx *sql.Tx, ctx context.Context, path, name string) (*forge.Pro
 // UpdateProperties updates properties of entries efficiently, by grouping them in a transaction.
 // If there's an error, all changes are reverted.
 func UpdateProperties(db *sql.DB, ctx context.Context, upds []forge.PropertyUpdater) error {
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -245,7 +245,7 @@ func UpdateProperty(db *sql.DB, ctx context.Context, upd forge.PropertyUpdater) 
 	if upd.Name == "" {
 		return fmt.Errorf("property name not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

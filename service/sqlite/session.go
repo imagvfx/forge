@@ -37,7 +37,7 @@ func AddSession(db *sql.DB, ctx context.Context, user string) (string, error) {
 		return "", err
 	}
 	id := hex.EncodeToString(b)
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return "", err
 	}

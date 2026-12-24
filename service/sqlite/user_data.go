@@ -144,7 +144,7 @@ func AddUserDataSection(db *sql.DB, ctx context.Context, user, section string) e
 	if ctxUser != user {
 		return forge.Unauthorized("cannot get another user's data")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -240,7 +240,7 @@ func SetUserData(db *sql.DB, ctx context.Context, user, section, key, value stri
 	if ctxUser != user {
 		return forge.Unauthorized("cannot set user-data to another user")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -296,7 +296,7 @@ func SetUserDataDisabled(db *sql.DB, ctx context.Context, user, section, key str
 	if ctxUser != user {
 		return forge.Unauthorized("cannot set user-data to another user")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -347,7 +347,7 @@ func DeleteUserData(db *sql.DB, ctx context.Context, user, section, key string) 
 	if ctxUser != user {
 		return forge.Unauthorized("cannot delete another user's data")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -391,7 +391,7 @@ func DeleteUserDataSection(db *sql.DB, ctx context.Context, user, section string
 	if ctxUser != user {
 		return forge.Unauthorized("cannot delete another user's data")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

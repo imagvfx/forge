@@ -154,7 +154,7 @@ func AddGroup(db *sql.DB, ctx context.Context, g *forge.Group) error {
 	if g.Name == "" {
 		return fmt.Errorf("group not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
@@ -217,7 +217,7 @@ func UpdateGroup(db *sql.DB, ctx context.Context, upd forge.GroupUpdater) error 
 	if upd.NewName != nil && *upd.NewName == "" {
 		return fmt.Errorf("new name of group not specified")
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}

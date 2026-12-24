@@ -242,7 +242,7 @@ func getUserSettingShowArchived(tx *sql.Tx, ctx context.Context, user string) (b
 }
 
 func UpdateUserSetting(db *sql.DB, ctx context.Context, upd forge.UserSettingUpdater) error {
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginWrite(db, ctx)
 	if err != nil {
 		return err
 	}
