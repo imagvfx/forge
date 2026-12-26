@@ -73,7 +73,7 @@ name.
 - `eval.go` resolves raw database values into display (`Eval`) and editable
   (`Value`) forms on read, setting `ValueError` if invalid.
 - Supported types: `text`, `int`, `date`, `timecode`, `user`, `entry_path`,
-  `entry_name`, `entry_link`, `tag`, `search`, and `chat`.
+  `entry_name`, `entry_link`, `tag`, and `search`.
 - Special properties: `.sub_entry_types` and `.predefined_sub_entries`.
 
 ## Inheritance and Access Control

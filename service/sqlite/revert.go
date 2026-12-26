@@ -12,7 +12,7 @@ import (
 )
 
 // Revert sets the properties and environs updated in a context back to their earlier values.
-// It skips other changes, such as entry creation, and chat properties.
+// It skips other changes, such as entry creation.
 // All updates run in one transaction, which is rolled back at the end with dryRun.
 // The reverts are logged in the context of ctx, so they can be reverted again.
 func Revert(db *sql.DB, ctx context.Context, rev forge.Reverter, dryRun bool) (*forge.RevertResult, error) {
@@ -60,7 +60,7 @@ func revert(tx *sql.Tx, ctx context.Context, rev forge.Reverter) (*forge.RevertR
 		if l.Category != "property" && l.Category != "environ" {
 			continue
 		}
-		if l.Action != "update" || l.Type == "chat" {
+		if l.Action != "update" {
 			continue
 		}
 		key := l.EntryPath + "\x00" + l.Category + "\x00" + l.Name

@@ -1916,19 +1916,3 @@
 .subEntry > #statusLabel {
 	font-size: 0.6rem;
 }
-
-details {
-   padding: 2px;
-}
-
-details .detailContent {
-   padding-left: 5px;
-   padding-bottom: 5px;
-   border-left: 1px solid var(--color-border);
-}
-
-details summary {
-   cursor: pointer;
-   color: #355d61;
-   font-size: 0.9em;
-}

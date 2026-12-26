@@ -41,7 +41,6 @@ func revertTestDB(t *testing.T) (*sql.DB, context.Context) {
 		{Name: "frames", Type: "int"},
 		{Name: "tags", Type: "tag"},
 		{Name: "links", Type: "entry_link"},
-		{Name: "talk", Type: "chat"},
 	}
 	for _, d := range defs {
 		d.EntryType = "shot"
@@ -139,11 +138,10 @@ func TestRevertItem(t *testing.T) {
 
 func TestRevertNothing(t *testing.T) {
 	db, ctx := revertTestDB(t)
-	setProps(t, db, ctx, "chat", []string{"/a"}, map[string]string{"talk": "+hi"})
 	var notFound *forge.NotFoundError
-	_, err := Revert(db, ctx, forge.Reverter{ContextID: "chat"}, false)
+	_, err := Revert(db, ctx, forge.Reverter{ContextID: "none"}, false)
 	if !errors.As(err, &notFound) {
-		t.Fatalf("chat: got %v, want not found", err)
+		t.Fatalf("no update: got %v, want not found", err)
 	}
 	setProps(t, db, ctx, "bulk", []string{"/a"}, map[string]string{"note": "new"})
 	bob := forge.ContextWithUserName(context.Background(), "bob@x.com")

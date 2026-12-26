@@ -24,7 +24,7 @@ const AssignedSection = "assigned_page"
 const MaxChangeDays = 30
 
 // diffTypes are the property types whose logs keep only the changed lines.
-var diffTypes = map[string]bool{"tag": true, "entry_link": true, "chat": true}
+var diffTypes = map[string]bool{"tag": true, "entry_link": true}
 
 // assignedEntries returns the paths of the entries, not archived, whose
 // assignee is the user.

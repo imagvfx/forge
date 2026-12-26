@@ -1554,11 +1554,6 @@ window.onload = () => {
 
 // initInfos sets up the info elements under root.
 function initInfos(root) {
-	const convToCalleds = root.querySelectorAll(".convToCalled");
-	for (const conv of convToCalleds) {
-		const called = CalledByName[conv.dataset.user]
-		conv.textContent = called;
-	}
 	const entryInfoTops = root.querySelectorAll(".entryInfoTop");
 	for (const top of entryInfoTops) {
 		top.onmouseenter = () => {

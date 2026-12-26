@@ -8,7 +8,6 @@ import (
 	"path"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -117,7 +116,6 @@ var testDefaults = []testDefault{
 	{typ: "part", ctg: "property", k: "assignee", t: "user", v: ""},
 	{typ: "part", ctg: "property", k: "status", t: "text", v: ""},
 	{typ: "part", ctg: "property", k: "direction", t: "text", v: ""},
-	{typ: "part", ctg: "property", k: "chat", t: "chat", v: ""},
 	{typ: "lol", ctg: "property", k: "assignee", t: "user", v: "", want: errors.New("entry type not found: lol")},
 	{typ: "", ctg: "property", k: "assignee", t: "user", v: "", want: errors.New("default entry type not specified")},
 	{typ: "shot", ctg: "property", k: "$bad", t: "text", v: "", want: errors.New(`invalid property name: "$bad"`)},
@@ -235,25 +233,6 @@ var testUpdateProps = []testProperty{
 	{path: "/test/shot/cg/0010", k: "asset", v: "- multiple\n\n -subtraction ", expect: "addition"},
 	{path: "/test/shot/cg/0010", k: "asset", v: "no-op\n-addition", expect: ""},
 	{path: "/test/shot/cg/0010", k: "asset", v: "no-op\nand-no-op", expect: ""},
-	// chat
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+hi", expect: "\n* 0001 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hi"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+hello", expect: "\n* 0001 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hi\n* 0002 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hello"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0001 how are you doing", expect: "\n* 0001 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hi\n|* 0003 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| how are you doing\n* 0002 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hello"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0000 good", want: errors.New("chat not found: 0000")},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0003 good", want: errors.New("cannot reply to a reply: 0003")},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0000", want: errors.New("chat not found: 0000")},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0003", expect: "\n* 0001 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hi\n* 0002 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hello"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0001", expect: "\n* 0002 admin@imagvfx.com 2000-01-01T00:00:00Z\n| hello"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0002", expect: ""},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+re hi", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-001", want: errors.New("chat not found: 001")},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+* item", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0012 * reply", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "+   ", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: ">0012   ", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi\n* 0012 admin@imagvfx.com 2000-01-01T00:00:00Z\n| * item\n|* 0013 admin@imagvfx.com 2000-01-01T00:00:00Z\n|| * reply"},
-	{updater: "reader@imagvfx.com", path: "/test/shot/cg/0010/ani", k: "chat", v: "-0012", want: errors.New("entry modification not allowed: /test/shot/cg/0010/ani")},
-	{path: "/test/shot/cg/0010/ani", k: "chat", v: "-0012", expect: "\n* 0010 admin@imagvfx.com 2000-01-01T00:00:00Z\n| re hi"},
 	// below properties are for search.
 	{path: "/test", k: "sup", v: "admin@imagvfx.com", expect: "admin@imagvfx.com"},
 	{path: "/test/shot/cg/0010", k: "cg", v: "remove", expect: "remove"},
@@ -571,9 +550,6 @@ func adminContext() context.Context {
 	return userContext("admin@imagvfx.com")
 }
 
-var chatTime = time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
-var chatID = 1 // will increment
-
 func TestEntries(t *testing.T) {
 	db, err := testDB(t)
 	if err != nil {
@@ -708,14 +684,6 @@ func TestEntries(t *testing.T) {
 		updCtx := adminContext()
 		if prop.updater != "" {
 			updCtx = userContext(prop.updater)
-		}
-		if prop.k == "chat" {
-			id := strconv.Itoa(chatID)
-			chatID += 1
-			fill := max(4-len(id), 0)
-			id = strings.Repeat("0", fill) + id
-			updCtx = forge.ContextWithContextID(updCtx, id)
-			updCtx = forge.ContextWithTime(updCtx, chatTime)
 		}
 		err := sqlite.UpdateProperty(db, updCtx, forge.PropertyUpdater{EntryPath: prop.path, Name: prop.k, Value: &prop.v})
 		if !equalError(prop.want, err) {
