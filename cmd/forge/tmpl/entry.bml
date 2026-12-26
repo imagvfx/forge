@@ -103,7 +103,7 @@
 						{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 						{{$s := index $.DirEntry.Property "status"}}
 						{{$ts := index $.DirEntry.Property "temp_status"}}
-						<div class="statusDot" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
+						<div class="statusDot" data-entry-path="{{if $s}}{{$s.EntryPath}}{{else}}{{$.DirEntry.Path}}{{end}}" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
 						<div class="dirEntryTitle"> [
 							{{pathLinks $.DirEntry.Path}}
 							{{if recent $.DirEntry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}

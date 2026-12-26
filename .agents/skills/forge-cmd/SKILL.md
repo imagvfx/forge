@@ -79,6 +79,8 @@ context.
 - `httpStatusFromError` maps `nil` to 200, `forge.NotFoundError` to 404,
   `forge.UnauthorizedError` to 401, and other errors to 400.
 - `/api/update-property` sets one value on many `path`s, each saved on its own.
+  It returns every changed property, so the page can also refresh an entry and
+  its current version together.
   `/api/update-properties` takes repeated `path`, `name`, and `value` matched by
   order, like `/api/get-properties`, and saves all of them or none.
 - Templates are loaded from `tmpl/*` via `github.com/kybin/bml`.

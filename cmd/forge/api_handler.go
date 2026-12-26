@@ -389,6 +389,15 @@ func (h *apiHandler) handleDeleteEntry(ctx context.Context, w http.ResponseWrite
 	return nil, nil
 }
 
+// propertyChange is a property changed by an update.
+type propertyChange struct {
+	Path  string
+	Name  string
+	Value string
+}
+
+// handleUpdateProperty updates a property of entries.
+// It returns all changes, as entries that follow each other change together.
 func (h *apiHandler) handleUpdateProperty(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	r.FormValue("") // To parse multipart form.
 	entPaths := r.PostForm["path"]
@@ -403,7 +412,17 @@ func (h *apiHandler) handleUpdateProperty(ctx context.Context, w http.ResponseWr
 			return nil, err
 		}
 	}
-	return nil, nil
+	logs, err := sqlite.ContextLogs(h.db, ctx, forge.ContextIDFromContext(ctx))
+	if err != nil {
+		return nil, err
+	}
+	changes := make([]propertyChange, 0, len(logs))
+	for _, l := range logs {
+		if l.Category == "property" {
+			changes = append(changes, propertyChange{Path: l.EntryPath, Name: l.Name, Value: l.Value})
+		}
+	}
+	return changes, nil
 }
 
 // handleUpdateProperties updates properties of entries at once.

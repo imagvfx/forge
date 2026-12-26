@@ -429,7 +429,7 @@ window.onload = () => {
 				}
 				data.append("name", "status");
 				data.append("value", item.dataset.value);
-				postForge("/api/update-property", data, (_, err) => {
+				postForge("/api/update-property", data, (changes, err) => {
 					if (err) {
 						printErrorStatus(err);
 						return;
@@ -437,6 +437,7 @@ window.onload = () => {
 					for (const target of targets) {
 						target.dataset.value = item.dataset.value;
 					}
+					refreshChanges(changes);
 					const popup = document.querySelector("#updatePropertyPopup");
 					popup.classList.remove("expose");
 				});
@@ -2170,7 +2171,7 @@ function updateFromPropertyPicker() {
 		// update should add the info to the entry in that case.
 		url = `/api/add-or-update-${ctg}`;
 	}
-	postForge(url, data, (_, err) => {
+	postForge(url, data, (changes, err) => {
 		if (err) {
 			nameInput.dataset.error = "1";
 			printErrorStatus(err);
@@ -2180,6 +2181,9 @@ function updateFromPropertyPicker() {
 		nameInput.dataset.modified = "";
 		const refreshPaths = paths.filter((path) => findInfo(path, ctg, prop));
 		refreshInfoValues(refreshPaths, ctg, prop);
+		if (ctg == "property") {
+			refreshChanges(changes.filter((c) => c.Name != prop || !paths.includes(c.Path)));
+		}
 		if (popupHandle.classList.contains("infoTitle")) {
 			popup.classList.remove("expose");
 			popupHandle.classList.remove("popupHandle");
@@ -2188,6 +2192,27 @@ function updateFromPropertyPicker() {
 		}
 		printStatus("done");
 	});
+}
+
+// refreshChanges updates the infos and the status colors on the page for the changed properties.
+function refreshChanges(changes) {
+	const pathsByName = {};
+	for (const c of changes) {
+		if (c.Name == "status") {
+			const path = `[data-entry-path="${c.Path}"]`;
+			const elems = document.querySelectorAll(`.statusDot${path}, .entry${path} .statusDot, .subEntry${path}`);
+			for (const el of elems) {
+				el.dataset.value = c.Value;
+			}
+		}
+		if (findInfo(c.Path, "property", c.Name)) {
+			pathsByName[c.Name] ??= [];
+			pathsByName[c.Name].push(c.Path);
+		}
+	}
+	for (const name in pathsByName) {
+		refreshInfoValues(pathsByName[name], "property", name);
+	}
 }
 
 // refreshInfoValues replaces the value of an info at each path with the one rendered by the server.
@@ -2248,6 +2273,15 @@ function refreshInfoValue(path, ctg, name, v) {
 	if (!infoElem) {
 		return
 	}
+	refreshInfoElem(infoElem, v);
+	// A version is shown both at the top and in the list.
+	const inList = document.querySelector(`.entry[data-entry-path='${path}'] .entryInfo[data-name='${name}']`);
+	if (ctg == "property" && inList && inList != infoElem) {
+		refreshInfoElem(inList, v);
+	}
+}
+
+function refreshInfoElem(infoElem, v) {
 	const valueElem = infoElem.querySelector(".infoValue");
 	if (valueElem) {
 		valueElem.outerHTML = v.HTML;
