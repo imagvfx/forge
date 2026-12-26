@@ -501,6 +501,22 @@ func AddEntry(db *sql.DB, ctx context.Context, e *forge.Entry) error {
 	return nil
 }
 
+// checkEntryName checks that name has only the characters allowed in an entry name.
+func checkEntryName(name string) error {
+	validChars := strings.Join([]string{
+		"abcdefghijklmnopqrstuvwxyz",
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+		"0123456789",
+		"_-",
+	}, "")
+	for _, r := range name {
+		if !strings.ContainsRune(validChars, r) {
+			return fmt.Errorf("entry name has invalid character '%v'", string(r))
+		}
+	}
+	return nil
+}
+
 func addEntryR(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 	e.Path = path.Clean(e.Path)
 	if e.Path == "/" {
@@ -510,16 +526,9 @@ func addEntryR(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 	// Check and apply the type if it is a predefined sub entry of the parent.
 	parentPath := filepath.Dir(e.Path)
 	entName := filepath.Base(e.Path)
-	validChars := strings.Join([]string{
-		"abcdefghijklmnopqrstuvwxyz",
-		"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-		"0123456789",
-		"_-/",
-	}, "")
-	for _, r := range entName {
-		if !strings.ContainsRune(validChars, r) {
-			return fmt.Errorf("entry name has invalid character '%v': %v", string(r), e.Path)
-		}
+	err := checkEntryName(entName)
+	if err != nil {
+		return fmt.Errorf("%w: %v", err, e.Path)
 	}
 	parent, err := getEntry(tx, ctx, parentPath)
 	if err != nil {
@@ -810,19 +819,20 @@ func renameEntry(tx *sql.Tx, ctx context.Context, path, newName string) error {
 	if newName == "" {
 		return fmt.Errorf("need a new name for rename")
 	}
-	if strings.Contains(newName, "/") {
-		return fmt.Errorf("entry name cannot have '/' in it")
-	}
 	base := filepath.Base(path)
 	if newName == base {
 		return nil
+	}
+	err := checkEntryName(newName)
+	if err != nil {
+		return fmt.Errorf("%w: %v", err, newName)
 	}
 	parent := filepath.Dir(path)
 	if path == "/" {
 		// the result is a slash (/), but it should be an empty string.
 		parent = ""
 	}
-	err := userWrite(tx, ctx, parent)
+	err = userWrite(tx, ctx, parent)
 	if err != nil {
 		return err
 	}
