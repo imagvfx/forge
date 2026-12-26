@@ -100,7 +100,7 @@ pre {
 				{{$canRevert := or (eq $.Category "property") (eq $.Category "environ")}}
 				{{range $g := $.History}}
 				{{if $g.Version}}
-					<div class="historyVersion {{if $g.Later}}later{{end}}"> [
+					<div id="version-{{$g.Version}}" class="historyVersion {{if $g.Later}}later{{end}}"> [
 						<a href="{{$g.Entry.Path}}"> [{{$g.Version}}]
 						{{if $g.Current}}<span class="historyCurrent"> [current]{{end}}
 					]
@@ -143,6 +143,11 @@ pre {
 "use strict";
 
 window.onload = function() {
+	const version = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+	if (version) {
+		version.scrollIntoView();
+		return;
+	}
 	window.scrollTo(0, document.body.scrollHeight);
 }
 

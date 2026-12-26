@@ -453,7 +453,11 @@ window.onload = () => {
 					path += `/${popup.dataset.sub}`;
 				}
 				const prop = history.closest(".propertyPicker").querySelector(".propertyPickerName").dataset.value;
-				window.location.href = `/logs?path=${path}&category=property&name=${prop}`;
+				let hash = "";
+				if (path == document.querySelector(".dirEntry").dataset.entryPath) {
+					hash = historyHash(shownInfo(prop));
+				}
+				window.location.href = `/logs?path=${path}&category=property&name=${prop}${hash}`;
 			}
 		} else if (startedInPropertyPopup) {
 			hide = true;
@@ -1437,7 +1441,7 @@ window.onload = () => {
 			const ctg = infoCategory(info);
 			const infoHistoryPage = `/logs?path=${historyPath(info)}&category=${ctg}&name=${info.dataset.name}`;
 			if (ctg == "property") {
-				location.href = infoHistoryPage;
+				location.href = infoHistoryPage + historyHash(info);
 				return;
 			}
 			const menu = document.getElementById("infoContextMenu");
@@ -2287,6 +2291,16 @@ function historyPath(info) {
 		return info.closest(".dirEntry").dataset.entryPath;
 	}
 	return infoPath(info);
+}
+
+// historyHash returns the url hash that opens the history at the past version of the info.
+// It is empty when the info is not of a past version.
+function historyHash(info) {
+	const version = info?.dataset.pastVersion;
+	if (!version) {
+		return "";
+	}
+	return `#version-${encodeURIComponent(version)}`;
 }
 
 // infoCategory returns the category of the info.
