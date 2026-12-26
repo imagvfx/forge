@@ -267,6 +267,131 @@
 	min-height: 6rem;
 }
 
+.entryVersions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	min-height: 1.6rem;
+	margin: 0.3rem 0 0.6rem 0;
+	font-size: 0.75rem;
+}
+
+.entryVersion {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.1rem 0.3rem;
+	border-radius: 4px;
+	cursor: pointer;
+	user-select: none;
+	opacity: 0.45;
+}
+
+.entryVersion:hover,
+.entryVersion.selected {
+	opacity: 1;
+}
+
+.entryVersion:hover,
+.entryVersion.selected:not(.current) {
+	background-color: var(--color-border-light);
+}
+
+.entryVersion.current {
+	font-weight: bold;
+}
+
+.entryVersions.active .entryVersion.current {
+	background-color: #CFE0F8;
+}
+
+.entryVersions.active .entryVersion.current:not(.selected, :hover) {
+	opacity: 0.6;
+}
+
+.entryVersions.active .entryVersion.selected {
+	outline: 1px solid var(--color-highlight);
+}
+
+.addVersion {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.addVersion summary {
+	list-style: none;
+}
+
+.addVersion form {
+	display: flex;
+	gap: 0.3rem;
+}
+
+.addVersion input[name="version"] {
+	width: 3.5rem;
+	height: auto;
+	margin: 0;
+	padding: 0 0.3rem;
+	border: 1px solid var(--color-border-dark);
+	border-radius: 4px;
+	font-size: 0.65rem;
+	line-height: 1rem;
+}
+
+.allVersions:hover {
+	text-decoration: none;
+}
+
+.versionButton {
+	padding: 0 0.3rem;
+	border: 1px solid var(--color-border-dark);
+	border-radius: 4px;
+	font: inherit;
+	font-size: 0.65rem;
+	line-height: 1rem;
+	white-space: nowrap;
+	color: var(--color-text);
+	background-color: transparent;
+	cursor: pointer;
+	user-select: none;
+}
+
+.dirEntryTitle .versionButton {
+	align-self: center;
+	margin-left: 0.3rem;
+	font-weight: normal;
+}
+
+.versionButton:hover {
+	background-color: var(--color-bg-muted);
+}
+
+.main.pastVersion :is(.addEntryForm, .subEntryAdderLoader, .deleteEntryOption) {
+	visibility: hidden;
+}
+
+.main.pastVersion #infoContextMenu .infoDelete {
+	display: none;
+}
+
+.pathVersion {
+	opacity: 0.4;
+}
+
+.pastInfo,
+.copiedInfo,
+.main.currentVersion .versionInfo {
+	background-color: #FFF8E4;
+	border-radius: 0 0 4px 4px;
+}
+
+.copiedInfo.currentInfo,
+.main.currentVersion .versionInfo {
+	background-color: #EDF4FD;
+}
+
 .dirEntryThumbnailContainer {
 	display: flex;
 	flex-direction: column;

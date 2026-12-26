@@ -308,6 +308,14 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	if err != nil {
 		return err
 	}
+	versionType, versionProps, versions, nextVersion, err := h.readVersions(ctx, ent)
+	if err != nil {
+		return err
+	}
+	copiedProps, isCurrentVersion, err := h.copiedProperties(ctx, ent)
+	if err != nil {
+		return err
+	}
 	envs, err := sqlite.EntryEnvirons(h.db, ctx, path)
 	if err != nil {
 		return err
@@ -1017,6 +1025,12 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		PossibleStatus           map[string][]forge.Status
 		Properties               []*forge.Property
 		HiddenTypes              []string
+		VersionType              string
+		VersionProperties        map[string]bool
+		Versions                 []*forge.Entry
+		NextVersionName          string
+		CopiedProperties         map[string]bool
+		IsCurrentVersion         bool
 		Environs                 []*forge.Property
 		AccessList               []*forge.Access
 		ThumbnailPath            map[string]string
@@ -1054,6 +1068,12 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		PossibleStatus:           possibleStatus,
 		Properties:               props,
 		HiddenTypes:              hiddenTypes,
+		VersionType:              versionType,
+		VersionProperties:        versionProps,
+		Versions:                 versions,
+		NextVersionName:          nextVersion,
+		CopiedProperties:         copiedProps,
+		IsCurrentVersion:         isCurrentVersion,
 		Environs:                 envs,
 		AccessList:               acs,
 		ThumbnailPath:            thumbnailPath,
@@ -1076,6 +1096,106 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		return err
 	}
 	return nil
+}
+
+// readVersions returns the type of the versions of an entry, the names of the properties
+// that belong to them, the versions to show from the oldest, and a name for the next one.
+// The type is empty when the entry does not use versions.
+// It also lets the version properties of ent be those of its current version,
+// so an edit on the page goes to that version, even when another one becomes current meanwhile.
+func (h *pageHandler) readVersions(ctx context.Context, ent *forge.Entry) (string, map[string]bool, []*forge.Entry, string, error) {
+	typ, names, err := h.versionGlobals(ctx, ent.Type)
+	if err != nil {
+		return "", nil, nil, "", err
+	}
+	if typ == "" {
+		return "", nil, nil, "", nil
+	}
+	vers, err := sqlite.EntryVersions(h.db, ctx, ent.Path)
+	if err != nil {
+		return "", nil, nil, "", err
+	}
+	next := nextVersionName(vers)
+	cur := ent.Property["version"]
+	for _, v := range vers {
+		if cur == nil || v.Name() != cur.Value {
+			continue
+		}
+		for n := range names {
+			if ent.Property[n] != nil && v.Property[n] != nil {
+				ent.Property[n] = v.Property[n]
+			}
+		}
+	}
+	return typ, names, vers, next, nil
+}
+
+// versionGlobals returns the type of the versions of an entry type, and the names
+// of the properties that belong to them.
+// The type is empty when the entry type does not use versions.
+func (h *pageHandler) versionGlobals(ctx context.Context, entryType string) (string, map[string]bool, error) {
+	globals := make(map[string]string)
+	for _, name := range []string{"version_type", "version_properties"} {
+		g, err := sqlite.GetGlobal(h.db, ctx, entryType, name)
+		if err != nil {
+			var e *forge.NotFoundError
+			if errors.As(err, &e) {
+				continue
+			}
+			return "", nil, err
+		}
+		globals[name] = strings.TrimSpace(g.Value)
+	}
+	names := make(map[string]bool)
+	for _, n := range strings.Fields(globals["version_properties"]) {
+		names[n] = true
+	}
+	return globals["version_type"], names, nil
+}
+
+// copiedProperties returns the names of the properties of a version that are copied to
+// its parent when it is current, and whether it is.
+// It returns no names when ent is not a version.
+func (h *pageHandler) copiedProperties(ctx context.Context, ent *forge.Entry) (map[string]bool, bool, error) {
+	if ent.Path == "/" {
+		return nil, false, nil
+	}
+	parent, err := sqlite.GetEntry(h.db, ctx, filepath.Dir(ent.Path))
+	if err != nil {
+		var e *forge.NotFoundError
+		if errors.As(err, &e) {
+			// The user may see only this entry.
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+	typ, names, err := h.versionGlobals(ctx, parent.Type)
+	if err != nil {
+		return nil, false, err
+	}
+	if typ == "" || typ != ent.Type {
+		return nil, false, nil
+	}
+	cur := parent.Property["version"]
+	return names, cur != nil && cur.Value == ent.Name(), nil
+}
+
+// nextVersionName suggests a name by adding one to the number of the last version that has one.
+// It returns an empty name when no version ends with a number.
+func nextVersionName(versions []*forge.Entry) string {
+	if len(versions) == 0 {
+		return "v001"
+	}
+	for _, v := range slices.Backward(versions) {
+		prefix := strings.TrimRight(v.Name(), "0123456789")
+		num := v.Name()[len(prefix):]
+		n, err := strconv.Atoi(num)
+		if err != nil {
+			continue
+		}
+		return fmt.Sprintf("%s%0*d", prefix, len(num), n+1)
+	}
+	return ""
 }
 
 // hiddenTypes returns the entry types that have the hidden global.

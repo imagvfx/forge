@@ -424,7 +424,7 @@ window.onload = () => {
 					if (!target) {
 						continue;
 					}
-					data.append("path", path);
+					data.append("path", propertyPath(path, "status"));
 					targets.push(target);
 				}
 				data.append("name", "status");
@@ -563,6 +563,9 @@ window.onload = () => {
 				hide = true;
 			}
 			if (cancelSubEntryAdding()) {
+				hide = true;
+			}
+			if (closeAddVersionBox()) {
 				hide = true;
 			}
 			if (hide) {
@@ -1432,7 +1435,7 @@ window.onload = () => {
 				return;
 			}
 			const ctg = infoCategory(info);
-			const infoHistoryPage = `/logs?path=${infoPath(info)}&category=${ctg}&name=${info.dataset.name}`;
+			const infoHistoryPage = `/logs?path=${historyPath(info)}&category=${ctg}&name=${info.dataset.name}`;
 			if (ctg == "property") {
 				location.href = infoHistoryPage;
 				return;
@@ -1660,7 +1663,7 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 			}
 			path += `/${sub}`;
 		}
-		paths.push(path);
+		paths.push(propertyPath(path, prop));
 	}
 	getProperties(paths, prop, (props) => {
 		const text = props.map((p) => p.Eval).join("\n");
@@ -2145,6 +2148,9 @@ function updateFromPropertyPicker() {
 			}
 			path += `/${sub}`;
 		}
+		if (ctg == "property") {
+			path = propertyPath(path, prop);
+		}
 		paths.push(path);
 	}
 	if (prop == "*environ" || prop == "*access") {
@@ -2251,6 +2257,20 @@ function refreshInfoValues(paths, ctg, name) {
 	});
 }
 
+// shownInfo returns the info of a property at the top of the page, for the version shown.
+function shownInfo(name) {
+	return document.querySelector(`.dirEntryInfo:not(.nodisplay)[data-category="property"][data-name="${name}"]`);
+}
+
+// propertyPath returns the path of the entry that has a property of the entry on the page.
+// It is that of the shown version for a property of versions.
+function propertyPath(path, name) {
+	if (path != document.querySelector(".dirEntry")?.dataset.entryPath) {
+		return path;
+	}
+	return shownInfo(name)?.dataset.entryPath || path;
+}
+
 // infoPath returns the path of the entry the info belongs to.
 // .entryInfo leaves it out to keep the page small, so it is read from .entry.
 function infoPath(info) {
@@ -2258,6 +2278,15 @@ function infoPath(info) {
 		return info.closest(".entry").dataset.entryPath;
 	}
 	return info.dataset.entryPath;
+}
+
+// historyPath returns the path of the entry whose history to show for the info.
+// For a property of versions it is the entry on the page, whose history has all of them.
+function historyPath(info) {
+	if (info.matches(".dirEntryInfo[data-category='property']")) {
+		return info.closest(".dirEntry").dataset.entryPath;
+	}
+	return infoPath(info);
 }
 
 // infoCategory returns the category of the info.
@@ -2361,6 +2390,140 @@ function printSelectionStatus() {
 		what = `${String(n)} entries`;
 	}
 	printStatus(`${what} selected`);
+}
+
+// showVersion shows the values of a version, which are already in the page.
+// Values that do not belong to versions stay as they are.
+window.showVersion = (name) => {
+	for (const v of document.querySelectorAll(".entryVersion")) {
+		v.classList.toggle("selected", v.dataset.version == name);
+	}
+	for (const link of document.querySelectorAll(".pathVersion")) {
+		link.classList.toggle("nodisplay", link.dataset.version != name);
+	}
+	const pastNames = new Set();
+	for (const elem of document.querySelectorAll("[data-past-version]")) {
+		const show = elem.dataset.pastVersion == name;
+		elem.classList.toggle("nodisplay", !show);
+		if (show && elem.dataset.name) {
+			pastNames.add(elem.dataset.name);
+		}
+	}
+	for (const info of document.querySelectorAll(`.dirEntryInfo[data-category="property"]:not(.pastInfo)`)) {
+		info.classList.toggle("nodisplay", pastNames.has(info.dataset.name));
+	}
+	const main = document.querySelector(".main");
+	main.classList.toggle("pastVersion", pastNames.size != 0);
+	main.classList.toggle("currentVersion", document.querySelector(".entryVersion.current.selected") != null);
+}
+
+// pickVersion shows a version, or takes the page back to how it was opened
+// when the version is already picked.
+window.pickVersion = (name) => {
+	const picked = document.querySelector(".pathVersion:not(.nodisplay)");
+	if (picked?.dataset.version != name) {
+		showVersion(name);
+		return;
+	}
+	showVersion("");
+	document.querySelector(".entryVersion.current")?.classList.add("selected");
+	document.querySelector(".entryVersions").classList.remove("active");
+}
+
+// addVersion adds a version, and shows it after loading the page again.
+// The entry stays on its current version until the new one is filled in.
+window.addVersion = (form) => {
+	const path = form.elements.path.value;
+	const version = form.elements.version.value.trim();
+	const data = new FormData();
+	data.set("path", `${path}/${version}`);
+	data.set("type", form.elements.type.value);
+	postForge("/api/add-entry", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		sessionStorage.setItem("addedVersion", JSON.stringify([path, version]));
+		location.href = path;
+	});
+	return false;
+}
+
+// A click on a version lets the keys move from it, until a click elsewhere.
+document.addEventListener("click", (event) => {
+	const onVersion = event.target.closest(".entryVersion") != null;
+	document.querySelector(".entryVersions")?.classList.toggle("active", onVersion);
+}, true);
+
+// Left and right keys show the previous and next version.
+document.addEventListener("keydown", (event) => {
+	if (event.key != "ArrowLeft" && event.key != "ArrowRight") {
+		return;
+	}
+	if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) {
+		return;
+	}
+	if (event.target.closest("input, textarea, select, [contenteditable]")) {
+		return;
+	}
+	if (document.querySelector("#updatePropertyPopup.expose, dialog[open]")) {
+		return;
+	}
+	const selected = document.querySelector(".entryVersions.active .entryVersion.selected");
+	const next = event.key == "ArrowLeft" ? selected?.previousElementSibling : selected?.nextElementSibling;
+	if (next?.classList.contains("entryVersion")) {
+		event.preventDefault();
+		showVersion(next.dataset.version);
+	}
+});
+
+const addVersionBox = document.querySelector(".addVersion");
+if (addVersionBox) {
+	const form = addVersionBox.querySelector("form");
+	addVersionBox.addEventListener("toggle", () => {
+		if (addVersionBox.open) {
+			form.elements.version.select();
+		} else {
+			form.reset();
+		}
+	});
+	document.addEventListener("click", (event) => {
+		if (!addVersionBox.contains(event.target)) {
+			addVersionBox.open = false;
+		}
+	}, true);
+}
+
+function closeAddVersionBox() {
+	if (!addVersionBox?.open) {
+		return false;
+	}
+	addVersionBox.open = false;
+	return true;
+}
+
+// switchVersion makes a version the current one.
+window.switchVersion = (path, version) => {
+	const data = new FormData();
+	data.set("path", path);
+	data.set("name", "version");
+	data.set("value", version);
+	postForge("/api/update-property", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		location.href = path;
+	});
+}
+
+if (sessionStorage.getItem("addedVersion")) {
+	const [path, version] = JSON.parse(sessionStorage.getItem("addedVersion"));
+	sessionStorage.removeItem("addedVersion");
+	if (document.querySelector(".dirEntry")?.dataset.entryPath == path) {
+		showVersion(version);
+		document.querySelector(".entryVersions")?.classList.add("active");
+	}
 }
 
 function openDeleteEntryDialog(paths) {
@@ -2540,7 +2703,11 @@ function toggleUpdatePropertyPopup(sel) {
 		for (const p of props) {
 			const opt = document.createElement("option");
 			opt.value = p;
-			const t = p || ">";
+			let t = p || ">";
+			const pastInfo = selEnt.classList.contains("dirEntry") && shownInfo(p)?.closest(".pastInfo");
+			if (pastInfo) {
+				t += `@${pastInfo.dataset.pastVersion}`;
+			}
 			opt.textContent = t;
 			if (p == prop) {
 				opt.selected = true;
@@ -2845,7 +3012,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		return;
 	} else {
 		const data = new FormData();
-		data.append("path", path)
+		data.append("path", propertyPath(path, prop))
 		data.append("name", prop)
 		postForge("/api/get-property", data, (p, err) => {
 			if (err) {
