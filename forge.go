@@ -47,6 +47,10 @@ func (e *Entry) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+// EntryFinder has the conditions for finding entries.
+// A nil field is not a condition.
+// Paths, ParentPaths, AncestorPaths, and Types find nothing when they are empty
+// but not nil.
 type EntryFinder struct {
 	ID            *int
 	ParentPath    *string

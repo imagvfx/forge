@@ -140,22 +140,26 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		keys = append(keys, "entries.path=?")
 		vals = append(vals, *find.Path)
 	}
-	if len(find.Paths) != 0 {
-		keys = append(keys, "entries.path IN (?"+strings.Repeat(", ?", len(find.Paths)-1)+")")
+	if find.Paths != nil {
+		qs := []string{}
 		for _, p := range find.Paths {
+			qs = append(qs, "?")
 			vals = append(vals, p)
 		}
+		keys = append(keys, "entries.path IN ("+strings.Join(qs, ", ")+")")
 	}
 	if find.ParentPath != nil {
 		keys = append(keys, "parents.path=?")
 		vals = append(vals, *find.ParentPath)
 		joins = append(joins, "LEFT JOIN entries AS parents ON entries.parent_id = parents.id")
 	}
-	if len(find.ParentPaths) != 0 {
-		keys = append(keys, "parents.path IN (?"+strings.Repeat(", ?", len(find.ParentPaths)-1)+")")
+	if find.ParentPaths != nil {
+		qs := []string{}
 		for _, p := range find.ParentPaths {
+			qs = append(qs, "?")
 			vals = append(vals, p)
 		}
+		keys = append(keys, "parents.path IN ("+strings.Join(qs, ", ")+")")
 		joins = append(joins, "LEFT JOIN entries AS parents ON entries.parent_id = parents.id")
 	}
 	if find.AncestorPath != nil {
@@ -164,7 +168,7 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		keys = append(keys, "entries.path GLOB ?")
 		vals = append(vals, strings.TrimSuffix(*find.AncestorPath, "/")+"/?*")
 	}
-	if len(find.AncestorPaths) != 0 {
+	if find.AncestorPaths != nil {
 		// Each subquery searches the path index on its own, while GLOBs joined
 		// with OR make SQLite scan every entry.
 		globs := make([]string, 0, len(find.AncestorPaths))
