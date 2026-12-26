@@ -18,7 +18,7 @@ name.
 
 ## Database Setup
 
-- `sqlite.Open` enables `PRAGMA journal_mode = wal`, `PRAGMA strict = ON`, and
+- `sqlite.Open` enables `PRAGMA journal_mode = wal` and
   `PRAGMA foreign_keys = ON`.
 - `sqlite.Init` creates all tables and indexes if they do not exist and seeds:
   - `root` entry type and `/` root entry (ID 1).

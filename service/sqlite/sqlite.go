@@ -19,9 +19,10 @@ func Open(path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Enable strict mode.
-	if _, err := db.Exec(`PRAGMA strict = ON;`); err != nil {
-		return nil, fmt.Errorf("strict mode: %w", err)
+	// sql.Open does not connect yet.
+	err = db.Ping()
+	if err != nil {
+		return nil, err
 	}
 	return db, nil
 }
