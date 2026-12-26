@@ -414,6 +414,21 @@ var testFinds = []struct {
 		wantRes: []string{"/test", "/test/shot/cg/0010"},
 	},
 	{
+		label:   "empty paths",
+		finder:  forge.EntryFinder{Paths: []string{}},
+		wantRes: []string{},
+	},
+	{
+		label:   "empty parent paths",
+		finder:  forge.EntryFinder{ParentPaths: []string{}},
+		wantRes: []string{},
+	},
+	{
+		label:   "empty ancestor paths",
+		finder:  forge.EntryFinder{AncestorPaths: []string{}},
+		wantRes: []string{},
+	},
+	{
 		label:   "parent of /test/shot/cg",
 		finder:  forge.EntryFinder{ChildPath: ptr("/test/shot/cg")},
 		wantRes: []string{"/", "/test", "/test/shot"},
