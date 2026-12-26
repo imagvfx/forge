@@ -258,16 +258,12 @@ func nearestOfTypes(ents []*forge.Entry, types []string, findEntries func(find f
 	}
 	// Find the entries of the types among the paths.
 	found := make(map[string]*forge.Entry)
-	for len(toFind) != 0 {
-		n := min(len(toFind), 500)
-		chunk, err := findEntries(forge.EntryFinder{Paths: toFind[:n], Types: types})
-		if err != nil {
-			return nil, err
-		}
-		for _, ent := range chunk {
-			found[ent.Path] = ent
-		}
-		toFind = toFind[n:]
+	ofTypes, err := findEntries(forge.EntryFinder{Paths: toFind, Types: types})
+	if err != nil {
+		return nil, err
+	}
+	for _, ent := range ofTypes {
+		found[ent.Path] = ent
 	}
 	// Pick the nearest one found for each entry, from itself up.
 	nearest := make(map[string]*forge.Entry)
