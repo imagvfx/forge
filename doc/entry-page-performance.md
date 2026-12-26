@@ -39,8 +39,9 @@ Fixed:
   from 1.19 s to 0.91 s as a normal user. The shot search stayed the same.
 - Typed sub-entries: parts expose `part elem`, so the part search ran one
   `AncestorPath` query per part, 2,951 queries of about 0.05 ms each, for
-  about 0.2 s. They are now read in chunks of 500 paths
-  (`EntryFinder.AncestorPaths`), with one `UNION ALL` subquery per path.
+  about 0.2 s. They are now read together (`EntryFinder.AncestorPaths`),
+  with one `UNION ALL` subquery per path. `FindEntries` splits long path
+  lists into chunks of 500 by itself, so callers pass all paths at once.
   GLOBs joined with `OR` scan every entry from three patterns up. One query
   under the common ancestor of the results was also tried. It read every
   part under the show with its properties and access checks, so a part
