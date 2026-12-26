@@ -2440,7 +2440,7 @@ function toggleUpdatePropertyPopup(sel) {
 			sub = ent.dataset.sub;
 		}
 		let ctg = "property";
-		let prop = LastPickedProperty[ent.dataset.entryType];
+		let prop = LastPickedProperty[ent.dataset.entryType] || "";
 		let withStatus = false;
 		const info = sel.closest(".info");
 		if (info) {
