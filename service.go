@@ -3,7 +3,6 @@ package forge
 import (
 	"context"
 	"fmt"
-	"time"
 )
 
 type NotFoundError struct {
@@ -40,16 +39,11 @@ type contextKey int
 
 const (
 	contextIDContextKey = contextKey(iota + 1)
-	timeContextKey
 	userNameContextKey
 )
 
 func ContextWithContextID(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, contextIDContextKey, id)
-}
-
-func ContextWithTime(ctx context.Context, creation time.Time) context.Context {
-	return context.WithValue(ctx, timeContextKey, creation)
 }
 
 func ContextWithUserName(ctx context.Context, email string) context.Context {
@@ -62,10 +56,6 @@ func ContextIDFromContext(ctx context.Context) string {
 		return ""
 	}
 	return id.(string)
-}
-
-func TimeFromContext(ctx context.Context) time.Time {
-	return ctx.Value(timeContextKey).(time.Time)
 }
 
 func UserNameFromContext(ctx context.Context) string {
