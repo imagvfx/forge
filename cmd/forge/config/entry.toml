@@ -176,3 +176,15 @@ properties = [
 	"confirm text",
 	"note text",
 ]
+
+
+[[types]]
+
+name = "version"
+
+properties = [
+	"review text",
+	"preview text",
+	"output text",
+	"tag tag",
+]

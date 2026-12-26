@@ -261,7 +261,9 @@ func UpdateProperty(db *sql.DB, ctx context.Context, upd forge.PropertyUpdater) 
 	return nil
 }
 
-func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) error {
+// setProperty updates a property of an entry only, and logs it as the action.
+// Use updateProperty, unless its current version should stay as it is.
+func setProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater, action string) error {
 	var deferredErr error
 	err := userWrite(tx, ctx, upd.EntryPath)
 	if err != nil {
@@ -404,7 +406,7 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 	err = addLog(tx, ctx, &forge.Log{
 		EntryPath: p.EntryPath,
 		User:      user,
-		Action:    "update",
+		Action:    action,
 		Category:  "property",
 		Name:      p.Name,
 		Type:      p.Type,

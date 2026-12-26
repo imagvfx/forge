@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -208,5 +209,96 @@ func TestAssignedThumbnails(t *testing.T) {
 	want := map[string]string{"/s/b": "/s/b", "/s/b/comp": "/s/b"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestVersionPages(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := adminContext()
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	update := func(path, name, val string) {
+		t.Helper()
+		check(sqlite.UpdateProperty(db, ctx, forge.PropertyUpdater{EntryPath: path, Name: name, Value: &val}))
+	}
+	check(sqlite.AddUser(db, ctx, &forge.User{Name: "admin@imagvfx.com"}))
+	for _, typ := range []string{"part", "take"} {
+		check(sqlite.AddEntryType(db, ctx, typ))
+		check(sqlite.AddDefault(db, ctx, &forge.Default{EntryType: typ, Category: "property", Name: "note", Type: "text"}))
+	}
+	check(sqlite.AddDefault(db, ctx, &forge.Default{EntryType: "part", Category: "property", Name: "version", Type: "text"}))
+	check(sqlite.AddGlobal(db, ctx, &forge.Global{EntryType: "part", Name: "version_type", Type: "text", Value: "take"}))
+	check(sqlite.AddGlobal(db, ctx, &forge.Global{EntryType: "part", Name: "version_properties", Type: "text", Value: "note"}))
+	check(sqlite.AddEntry(db, ctx, &forge.Entry{Path: "/a", Type: "part"}))
+	update("/a", "note", "before")
+	for _, v := range []string{"v001", "v002"} {
+		check(sqlite.AddEntry(db, ctx, &forge.Entry{Path: "/a/" + v, Type: "take"}))
+		update("/a", "version", v)
+		update("/a", "note", "note of "+v)
+	}
+	// A late change on a past version stays with that version.
+	update("/a/v001", "note", "late")
+	ent, err := sqlite.GetEntry(db, ctx, "/a")
+	check(err)
+	h := &pageHandler{db: db}
+	for path, want := range map[string]string{"/a": "map[] false", "/a/v001": "map[note:true] false", "/a/v002": "map[note:true] true"} {
+		e, err := sqlite.GetEntry(db, ctx, path)
+		check(err)
+		names, current, err := h.copiedProperties(ctx, e)
+		check(err)
+		got := fmt.Sprint(names, current)
+		if got != want {
+			t.Errorf("%v: got %v, want %v", path, got, want)
+		}
+	}
+	history := func(name string) []string {
+		t.Helper()
+		groups, err := h.itemHistory(ctx, ent, "property", name)
+		check(err)
+		got := make([]string, 0)
+		for _, g := range groups {
+			for _, l := range g.Logs {
+				got = append(got, g.Version+":"+l.Value)
+			}
+		}
+		return got
+	}
+	want := []string{":before", "v001:note of v001", "v001:late", "v002:note of v002"}
+	got := history("note")
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	want = []string{":v001", ":v002"}
+	got = history("version")
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	// The current version comes last, even without a log.
+	check(sqlite.AddEntry(db, ctx, &forge.Entry{Path: "/a/v000", Type: "take"}))
+	update("/a", "version", "v000")
+	ent, err = sqlite.GetEntry(db, ctx, "/a")
+	check(err)
+	groups, err := h.itemHistory(ctx, ent, "property", "note")
+	check(err)
+	got = make([]string, 0)
+	for _, g := range groups {
+		got = append(got, fmt.Sprintf("%v later=%v norevert=%v", g.Version, g.Later, g.NoRevert))
+	}
+	want = []string{
+		" later=false norevert=true",
+		"v001 later=true norevert=false",
+		"v002 later=true norevert=false",
+		"v000 later=false norevert=false",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

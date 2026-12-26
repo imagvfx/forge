@@ -10,6 +10,7 @@
 	<body> [
 		{{template "nav.bml" $}}
 		<div class="main"
+			data-hidden-types="{{range $.HiddenTypes}}{{.}} {{end}}"
 			data-copy-path-remap-from="{{remapFrom $.UserSetting.CopyPathRemap}}"
 			data-copy-path-remap-to="{{remapTo $.UserSetting.CopyPathRemap}}"
 			data-current-select-status-menu=""> [
@@ -103,13 +104,22 @@
 						{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 						{{$s := index $.DirEntry.Property "status"}}
 						{{$ts := index $.DirEntry.Property "temp_status"}}
-						<div class="statusDot" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
+						{{$curName := ""}}{{with $p := index $.DirEntry.Property "version"}}{{$curName = $p.Value}}{{end}}
+						<div class="statusDot" data-entry-path="{{if $s}}{{$s.EntryPath}}{{else}}{{$.DirEntry.Path}}{{end}}" data-entry-type="{{$.DirEntry.Type}}" data-value="{{if $s}}{{$s.Value}}{{end}}" data-temp="{{if and $ts (ne (trim $ts.Value) "")}}1{{end}}"> []
 						<div class="dirEntryTitle"> [
 							{{pathLinks $.DirEntry.Path}}
+							{{range $v := $.Versions}}
+							<a class="pathLink pathVersion nodisplay" data-version="{{$v.Name}}" href="{{$v.Path}}"> [@{{$v.Name}}]
+							{{end}}
 							{{if recent $.DirEntry.UpdatedAt $.UserSetting.UpdateMarkerLasts}}
 							<div class="recentlyUpdatedDot forEntry"> []
 							{{end}}
 							<div class="copyCurrentPathButton"> []
+							{{if $.UserWritable}}
+							{{range $v := $.Versions}}{{if ne $v.Name $curName}}
+							<button class="versionButton nodisplay" data-past-version="{{$v.Name}}" onclick="switchVersion({{$.DirEntry.Path}}, {{$v.Name}})"> [Make current]
+							{{end}}{{end}}
+							{{end}}
 						]
 						{{if $.DirEntry.Archived}}
 						<div class="archivedIcon" title="archived"> []
@@ -148,6 +158,32 @@
 							{{end}}
 						]
 					]
+					{{$canAdd := and $.VersionType $.UserWritable}}
+					{{if or $.Versions $canAdd}}
+					<div class="entryVersions"> [
+						{{range $v := $.Versions}}
+						{{$isCur := eq $v.Name $curName}}
+						<div class="entryVersion {{if $isCur}}current selected{{end}}" data-version="{{$v.Name}}" onclick="pickVersion({{$v.Name}})" title="{{if $isCur}}current · {{end}}{{$v.CreatedAt.Local.Format "2006-01-02"}}"> [
+							<div> [{{$v.Name}}]
+						]
+						{{end}}
+						<div class="flexSpacer"> []
+						{{if $canAdd}}
+						<details class="addVersion"> [
+							<summary class="versionButton"> [Add version]
+							<form onsubmit="return addVersion(this);"> [
+								<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
+								<input name="type" type="hidden" value="{{$.VersionType}}"> []
+								<input name="version" type="text" value="{{$.NextVersionName}}" placeholder="version" required> []
+								<button class="versionButton"> [Add]
+							]
+						]
+						{{end}}
+						{{if $.Versions}}
+						<a class="versionButton allVersions" href="/{{topName $.DirEntry.Path}}?search=type%3D{{$.VersionType}}+path:{{$.DirEntry.Path}}/" title="show the versions in a list"> [All versions]
+						{{end}}
+					]
+					{{end}}
 					<div class="dirEntryBottom" data-selected-category="{{$.UserSetting.EntryPageSelectedCategory}}" data-show-hidden="{{$.UserSetting.EntryPageShowHiddenProperty}}"> [
 						<div class="dirEntryThumbnailContainer"> [
 							{{$thumbnailPath := index $.ThumbnailPath $.DirEntry.Path}}
@@ -184,8 +220,23 @@
 						<div class="dirEntryInfos"> [
 							{{$propFilters := index $.PropertyFilters $.DirEntry.Type}}
 							{{range $name := $propFilters}}
+							{{range $v := $.Versions}}{{if ne $v.Name $curName}}
+							{{if index $.VersionProperties $name}}
+							{{with $p := index $v.Property $name}}
+							<div class="dirEntryInfo info pastInfo nodisplay" data-category="property" data-entry-path="{{$p.EntryPath}}" data-past-version="{{$v.Name}}" data-name="{{$p.Name}}"> [
+								<div class="infoTop copyable"> [
+									<div class="infoTitle"> [
+										{{$p.Name}}
+									]
+									<div class="infoContextMenuLoader"> [&middot;&middot;&middot;]
+								]
+								{{infoValueElement $p}}
+							]
+							{{end}}
+							{{end}}
+							{{end}}{{end}}
 							{{with $p := index $.DirEntry.Property $name}}
-							<div class="dirEntryInfo info" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
+							<div class="dirEntryInfo info{{if index $.VersionProperties $name}} versionInfo{{end}}{{if index $.CopiedProperties $name}} copiedInfo{{if $.IsCurrentVersion}} currentInfo{{end}}{{end}}" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
 								<div class="infoTop copyable"> [
 									<div class="infoTitle"> [
 										{{$p.Name}}
@@ -201,8 +252,24 @@
 							{{end}}
 							{{end}}
 							{{range $name := $.DirEntryHiddenProperties}}
+							{{range $v := $.Versions}}{{if ne $v.Name $curName}}
+							{{if index $.VersionProperties $name}}
+							{{with $p := index $v.Property $name}}
+							<div class="dirEntryInfo info pastInfo hiddenProperty nodisplay" data-category="property" data-entry-path="{{$p.EntryPath}}" data-past-version="{{$v.Name}}" data-name="{{$p.Name}}"> [
+								<div class="infoTop copyable"> [
+									<div class="infoTitle"> [
+										<div class="hiddenPropertyIcon"> []
+										{{$p.Name}}
+									]
+									<div class="infoContextMenuLoader"> [&middot;&middot;&middot;]
+								]
+								{{infoValueElement $p}}
+							]
+							{{end}}
+							{{end}}
+							{{end}}{{end}}
 							{{with $p := index $.DirEntry.Property $name}}
-							<div class="dirEntryInfo info hiddenProperty" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
+							<div class="dirEntryInfo info hiddenProperty{{if index $.VersionProperties $name}} versionInfo{{end}}{{if index $.CopiedProperties $name}} copiedInfo{{if $.IsCurrentVersion}} currentInfo{{end}}{{end}}" data-category="property" data-entry-path="{{$p.EntryPath}}" data-name="{{$p.Name}}"> [
 								<div class="infoTop copyable"> [
 									<div class="infoTitle"> [
 										<div class="hiddenPropertyIcon"> []

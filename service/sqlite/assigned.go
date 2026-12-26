@@ -358,7 +358,7 @@ func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until 
 		JOIN entries ON logs.entry_id = entries.id
 		WHERE logs.id > ?
 			AND logs.id <= ?
-			AND logs.action IN ('update', 'delete')
+			AND logs.action IN ('update', 'copy', 'delete')
 			AND logs.ctg IN ('property', 'environ')
 		ORDER BY logs.id DESC
 	`,
@@ -396,7 +396,7 @@ func updatesByOthers(tx *sql.Tx, ctx context.Context, user string, after, until 
 		if later && !diffTypes[l.Type] {
 			continue
 		}
-		if l.Action != "update" {
+		if l.Action == "delete" {
 			continue
 		}
 		if l.User == user {

@@ -54,7 +54,7 @@ window.onload = () => {
 			if (propLink.classList.contains("assetLink")) {
 				query = `asset=${propLink.dataset.entryPath}`;
 			}
-			searchProperty(query, event.shiftKey);
+			searchProperty(query, event.shiftKey, hiddenTypeOf(propLink));
 			return;
 		}
 		if (event.target.id == "infoHistoryLink") {
@@ -424,12 +424,12 @@ window.onload = () => {
 					if (!target) {
 						continue;
 					}
-					data.append("path", path);
+					data.append("path", propertyPath(path, "status"));
 					targets.push(target);
 				}
 				data.append("name", "status");
 				data.append("value", item.dataset.value);
-				postForge("/api/update-property", data, (_, err) => {
+				postForge("/api/update-property", data, (changes, err) => {
 					if (err) {
 						printErrorStatus(err);
 						return;
@@ -437,6 +437,7 @@ window.onload = () => {
 					for (const target of targets) {
 						target.dataset.value = item.dataset.value;
 					}
+					refreshChanges(changes);
 					const popup = document.querySelector("#updatePropertyPopup");
 					popup.classList.remove("expose");
 				});
@@ -452,7 +453,11 @@ window.onload = () => {
 					path += `/${popup.dataset.sub}`;
 				}
 				const prop = history.closest(".propertyPicker").querySelector(".propertyPickerName").dataset.value;
-				window.location.href = `/logs?path=${path}&category=property&name=${prop}`;
+				let hash = "";
+				if (path == document.querySelector(".dirEntry").dataset.entryPath) {
+					hash = historyHash(shownInfo(prop));
+				}
+				window.location.href = `/logs?path=${path}&category=property&name=${prop}${hash}`;
 			}
 		} else if (startedInPropertyPopup) {
 			hide = true;
@@ -562,6 +567,9 @@ window.onload = () => {
 				hide = true;
 			}
 			if (cancelSubEntryAdding()) {
+				hide = true;
+			}
+			if (closeAddVersionBox()) {
 				hide = true;
 			}
 			if (hide) {
@@ -1431,9 +1439,9 @@ window.onload = () => {
 				return;
 			}
 			const ctg = infoCategory(info);
-			const infoHistoryPage = `/logs?path=${infoPath(info)}&category=${ctg}&name=${info.dataset.name}`;
+			const infoHistoryPage = `/logs?path=${historyPath(info)}&category=${ctg}&name=${info.dataset.name}`;
 			if (ctg == "property") {
-				location.href = infoHistoryPage;
+				location.href = infoHistoryPage + historyHash(info);
 				return;
 			}
 			const menu = document.getElementById("infoContextMenu");
@@ -1659,7 +1667,7 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 			}
 			path += `/${sub}`;
 		}
-		paths.push(path);
+		paths.push(propertyPath(path, prop));
 	}
 	getProperties(paths, prop, (props) => {
 		const text = props.map((p) => p.Eval).join("\n");
@@ -1826,9 +1834,20 @@ function goSearch(query) {
 	location.href = `${area.dataset.searchFrom}?${p.toString()}`;
 }
 
+// hiddenTypeOf returns the type of the entries elem belongs to, if it is hidden.
+// A search has to have that type to find them.
+// The tags above the list belong to all of the listed entries.
+function hiddenTypeOf(elem) {
+	const hiddenTypes = document.querySelector(".main").dataset.hiddenTypes.split(" ");
+	const ent = elem.closest(".entry, .dirEntry") || document.querySelector(".entry");
+	const typ = ent?.dataset.entryType;
+	return hiddenTypes.includes(typ) ? typ : "";
+}
+
 // searchProperty searches entries only with the query.
 // When add is true, it adds the query to the current search instead.
-function searchProperty(query, add) {
+// It adds typ to the search too, unless it is empty or the search has a type.
+function searchProperty(query, add, typ) {
 	const area = document.querySelector("#searchArea");
 	const url = new URL(area.dataset.searchFrom, window.location.origin);
 	if (add) {
@@ -1839,6 +1858,9 @@ function searchProperty(query, add) {
 	const current = p.get("search_query") || p.get("search") || "";
 	p.delete("search_query");
 	const words = current.split(" ").filter((w) => w);
+	if (typ && !words.some((w) => /^type[=:]/.test(w))) {
+		words.push(`type=${typ}`);
+	}
 	if (!words.includes(query)) {
 		words.push(query);
 	}
@@ -2130,6 +2152,9 @@ function updateFromPropertyPicker() {
 			}
 			path += `/${sub}`;
 		}
+		if (ctg == "property") {
+			path = propertyPath(path, prop);
+		}
 		paths.push(path);
 	}
 	if (prop == "*environ" || prop == "*access") {
@@ -2170,7 +2195,7 @@ function updateFromPropertyPicker() {
 		// update should add the info to the entry in that case.
 		url = `/api/add-or-update-${ctg}`;
 	}
-	postForge(url, data, (_, err) => {
+	postForge(url, data, (changes, err) => {
 		if (err) {
 			nameInput.dataset.error = "1";
 			printErrorStatus(err);
@@ -2180,6 +2205,9 @@ function updateFromPropertyPicker() {
 		nameInput.dataset.modified = "";
 		const refreshPaths = paths.filter((path) => findInfo(path, ctg, prop));
 		refreshInfoValues(refreshPaths, ctg, prop);
+		if (ctg == "property") {
+			refreshChanges(changes.filter((c) => c.Name != prop || !paths.includes(c.Path)));
+		}
 		if (popupHandle.classList.contains("infoTitle")) {
 			popup.classList.remove("expose");
 			popupHandle.classList.remove("popupHandle");
@@ -2188,6 +2216,27 @@ function updateFromPropertyPicker() {
 		}
 		printStatus("done");
 	});
+}
+
+// refreshChanges updates the infos and the status colors on the page for the changed properties.
+function refreshChanges(changes) {
+	const pathsByName = {};
+	for (const c of changes) {
+		if (c.Name == "status") {
+			const path = `[data-entry-path="${c.Path}"]`;
+			const elems = document.querySelectorAll(`.statusDot${path}, .entry${path} .statusDot, .subEntry${path}`);
+			for (const el of elems) {
+				el.dataset.value = c.Value;
+			}
+		}
+		if (findInfo(c.Path, "property", c.Name)) {
+			pathsByName[c.Name] ??= [];
+			pathsByName[c.Name].push(c.Path);
+		}
+	}
+	for (const name in pathsByName) {
+		refreshInfoValues(pathsByName[name], "property", name);
+	}
 }
 
 // refreshInfoValues replaces the value of an info at each path with the one rendered by the server.
@@ -2212,6 +2261,20 @@ function refreshInfoValues(paths, ctg, name) {
 	});
 }
 
+// shownInfo returns the info of a property at the top of the page, for the version shown.
+function shownInfo(name) {
+	return document.querySelector(`.dirEntryInfo:not(.nodisplay)[data-category="property"][data-name="${name}"]`);
+}
+
+// propertyPath returns the path of the entry that has a property of the entry on the page.
+// It is that of the shown version for a property of versions.
+function propertyPath(path, name) {
+	if (path != document.querySelector(".dirEntry")?.dataset.entryPath) {
+		return path;
+	}
+	return shownInfo(name)?.dataset.entryPath || path;
+}
+
 // infoPath returns the path of the entry the info belongs to.
 // .entryInfo leaves it out to keep the page small, so it is read from .entry.
 function infoPath(info) {
@@ -2219,6 +2282,25 @@ function infoPath(info) {
 		return info.closest(".entry").dataset.entryPath;
 	}
 	return info.dataset.entryPath;
+}
+
+// historyPath returns the path of the entry whose history to show for the info.
+// For a property of versions it is the entry on the page, whose history has all of them.
+function historyPath(info) {
+	if (info.matches(".dirEntryInfo[data-category='property']")) {
+		return info.closest(".dirEntry").dataset.entryPath;
+	}
+	return infoPath(info);
+}
+
+// historyHash returns the url hash that opens the history at the past version of the info.
+// It is empty when the info is not of a past version.
+function historyHash(info) {
+	const version = info?.dataset.pastVersion;
+	if (!version) {
+		return "";
+	}
+	return `#version-${encodeURIComponent(version)}`;
 }
 
 // infoCategory returns the category of the info.
@@ -2248,6 +2330,15 @@ function refreshInfoValue(path, ctg, name, v) {
 	if (!infoElem) {
 		return
 	}
+	refreshInfoElem(infoElem, v);
+	// A version is shown both at the top and in the list.
+	const inList = document.querySelector(`.entry[data-entry-path='${path}'] .entryInfo[data-name='${name}']`);
+	if (ctg == "property" && inList && inList != infoElem) {
+		refreshInfoElem(inList, v);
+	}
+}
+
+function refreshInfoElem(infoElem, v) {
 	const valueElem = infoElem.querySelector(".infoValue");
 	if (valueElem) {
 		valueElem.outerHTML = v.HTML;
@@ -2313,6 +2404,140 @@ function printSelectionStatus() {
 		what = `${String(n)} entries`;
 	}
 	printStatus(`${what} selected`);
+}
+
+// showVersion shows the values of a version, which are already in the page.
+// Values that do not belong to versions stay as they are.
+window.showVersion = (name) => {
+	for (const v of document.querySelectorAll(".entryVersion")) {
+		v.classList.toggle("selected", v.dataset.version == name);
+	}
+	for (const link of document.querySelectorAll(".pathVersion")) {
+		link.classList.toggle("nodisplay", link.dataset.version != name);
+	}
+	const pastNames = new Set();
+	for (const elem of document.querySelectorAll("[data-past-version]")) {
+		const show = elem.dataset.pastVersion == name;
+		elem.classList.toggle("nodisplay", !show);
+		if (show && elem.dataset.name) {
+			pastNames.add(elem.dataset.name);
+		}
+	}
+	for (const info of document.querySelectorAll(`.dirEntryInfo[data-category="property"]:not(.pastInfo)`)) {
+		info.classList.toggle("nodisplay", pastNames.has(info.dataset.name));
+	}
+	const main = document.querySelector(".main");
+	main.classList.toggle("pastVersion", pastNames.size != 0);
+	main.classList.toggle("currentVersion", document.querySelector(".entryVersion.current.selected") != null);
+}
+
+// pickVersion shows a version, or takes the page back to how it was opened
+// when the version is already picked.
+window.pickVersion = (name) => {
+	const picked = document.querySelector(".pathVersion:not(.nodisplay)");
+	if (picked?.dataset.version != name) {
+		showVersion(name);
+		return;
+	}
+	showVersion("");
+	document.querySelector(".entryVersion.current")?.classList.add("selected");
+	document.querySelector(".entryVersions").classList.remove("active");
+}
+
+// addVersion adds a version, and shows it after loading the page again.
+// The entry stays on its current version until the new one is filled in.
+window.addVersion = (form) => {
+	const path = form.elements.path.value;
+	const version = form.elements.version.value.trim();
+	const data = new FormData();
+	data.set("path", `${path}/${version}`);
+	data.set("type", form.elements.type.value);
+	postForge("/api/add-entry", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		sessionStorage.setItem("addedVersion", JSON.stringify([path, version]));
+		location.href = path;
+	});
+	return false;
+}
+
+// A click on a version lets the keys move from it, until a click elsewhere.
+document.addEventListener("click", (event) => {
+	const onVersion = event.target.closest(".entryVersion") != null;
+	document.querySelector(".entryVersions")?.classList.toggle("active", onVersion);
+}, true);
+
+// Left and right keys show the previous and next version.
+document.addEventListener("keydown", (event) => {
+	if (event.key != "ArrowLeft" && event.key != "ArrowRight") {
+		return;
+	}
+	if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) {
+		return;
+	}
+	if (event.target.closest("input, textarea, select, [contenteditable]")) {
+		return;
+	}
+	if (document.querySelector("#updatePropertyPopup.expose, dialog[open]")) {
+		return;
+	}
+	const selected = document.querySelector(".entryVersions.active .entryVersion.selected");
+	const next = event.key == "ArrowLeft" ? selected?.previousElementSibling : selected?.nextElementSibling;
+	if (next?.classList.contains("entryVersion")) {
+		event.preventDefault();
+		showVersion(next.dataset.version);
+	}
+});
+
+const addVersionBox = document.querySelector(".addVersion");
+if (addVersionBox) {
+	const form = addVersionBox.querySelector("form");
+	addVersionBox.addEventListener("toggle", () => {
+		if (addVersionBox.open) {
+			form.elements.version.select();
+		} else {
+			form.reset();
+		}
+	});
+	document.addEventListener("click", (event) => {
+		if (!addVersionBox.contains(event.target)) {
+			addVersionBox.open = false;
+		}
+	}, true);
+}
+
+function closeAddVersionBox() {
+	if (!addVersionBox?.open) {
+		return false;
+	}
+	addVersionBox.open = false;
+	return true;
+}
+
+// switchVersion makes a version the current one.
+window.switchVersion = (path, version) => {
+	const data = new FormData();
+	data.set("path", path);
+	data.set("name", "version");
+	data.set("value", version);
+	postForge("/api/update-property", data, (_, err) => {
+		if (err) {
+			printErrorStatus(err);
+			return;
+		}
+		location.href = path;
+	});
+}
+
+if (sessionStorage.getItem("addedVersion")) {
+	const [path, version] = JSON.parse(sessionStorage.getItem("addedVersion"));
+	sessionStorage.removeItem("addedVersion");
+	if (document.querySelector(".dirEntry")?.dataset.entryPath == path) {
+		showVersion(version);
+		document.querySelector(".entryVersions")?.classList.add("active");
+	}
 }
 
 function openDeleteEntryDialog(paths) {
@@ -2440,7 +2665,7 @@ function toggleUpdatePropertyPopup(sel) {
 			sub = ent.dataset.sub;
 		}
 		let ctg = "property";
-		let prop = LastPickedProperty[ent.dataset.entryType];
+		let prop = LastPickedProperty[ent.dataset.entryType] || "";
 		let withStatus = false;
 		const info = sel.closest(".info");
 		if (info) {
@@ -2492,7 +2717,11 @@ function toggleUpdatePropertyPopup(sel) {
 		for (const p of props) {
 			const opt = document.createElement("option");
 			opt.value = p;
-			const t = p || ">";
+			let t = p || ">";
+			const pastInfo = selEnt.classList.contains("dirEntry") && shownInfo(p)?.closest(".pastInfo");
+			if (pastInfo) {
+				t += `@${pastInfo.dataset.pastVersion}`;
+			}
 			opt.textContent = t;
 			if (p == prop) {
 				opt.selected = true;
@@ -2797,7 +3026,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		return;
 	} else {
 		const data = new FormData();
-		data.append("path", path)
+		data.append("path", propertyPath(path, prop))
 		data.append("name", prop)
 		postForge("/api/get-property", data, (p, err) => {
 			if (err) {

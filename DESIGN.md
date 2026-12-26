@@ -54,6 +54,27 @@ archived to hide them from default views and searches without deleting them.
   derived data: replacing the image clears it, and an export can fill it in
   without access checks or logs. See `doc/thumbnail.md`.
 
+### Version
+
+A version is an entry under the entry it is a version of, such as `v003` of a
+part. It is one submission with its own paths and direction, so the next one
+adds a new version and leaves the old one as it was. The status is where the
+work of the part is now, so it stays on the part.
+
+- Type: each entry type chooses the type of its versions, so versions of parts
+  and shots can have different properties. A type without one has no versions.
+- Current version: an entry names one of its versions as the current one. The
+  version owns the values, and the entry keeps a copy, so lists and searches
+  of entries need not read versions. A change on either one changes both.
+- Adding: a version is added like any other entry, and holds only what was
+  submitted with it. It does not become current by itself, so it can be filled
+  in first, and what it shows is what its parent will have.
+- Losing it: when the current version is renamed or deleted, the entry keeps
+  the values and works as one without versions.
+- Lists: a type can be hidden, and versions are. Entries of a hidden type stay
+  out of lists and searches unless asked for, as each version would come along
+  with its entry.
+
 ### Property
 
 A property is a typed attribute scoped to a single entry. Properties are not
@@ -112,6 +133,9 @@ can be viewed and undone as a unit.
   context. Each item goes back to its value before the change, or to the
   default when there is none. Tag and entry link values flip the added and
   removed lines instead, so later edits to other lines stay.
+- Copies: a value an entry takes from its version is logged as a copy. A revert
+  changes only the version it came from, and the copy follows. The history of
+  an entry shows the changes of each version instead of the copies.
 - A revert changes every item or none: if the user cannot change one of them,
   the whole revert fails, so a bulk update is never left half undone.
 - Items that already hold the earlier value are skipped. A revert is a normal

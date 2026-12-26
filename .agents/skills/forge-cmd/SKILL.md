@@ -79,6 +79,8 @@ context.
 - `httpStatusFromError` maps `nil` to 200, `forge.NotFoundError` to 404,
   `forge.UnauthorizedError` to 401, and other errors to 400.
 - `/api/update-property` sets one value on many `path`s, each saved on its own.
+  It returns every changed property, so the page can also refresh an entry and
+  its current version together.
   `/api/update-properties` takes repeated `path`, `name`, and `value` matched by
   order, like `/api/get-properties`, and saves all of them or none.
 - Templates are loaded from `tmpl/*` via `github.com/kybin/bml`.
@@ -118,6 +120,17 @@ context.
 - Entry DOM hierarchy uses `.dirEntry` (current directory entry at the top),
   `.entry` (listed child or search result entries), and `.subEntry` (nested
   inside `.entry`).
+- Entry pages leave out sub entries of types with the `hidden` global. The
+  button at the end of the version row lists versions by their type.
+- The version row at the top of an entry page switches versions in the page.
+  Values of versions are infos of the version entries, so `propertyPath` in
+  `entry.js` gives the entry to read or save for the version shown. History is
+  the exception: for any version shown it opens that of the entry itself,
+  which has the logs before the versions and then those of each version, with
+  the current one at the end.
+- On the page of a version, the values copied to its parent have a background:
+  yellow for a past version, and blue for the current one. The page of the
+  parent uses the same colors for the version picked in the version row.
 - Multi-selection works at the `.entry` level only, not `.subEntry`.
 - Property popups for `.entry` and its `.subEntry` items open only in edit
   mode, while `.dirEntry` triggers work in normal mode too.
