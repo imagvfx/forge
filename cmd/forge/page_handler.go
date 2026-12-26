@@ -428,34 +428,49 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 	}
 	newSubEnts := make(map[string]*forge.Entry)
 	if len(sq.gets) > 0 {
+		// Collect the ancestor paths of entries that are not of the types.
+		ancPaths := make([]string, 0)
+		seen := make(map[string]bool)
 		for _, ent := range subEnts {
-			for _, typ := range sq.gets {
-				if typ == ent.Type {
-					newSubEnts[ent.Path] = ent
-					break
-				}
-			}
-			if _, ok := newSubEnts[ent.Path]; ok {
-				// ent is already one of the needed types.
+			if slices.Contains(sq.gets, ent.Type) {
+				newSubEnts[ent.Path] = ent
 				continue
 			}
-			// get the ancestor of the types, if there is one.
-			ancs, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{
-				ChildPath: &ent.Path,
-				Types:     sq.gets,
-			})
+			for p := ent.Path; p != "/"; {
+				p = filepath.Dir(p)
+				if seen[p] {
+					// The paths above it are collected too.
+					break
+				}
+				seen[p] = true
+				ancPaths = append(ancPaths, p)
+			}
+		}
+		// Read the ancestors of the types.
+		ancs := make(map[string]*forge.Entry)
+		for len(ancPaths) != 0 {
+			n := min(len(ancPaths), 500)
+			found, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{Paths: ancPaths[:n], Types: sq.gets})
 			if err != nil {
 				return err
 			}
-			if len(ancs) == 0 {
+			for _, anc := range found {
+				ancs[anc.Path] = anc
+			}
+			ancPaths = ancPaths[n:]
+		}
+		// Get the nearest ancestor of each entry, if there is one.
+		for _, ent := range subEnts {
+			if newSubEnts[ent.Path] != nil {
 				continue
 			}
-			sort.Slice(ancs, func(i, j int) bool {
-				// reverse sort, so the nearest ancestor comes first.
-				return strings.Compare(ancs[i].Path, ancs[j].Path) > 0
-			})
-			anc := ancs[0]
-			newSubEnts[anc.Path] = anc
+			for p := ent.Path; p != "/"; {
+				p = filepath.Dir(p)
+				if ancs[p] != nil {
+					newSubEnts[p] = ancs[p]
+					break
+				}
+			}
 		}
 		subEnts = make([]*forge.Entry, 0, len(newSubEnts))
 		for _, ent := range newSubEnts {

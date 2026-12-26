@@ -55,6 +55,7 @@ type EntryFinder struct {
 	AncestorPaths []string
 	ChildPath     *string
 	Path          *string
+	Paths         []string
 	Types         []string
 	Properties    []string // Load only these properties when set.
 	Archived      bool     // Find archived entries too. When not set, FindEntries follows the user setting.
