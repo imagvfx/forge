@@ -129,7 +129,7 @@ not miss a change that affects their work.
   off until the user changes them, and the choice is kept per user.
 - Only property and environ updates by others show, from entries the user can
   read. An entry shows once even when reached from several assigned entries.
-- Each change shows the value before it. Tag, entry link and chat changes
+- Each change shows the value before it. Tag and entry link changes
   already show only what changed.
 - Views: the unseen changes, or all changes of the last 1 or 3 days, seen
   or not. Changes older than 30 days do not show.
@@ -140,7 +140,7 @@ not miss a change that affects their work.
   how they are called.
 - Overwritten: a change does not show when a later change, by anyone,
   set the same item again. It is left out before paging, so a page is not
-  short. Tag, entry link and chat changes are never overwritten.
+  short. Tag and entry link changes are never overwritten.
 - Pages: the list shows a page at a time. It holds to the latest change when
   it was opened, so a new change does not shift the pages; changing the
   sort, order or scope takes the latest changes again. A page keeps each
