@@ -227,3 +227,34 @@ func TestAccessReadByPath(t *testing.T) {
 		t.Errorf("count by bob: got %v, want not found", err)
 	}
 }
+
+// TestAddUserAccess checks that only an admin can add another user,
+// and that a user can add themselves.
+func TestAddUserAccess(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = Init(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		ctxUser string
+		user    string
+		ok      bool
+	}{
+		{"admin@x.com", "admin@x.com", true},
+		{"alice@x.com", "alice@x.com", true},
+		{"alice@x.com", "bob@x.com", false},
+		{"", "bob@x.com", false},
+		{"admin@x.com", "bob@x.com", true},
+	}
+	for _, c := range cases {
+		err := AddUser(db, userCtx(c.ctxUser), &forge.User{Name: c.user})
+		if (err == nil) != c.ok {
+			t.Errorf("%q adds %q: got %v, want ok=%v", c.ctxUser, c.user, err, c.ok)
+		}
+	}
+}

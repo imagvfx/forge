@@ -1017,17 +1017,9 @@ func (h *apiHandler) handleGetDisabledUsers(ctx context.Context, w http.Response
 }
 
 func (h *apiHandler) handleAddUser(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	ctxUser := forge.UserNameFromContext(ctx)
-	isAdmin, err := sqlite.IsAdmin(h.db, ctx, ctxUser)
-	if err != nil {
-		return nil, err
-	}
-	if !isAdmin {
-		return nil, fmt.Errorf("non-admin user cannot add a user: %v", ctxUser)
-	}
 	user := r.FormValue("user")
 	called := r.FormValue("called")
-	_, err = sqlite.GetUser(h.db, ctx, user)
+	_, err := sqlite.GetUser(h.db, ctx, user)
 	if err == nil {
 		return nil, fmt.Errorf("user already exists: %v", user)
 	}
@@ -1045,29 +1037,13 @@ func (h *apiHandler) handleAddUser(ctx context.Context, w http.ResponseWriter, r
 
 func (h *apiHandler) handleUpdateUserCalled(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := r.FormValue("user")
-	ctxUser := forge.UserNameFromContext(ctx)
-	isAdmin, err := sqlite.IsAdmin(h.db, ctx, ctxUser)
-	if err != nil {
-		return nil, err
-	}
-	if ctxUser != user && !isAdmin {
-		return nil, fmt.Errorf("non-admin user cannot update another user: %v", ctxUser)
-	}
 	called := r.FormValue("called")
-	err = sqlite.UpdateUser(h.db, ctx, forge.UserUpdater{Name: user, Called: &called})
+	err := sqlite.UpdateUser(h.db, ctx, forge.UserUpdater{Name: user, Called: &called})
 	return nil, err
 }
 
 func (h *apiHandler) handleUpdateUserDisabled(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	user := r.FormValue("user")
-	ctxUser := forge.UserNameFromContext(ctx)
-	isAdmin, err := sqlite.IsAdmin(h.db, ctx, ctxUser)
-	if err != nil {
-		return nil, err
-	}
-	if ctxUser != user && !isAdmin {
-		return nil, fmt.Errorf("non-admin user cannot update another user: %v", ctxUser)
-	}
 	v := r.FormValue("disabled")
 	disabled, err := strconv.ParseBool(v)
 	if err != nil {

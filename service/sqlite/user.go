@@ -160,6 +160,8 @@ func getUserID(tx *sql.Tx, ctx context.Context, user string) (int, error) {
 	return id, nil
 }
 
+// AddUser adds a user.
+// Only an admin can add another user, but anyone can add themselves, as the first login does.
 func AddUser(db *sql.DB, ctx context.Context, u *forge.User) error {
 	if u == nil {
 		return fmt.Errorf("nil user")
@@ -172,6 +174,19 @@ func AddUser(db *sql.DB, ctx context.Context, u *forge.User) error {
 		return err
 	}
 	defer tx.Rollback()
+	ctxUser := forge.UserNameFromContext(ctx)
+	if ctxUser == "" {
+		return forge.Unauthorized("context user unspecified")
+	}
+	if ctxUser != u.Name {
+		admin, err := isAdmin(tx, ctx, ctxUser)
+		if err != nil {
+			return err
+		}
+		if !admin {
+			return forge.Unauthorized("non-admin user cannot add another user: %v", ctxUser)
+		}
+	}
 	err = addUser(tx, ctx, u)
 	if err != nil {
 		return err
