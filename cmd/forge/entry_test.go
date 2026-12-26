@@ -565,10 +565,10 @@ func TestEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	bgCtx := context.Background()
+	sysCtx := userContext("system")
 	// first user who was added to the db becomes an admin
 	for _, user := range testAddUsers {
-		err = sqlite.AddUser(db, bgCtx, &forge.User{Name: user.name})
+		err = sqlite.AddUser(db, sysCtx, &forge.User{Name: user.name})
 		if !equalError(user.wantErr, err) {
 			t.Fatalf("want err %q, got %q", errorString(user.wantErr), errorString(err))
 		}

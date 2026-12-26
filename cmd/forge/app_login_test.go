@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -105,7 +104,7 @@ func TestDevLogin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := context.Background()
+	ctx := userContext("system")
 	err = sqlite.AddUser(db, ctx, &forge.User{Name: "dev@example.com", Called: "dev"})
 	if err != nil {
 		t.Fatal(err)
