@@ -281,7 +281,7 @@ func (h *pageHandler) handleBackupAsExcel(ctx context.Context, w http.ResponseWr
 	if err != nil {
 		return err
 	}
-	ents, err := sqlite.SearchEntries(h.db, ctx, forge.EntrySearcher{SearchRoot: root, Keywords: strings.Fields("name:")})
+	ents, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{AncestorPath: &root, Archived: true})
 	if err != nil {
 		return err
 	}
