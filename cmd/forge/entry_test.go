@@ -541,7 +541,6 @@ var testEntryEnviron = []struct {
 func userContext(user string) context.Context {
 	ctx := context.Background()
 	ctx = forge.ContextWithContextID(ctx, uuid.NewString())
-	ctx = forge.ContextWithTime(ctx, time.Now())
 	ctx = forge.ContextWithUserName(ctx, user)
 	return ctx
 }

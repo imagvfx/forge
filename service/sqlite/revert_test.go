@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/imagvfx/forge"
 )
@@ -61,7 +60,6 @@ func revertTestDB(t *testing.T) (*sql.DB, context.Context) {
 
 func setProps(t *testing.T, db *sql.DB, ctx context.Context, ctxID string, paths []string, props map[string]string) {
 	ctx = forge.ContextWithContextID(ctx, ctxID)
-	ctx = forge.ContextWithTime(ctx, time.Now())
 	for _, pth := range paths {
 		for name, v := range props {
 			err := UpdateProperty(db, ctx, forge.PropertyUpdater{EntryPath: pth, Name: name, Value: &v})

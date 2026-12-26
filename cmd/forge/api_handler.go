@@ -82,7 +82,6 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 				return nil, fmt.Errorf("please login")
 			}
 			ctx := forge.ContextWithContextID(r.Context(), uuid.NewString())
-			ctx = forge.ContextWithTime(ctx, time.Now())
 			ctx = forge.ContextWithUserName(ctx, session["user"])
 			return handleFunc(ctx, w, r)
 		}()
