@@ -7,6 +7,7 @@ import (
 	"image"
 	"path"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -378,6 +379,15 @@ func ptr[T any](value T) *T {
 	return &value
 }
 
+// generatePaths returns n paths made from the format.
+func generatePaths(format string, n int) []string {
+	paths := make([]string, 0, n)
+	for i := range n {
+		paths = append(paths, fmt.Sprintf(format, i))
+	}
+	return paths
+}
+
 var testFinds = []struct {
 	label   string
 	finder  forge.EntryFinder
@@ -412,6 +422,42 @@ var testFinds = []struct {
 		label:   "shots and shows among paths",
 		finder:  forge.EntryFinder{Paths: []string{"/", "/test", "/test/shot/cg", "/test/shot/cg/0010", "/test/shot/cg/none"}, Types: []string{"shot", "show"}},
 		wantRes: []string{"/test", "/test/shot/cg/0010"},
+	},
+	// The paths at both ends of a long list are looked up in different queries.
+	{
+		label:   "many paths",
+		finder:  forge.EntryFinder{Paths: slices.Concat([]string{"/test/shot/cg/0010"}, generatePaths("/none/%d", 1000), []string{"/test"})},
+		wantRes: []string{"/test", "/test/shot/cg/0010"},
+	},
+	{
+		label:   "many parent paths",
+		finder:  forge.EntryFinder{ParentPaths: slices.Concat([]string{"/test/shot/cg/0020"}, generatePaths("/none/%d", 1000), []string{"/test/shot"})},
+		wantRes: []string{"/test/shot/cg", "/test/shot/cg/0020/ani"},
+	},
+	{
+		label:   "many ancestor paths, one under another",
+		finder:  forge.EntryFinder{AncestorPaths: slices.Concat([]string{"/test/shot/cg/0020"}, generatePaths("/none/%d", 1000), []string{"/test/shot/cg"}), Types: []string{"part"}},
+		wantRes: []string{"/test/shot/cg/0010/ani", "/test/shot/cg/0010/lgt", "/test/shot/cg/0010/match", "/test/shot/cg/0010/mdl", "/test/shot/cg/0020/ani", "/test/shot/cg/0030/ani"},
+	},
+	{
+		label:   "many paths and many parent paths",
+		finder:  forge.EntryFinder{Paths: slices.Concat([]string{"/test/shot/cg/0010"}, generatePaths("/none/%d", 1000), []string{"/test/shot"}), ParentPaths: slices.Concat([]string{"/test"}, generatePaths("/none/%d", 1000), []string{"/test/shot/cg"})},
+		wantRes: []string{"/test/shot", "/test/shot/cg/0010"},
+	},
+	{
+		label:   "empty paths",
+		finder:  forge.EntryFinder{Paths: []string{}},
+		wantRes: []string{},
+	},
+	{
+		label:   "empty parent paths",
+		finder:  forge.EntryFinder{ParentPaths: []string{}},
+		wantRes: []string{},
+	},
+	{
+		label:   "empty ancestor paths",
+		finder:  forge.EntryFinder{AncestorPaths: []string{}},
+		wantRes: []string{},
 	},
 	{
 		label:   "parent of /test/shot/cg",
