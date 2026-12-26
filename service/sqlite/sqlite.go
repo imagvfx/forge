@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/imagvfx/forge"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -150,6 +151,58 @@ func Init(db *sql.DB) error {
 	err = createSessionsTable(tx)
 	if err != nil {
 		return err
+	}
+	return tx.Commit()
+}
+
+// AddConfigTypes adds entry types of the config and their defaults.
+// It adds all of them or none.
+func AddConfigTypes(db *sql.DB, ctx context.Context, types []forge.EntryTypeInfo) error {
+	tx, err := beginWrite(db, ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	user := forge.UserNameFromContext(ctx)
+	if user == "" {
+		return forge.Unauthorized("context user unspecified")
+	}
+	yes, err := isAdmin(tx, ctx, user)
+	if err != nil {
+		return err
+	}
+	if !yes {
+		return forge.Unauthorized("user doesn't have permission to add config types: %v", user)
+	}
+	for _, t := range types {
+		if t.Name == "root" {
+			// root entry type should already be created.
+			continue
+		}
+		err := addEntryType(tx, ctx, t.Name)
+		if err != nil {
+			return err
+		}
+	}
+	for _, t := range types {
+		for _, p := range t.SubEntries {
+			err := addDefaultSubEntry(tx, ctx, &forge.Default{EntryType: t.Name, Name: p.Key, Type: p.Type, Value: p.Value})
+			if err != nil {
+				return err
+			}
+		}
+		for _, p := range t.Properties {
+			err := addDefaultProperty(tx, ctx, &forge.Default{EntryType: t.Name, Name: p.Key, Type: p.Type, Value: p.Value})
+			if err != nil {
+				return err
+			}
+		}
+		for _, p := range t.Environs {
+			err := addDefaultEnviron(tx, ctx, &forge.Default{EntryType: t.Name, Name: p.Key, Type: p.Type, Value: p.Value})
+			if err != nil {
+				return err
+			}
+		}
 	}
 	return tx.Commit()
 }
