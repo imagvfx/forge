@@ -34,6 +34,7 @@ name = "category"
 
 properties = [
 	".sub_entry_types text = group",
+	".predefined_sub_entries text =",
 ]
 
 [[types]]
@@ -59,6 +60,10 @@ name = "group"
 
 environs = [
 	"GROUP entry_name = ."
+]
+
+properties = [
+	".sub_entry_types text =",
 ]
 
 
