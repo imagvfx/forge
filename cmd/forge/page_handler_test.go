@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/imagvfx/forge"
@@ -111,6 +112,62 @@ func TestInheritedThumbnails(t *testing.T) {
 	// One call for each step up, as shared ancestors are read together.
 	if calls != 3 {
 		t.Fatalf("got %v calls, want 3", calls)
+	}
+}
+
+func TestNearestOfTypes(t *testing.T) {
+	stored := []*forge.Entry{
+		{Path: "/", Type: "root"},
+		{Path: "/show", Type: "show"},
+		{Path: "/show/a", Type: "group"},
+		{Path: "/show/a/0020", Type: "shot"},
+		{Path: "/show/a/b", Type: "group"},
+		{Path: "/show/a/b/0010", Type: "shot"},
+	}
+	calls := 0
+	find := func(find forge.EntryFinder) ([]*forge.Entry, error) {
+		calls++
+		found := make([]*forge.Entry, 0)
+		for _, ent := range stored {
+			if slices.Contains(find.Paths, ent.Path) && slices.Contains(find.Types, ent.Type) {
+				found = append(found, ent)
+			}
+		}
+		return found, nil
+	}
+	ents := []*forge.Entry{
+		{Path: "/show/a/b/0010/lgt", Type: "part"},
+		{Path: "/show/a/b/0010/ani", Type: "part"},
+		{Path: "/show/a/0020", Type: "shot"},
+		{Path: "/show/a/0020", Type: "shot"},
+		{Path: "/other/x", Type: "part"},
+	}
+	cases := []struct {
+		types []string
+		want  []string
+	}{
+		{[]string{"shot"}, []string{"/show/a/0020", "/show/a/b/0010"}},
+		{[]string{"group"}, []string{"/show/a", "/show/a/b"}},
+		{[]string{"group", "shot"}, []string{"/show/a/0020", "/show/a/b/0010"}},
+		{[]string{"root"}, []string{"/"}},
+		{[]string{"asset"}, []string{}},
+	}
+	for _, c := range cases {
+		calls = 0
+		nearests, err := nearestOfTypes(ents, c.types, find)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := make([]string, 0)
+		for _, ent := range nearests {
+			got = append(got, ent.Path)
+		}
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%v: got %v, want %v", c.types, got, c.want)
+		}
+		if calls != 1 {
+			t.Errorf("%v: got %v calls, want 1", c.types, calls)
+		}
 	}
 }
 

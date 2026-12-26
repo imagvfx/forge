@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -237,6 +238,54 @@ func inheritedThumbnails(ents []*forge.Entry, hasThumbnails func(paths []string)
 	return thumbnailPath, nil
 }
 
+// nearestOfTypes returns the nearest entry of the types for each entry, which
+// is the entry itself or its nearest ancestor, sorted by path.
+// It leaves out entries that have none, and returns a shared ancestor once.
+// It finds the entries and ancestors of all together with findEntries.
+func nearestOfTypes(ents []*forge.Entry, types []string, findEntries func(find forge.EntryFinder) ([]*forge.Entry, error)) ([]*forge.Entry, error) {
+	// Collect the paths of the entries and their ancestors.
+	toFind := make([]string, 0)
+	seen := make(map[string]bool)
+	for _, ent := range ents {
+		// Go up until a seen path, as the paths above it are seen too.
+		// It stops at the root, whose parent is the root itself.
+		p := ent.Path
+		for !seen[p] {
+			seen[p] = true
+			toFind = append(toFind, p)
+			p = filepath.Dir(p)
+		}
+	}
+	// Find the entries of the types among the paths.
+	found := make(map[string]*forge.Entry)
+	for len(toFind) != 0 {
+		n := min(len(toFind), 500)
+		chunk, err := findEntries(forge.EntryFinder{Paths: toFind[:n], Types: types})
+		if err != nil {
+			return nil, err
+		}
+		for _, ent := range chunk {
+			found[ent.Path] = ent
+		}
+		toFind = toFind[n:]
+	}
+	// Pick the nearest one found for each entry, from itself up.
+	nearest := make(map[string]*forge.Entry)
+	for _, ent := range ents {
+		p := ent.Path
+		for found[p] == nil && p != "/" {
+			p = filepath.Dir(p)
+		}
+		if found[p] != nil {
+			nearest[p] = found[p]
+		}
+	}
+	sorted := slices.SortedFunc(maps.Values(nearest), func(a, b *forge.Entry) int {
+		return strings.Compare(a.Path, b.Path)
+	})
+	return sorted, nil
+}
+
 // prevNextEntries returns the siblings before and after the entry in path
 // order, wrapping around at both ends.
 // It returns nils when the entry has no other sibling.
@@ -426,59 +475,13 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			}
 		}
 	}
-	newSubEnts := make(map[string]*forge.Entry)
 	if len(sq.gets) > 0 {
-		// Collect the ancestor paths of entries that are not of the types.
-		ancPaths := make([]string, 0)
-		seen := make(map[string]bool)
-		for _, ent := range subEnts {
-			if slices.Contains(sq.gets, ent.Type) {
-				newSubEnts[ent.Path] = ent
-				continue
-			}
-			for p := ent.Path; p != "/"; {
-				p = filepath.Dir(p)
-				if seen[p] {
-					// The paths above it are collected too.
-					break
-				}
-				seen[p] = true
-				ancPaths = append(ancPaths, p)
-			}
-		}
-		// Read the ancestors of the types.
-		ancs := make(map[string]*forge.Entry)
-		for len(ancPaths) != 0 {
-			n := min(len(ancPaths), 500)
-			found, err := sqlite.FindEntries(h.db, ctx, forge.EntryFinder{Paths: ancPaths[:n], Types: sq.gets})
-			if err != nil {
-				return err
-			}
-			for _, anc := range found {
-				ancs[anc.Path] = anc
-			}
-			ancPaths = ancPaths[n:]
-		}
-		// Get the nearest ancestor of each entry, if there is one.
-		for _, ent := range subEnts {
-			if newSubEnts[ent.Path] != nil {
-				continue
-			}
-			for p := ent.Path; p != "/"; {
-				p = filepath.Dir(p)
-				if ancs[p] != nil {
-					newSubEnts[p] = ancs[p]
-					break
-				}
-			}
-		}
-		subEnts = make([]*forge.Entry, 0, len(newSubEnts))
-		for _, ent := range newSubEnts {
-			subEnts = append(subEnts, ent)
-		}
-		sort.Slice(subEnts, func(i, j int) bool {
-			return strings.Compare(subEnts[i].Path, subEnts[j].Path) < 0
+		subEnts, err = nearestOfTypes(subEnts, sq.gets, func(find forge.EntryFinder) ([]*forge.Entry, error) {
+			return sqlite.FindEntries(h.db, ctx, find)
 		})
+		if err != nil {
+			return err
+		}
 	}
 	// Organize the sub entries by type and by parent.
 	subEntsByTypeByGroup := make(map[string]map[string][]*forge.Entry) // map[type]map[parent]
