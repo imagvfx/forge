@@ -409,6 +409,11 @@ var testFinds = []struct {
 		wantRes: []string{"/test/shot/cg/0010/ani", "/test/shot/cg/0010/lgt", "/test/shot/cg/0010/match", "/test/shot/cg/0010/mdl", "/test/shot/cg/0020/ani", "/test/shot/cg/0030/ani"},
 	},
 	{
+		label:   "shots and shows among paths",
+		finder:  forge.EntryFinder{Paths: []string{"/", "/test", "/test/shot/cg", "/test/shot/cg/0010", "/test/shot/cg/none"}, Types: []string{"shot", "show"}},
+		wantRes: []string{"/test", "/test/shot/cg/0010"},
+	},
+	{
 		label:   "parent of /test/shot/cg",
 		finder:  forge.EntryFinder{ChildPath: ptr("/test/shot/cg")},
 		wantRes: []string{"/", "/test", "/test/shot"},

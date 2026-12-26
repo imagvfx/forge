@@ -140,6 +140,12 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		keys = append(keys, "entries.path=?")
 		vals = append(vals, *find.Path)
 	}
+	if len(find.Paths) != 0 {
+		keys = append(keys, "entries.path IN (?"+strings.Repeat(", ?", len(find.Paths)-1)+")")
+		for _, p := range find.Paths {
+			vals = append(vals, p)
+		}
+	}
 	if find.ParentPath != nil {
 		keys = append(keys, "parents.path=?")
 		vals = append(vals, *find.ParentPath)
