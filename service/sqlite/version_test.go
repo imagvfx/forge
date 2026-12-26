@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path"
+	"sort"
 	"strings"
 	"testing"
 
@@ -256,5 +257,45 @@ func TestSortVersions(t *testing.T) {
 	}
 	if got != "v1 v2 v10 final v11 " {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestSearchHiddenType(t *testing.T) {
+	db, ctx := versionTestDB(t)
+	setProps(t, db, ctx, "own", []string{"/a"}, map[string]string{"status": "ready"})
+	addVersions(t, db, ctx, "/a/v1", "/a/v2")
+	setProps(t, db, ctx, "old", []string{"/a/v1"}, map[string]string{"status": "retake"})
+	err := AddGlobal(db, ctx, &forge.Global{EntryType: testVersionType, Name: "hidden", Type: "text", Value: "1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		"status=ready":                                  "/a",
+		"status=retake":                                 "",
+		"type=shot_version":                             "/a/v1 /a/v2",
+		"type=shot_version status=retake":               "/a/v1",
+		"*.status=retake":                               "",
+		"*.status=retake *.type=shot_version type=shot": "/a",
+		"type=shot_version status!=retake":              "/a/v2",
+		"type!=shot":                                    "/",
+		"(sub).status=retake":                           "",
+		"(sub).type=shot_version type=shot":             "/a",
+		"v*.status=retake":                              "",
+		"v1.status=retake":                              "/a",
+	}
+	for q, want := range cases {
+		ents, err := SearchEntries(db, ctx, forge.EntrySearcher{SearchRoot: "/", Keywords: strings.Fields(q)})
+		if err != nil {
+			t.Fatalf("%v: %v", q, err)
+		}
+		paths := make([]string, 0)
+		for _, e := range ents {
+			paths = append(paths, e.Path)
+		}
+		sort.Strings(paths)
+		got := strings.Join(paths, " ")
+		if got != want {
+			t.Errorf("%v: got %q, want %q", q, got, want)
+		}
 	}
 }

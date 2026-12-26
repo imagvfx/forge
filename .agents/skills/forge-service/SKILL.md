@@ -115,6 +115,10 @@ name.
 `=`, `!=`, `:`, `!:`, `<=`, `>=`, `<`, and `>`. Queries filter archived entries
 according to the caller's `show_archived` setting.
 
+A type with the `hidden` global set to `1`, such as `version`, is left out
+unless the query has a type. The same goes for the entries that `(sub).` and
+wildcard clauses look into, such as `(sub).type=version`.
+
 ## Query Performance
 
 - Each exported method opens its own transaction and reads the user's

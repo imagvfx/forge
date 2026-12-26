@@ -89,7 +89,11 @@ func (w where) Values() []string {
 	return vals
 }
 
+// notHiddenCond leaves out entries of the types that have the hidden global.
+var notHiddenCond = sqlCond{sql: "entries.type_id NOT IN (SELECT entry_type_id FROM globals WHERE name='hidden' AND value='1')"}
+
 // searchEntries searches entries matching the given search criteria.
+// Entries of a hidden type are found only by a search with a type.
 func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) ([]*forge.Entry, error) {
 	user := forge.UserNameFromContext(ctx)
 	if user == "" {
@@ -111,10 +115,12 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	subQueries := make(map[string][]sqlCond)
 	allSubQueries := make(map[string][]sqlCond)
 	allSubInclusive := make(map[string]bool)
+	typed := make(map[string]bool) // by sub, which is empty for the entries to find
 	whereConds := make([]string, 0)
 	whereVals := make([]any, 0)
 	for _, wh := range wheres {
 		cond := buildWhereCond(tx, ctx, search.SearchRoot, wh)
+		hasType := wh.Key == "type" && !wh.Exclude
 		if wh.Sub != "" {
 			sub := wh.Sub
 			if sub == "(*)" || strings.Contains(sub, "*") {
@@ -124,19 +130,25 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 				}
 				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = true
+				typed[sub] = typed[sub] || hasType
 			} else if sub == "(sub)" {
 				// e.g. "(sub).prop=val" (any descendant, excluding self)
 				sub = "**" // trick to distinguish it from * query
 				allSubQueries[sub] = append(allSubQueries[sub], cond)
 				allSubInclusive[sub] = false
+				typed[sub] = typed[sub] || hasType
 			} else {
 				// e.g. "fx.prop=val", "a/b.prop=val" (fixed relative child path)
 				subQueries[sub] = append(subQueries[sub], cond)
 			}
 			continue
 		}
+		typed[""] = typed[""] || hasType
 		whereConds = append(whereConds, cond.sql)
 		whereVals = append(whereVals, cond.vals...)
+	}
+	if !typed[""] {
+		whereConds = append(whereConds, notHiddenCond.sql)
 	}
 	if len(subQueries) != 0 {
 		// Fixed-depth child search, e.g. "fx.prop=val", "a/b.prop=val".
@@ -146,6 +158,9 @@ func searchEntries(tx *sql.Tx, ctx context.Context, search forge.EntrySearcher) 
 	}
 	for sub, conds := range allSubQueries {
 		// Wildcard or arbitrary-depth descendant search, e.g. "(*).prop=val", "(sub).prop=val".
+		if !typed[sub] {
+			conds = append(conds, notHiddenCond)
+		}
 		cond := buildAllSubQueryCond(sub, conds, allSubInclusive[sub])
 		whereConds = append([]string{cond.sql}, whereConds...)
 		whereVals = append(cond.vals, whereVals...)

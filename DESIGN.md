@@ -71,6 +71,9 @@ work of the part is now, so it stays on the part.
   in first, and what it shows is what its parent will have.
 - Losing it: when the current version is renamed or deleted, the entry keeps
   the values and works as one without versions.
+- Lists: a type can be hidden, and versions are. Entries of a hidden type stay
+  out of lists and searches unless asked for, as each version would come along
+  with its entry.
 
 ### Property
 
