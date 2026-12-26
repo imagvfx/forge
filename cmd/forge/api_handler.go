@@ -1341,30 +1341,6 @@ func (h *apiHandler) handleDeleteUserData(ctx context.Context, w http.ResponseWr
 	return nil, err
 }
 
-// handleDryRunBulkUpdate checks what a bulk update from an uploaded excel file will do.
-//
-// The result shows which entries will be added and which will be updated, in the following format.
-// Entries in neither list already match the given data.
-// Msg is null when Err is not empty.
-//
-//	{
-//		"Err": "",
-//		"Msg": {
-//			"add": {
-//				"{entry-type}": ["{entry}", ...],
-//				...
-//			}
-//			"update": {
-//				"{entry-type}": ["{entry}", ...],
-//				...
-//			}
-//		}
-//	}
-func (h *apiHandler) handleDryRunBulkUpdate(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
-	// TODO
-	return nil, nil
-}
-
 // handleBulkUpdate adds and/or updates multiple entries at once from an uploaded excel file.
 //
 // The first row of the file should hold the column labels.
@@ -1376,8 +1352,6 @@ func (h *apiHandler) handleDryRunBulkUpdate(ctx context.Context, w http.Response
 //	{
 //		"Err": "",
 //	}
-//
-// NOTE: With a non-empty "dryrun" form value, like "dryrun=1", it runs handleDryRunBulkUpdate and returns its result instead.
 func (h *apiHandler) handleBulkUpdate(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	KiB := int64(1 << 10)
 	r.ParseMultipartForm(100 * KiB) // 100KiB buffer size
