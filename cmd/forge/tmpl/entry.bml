@@ -10,6 +10,7 @@
 	<body> [
 		{{template "nav.bml" $}}
 		<div class="main"
+			data-hidden-types="{{range $.HiddenTypes}}{{.}} {{end}}"
 			data-copy-path-remap-from="{{remapFrom $.UserSetting.CopyPathRemap}}"
 			data-copy-path-remap-to="{{remapTo $.UserSetting.CopyPathRemap}}"
 			data-current-select-status-menu=""> [

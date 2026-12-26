@@ -54,7 +54,7 @@ window.onload = () => {
 			if (propLink.classList.contains("assetLink")) {
 				query = `asset=${propLink.dataset.entryPath}`;
 			}
-			searchProperty(query, event.shiftKey);
+			searchProperty(query, event.shiftKey, hiddenTypeOf(propLink));
 			return;
 		}
 		if (event.target.id == "infoHistoryLink") {
@@ -1827,9 +1827,20 @@ function goSearch(query) {
 	location.href = `${area.dataset.searchFrom}?${p.toString()}`;
 }
 
+// hiddenTypeOf returns the type of the entries elem belongs to, if it is hidden.
+// A search has to have that type to find them.
+// The tags above the list belong to all of the listed entries.
+function hiddenTypeOf(elem) {
+	const hiddenTypes = document.querySelector(".main").dataset.hiddenTypes.split(" ");
+	const ent = elem.closest(".entry, .dirEntry") || document.querySelector(".entry");
+	const typ = ent?.dataset.entryType;
+	return hiddenTypes.includes(typ) ? typ : "";
+}
+
 // searchProperty searches entries only with the query.
 // When add is true, it adds the query to the current search instead.
-function searchProperty(query, add) {
+// It adds typ to the search too, unless it is empty or the search has a type.
+function searchProperty(query, add, typ) {
 	const area = document.querySelector("#searchArea");
 	const url = new URL(area.dataset.searchFrom, window.location.origin);
 	if (add) {
@@ -1840,6 +1851,9 @@ function searchProperty(query, add) {
 	const current = p.get("search_query") || p.get("search") || "";
 	p.delete("search_query");
 	const words = current.split(" ").filter((w) => w);
+	if (typ && !words.some((w) => /^type[=:]/.test(w))) {
+		words.push(`type=${typ}`);
+	}
 	if (!words.includes(query)) {
 		words.push(query);
 	}

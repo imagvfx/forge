@@ -401,12 +401,17 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 			return err
 		}
 	}
+	hiddenTypes, err := h.hiddenTypes(ctx)
+	if err != nil {
+		return err
+	}
 	if !resultsFromSearch {
 		// Normal entry page
 		subEnts, err = sqlite.SubEntries(h.db, ctx, path)
 		if err != nil {
 			return err
 		}
+		subEnts = slices.DeleteFunc(subEnts, func(e *forge.Entry) bool { return slices.Contains(hiddenTypes, e.Type) })
 		searchEntryType = setting.EntryPageSearchEntryType
 	}
 	if len(sq.subs) > 0 {
@@ -1011,6 +1016,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		PropertyFilters          map[string][]string
 		PossibleStatus           map[string][]forge.Status
 		Properties               []*forge.Property
+		HiddenTypes              []string
 		Environs                 []*forge.Property
 		AccessList               []*forge.Access
 		ThumbnailPath            map[string]string
@@ -1047,6 +1053,7 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		PropertyFilters:          propFilters,
 		PossibleStatus:           possibleStatus,
 		Properties:               props,
+		HiddenTypes:              hiddenTypes,
 		Environs:                 envs,
 		AccessList:               acs,
 		ThumbnailPath:            thumbnailPath,
@@ -1069,6 +1076,22 @@ func (h *pageHandler) handleEntry(ctx context.Context, w http.ResponseWriter, r 
 		return err
 	}
 	return nil
+}
+
+// hiddenTypes returns the entry types that have the hidden global.
+func (h *pageHandler) hiddenTypes(ctx context.Context) ([]string, error) {
+	name := "hidden"
+	globals, err := sqlite.FindGlobals(h.db, ctx, forge.GlobalFinder{Name: &name})
+	if err != nil {
+		return nil, err
+	}
+	types := make([]string, 0)
+	for _, g := range globals {
+		if g.Value == "1" {
+			types = append(types, g.EntryType)
+		}
+	}
+	return types, nil
 }
 
 func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter, r *http.Request) error {

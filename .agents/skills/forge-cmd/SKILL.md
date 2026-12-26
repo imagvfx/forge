@@ -120,6 +120,7 @@ context.
 - Entry DOM hierarchy uses `.dirEntry` (current directory entry at the top),
   `.entry` (listed child or search result entries), and `.subEntry` (nested
   inside `.entry`).
+- Entry pages leave out sub entries of types with the `hidden` global.
 - Multi-selection works at the `.entry` level only, not `.subEntry`.
 - Property popups for `.entry` and its `.subEntry` items open only in edit
   mode, while `.dirEntry` triggers work in normal mode too.
