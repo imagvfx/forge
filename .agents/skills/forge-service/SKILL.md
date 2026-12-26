@@ -74,7 +74,9 @@ name.
   (`Value`) forms on read, setting `ValueError` if invalid.
 - Supported types: `text`, `int`, `date`, `timecode`, `user`, `entry_path`,
   `entry_name`, `entry_link`, `tag`, and `search`.
-- Special properties: `.sub_entry_types` and `.predefined_sub_entries`.
+- Special properties: `.sub_entry_types` and `.predefined_sub_entries`. An
+  exact name in the latter fixes the type, but `*` applies only to entries of
+  its base type.
 
 ## Inheritance and Access Control
 

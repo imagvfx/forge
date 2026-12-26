@@ -583,6 +583,10 @@ func addEntryR(tx *sql.Tx, ctx context.Context, e *forge.Entry) error {
 			subType := strings.TrimSpace(toks[1])
 			if subName == "*" || subName == entName {
 				// Star (*) is a catch-all name.
+				if subName == "*" && e.Type != strings.Split(subType, ".")[0] {
+					// It does not limit the types, unlike an exact name.
+					continue
+				}
 				predefinedType = subType
 				break
 			}
