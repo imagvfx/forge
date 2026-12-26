@@ -123,6 +123,7 @@
 								<button id="updatePinnedPathButton" hidden> []
 								<label for="updatePinnedPathButton"> [{{if $.DirEntryPinned}}Unpin{{else}}Pin{{end}}]
 							]
+							{{if ne $.DirEntry.Path "/"}}
 							<form action="/api/rename-entry" method="post" onSubmit="return renameEntry(this);"> [
 								<input name="path" type="hidden" value="{{$.DirEntry.Path}}"> []
 								<input id="renameInput" class="nodisplay" name="new-name" type="text" value="{{$.DirEntry.Name}}"> []
@@ -145,6 +146,7 @@
 							]
 							{{end}}
 							<div id="backupAsExcelButton"> [Backup]
+							{{end}}
 							{{end}}
 						]
 					]
