@@ -48,9 +48,8 @@ Fixed:
   search with 15 results went from 0.035 s to 0.14 s as an admin and from
   0.04 s to 0.24 s as a normal user. The part search dropped from 0.78 s to
   0.66 s as an admin, and from 0.89 s to 0.73 s as a normal user.
-- Sub-entry loop per result: direct children of matched entries are read in
-  batches of 500 parents (`EntryFinder.ParentPaths`) instead of one query per
-  entry.
+- Sub-entry loop per result: direct children of matched entries are read
+  together (`EntryFinder.ParentPaths`) instead of one query per entry.
 - Ancestors for `-get:`: each result ran its own `ChildPath` query, which
   matches the paths of all entries of the types with GLOB. The ancestor paths
   are now cut from the paths of the results and read together
