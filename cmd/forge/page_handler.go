@@ -1183,7 +1183,7 @@ func (h *pageHandler) handleThumbnail(ctx context.Context, w http.ResponseWriter
 		return err
 	}
 	sum := md5.Sum(thumb.Data)
-	hash := base64.URLEncoding.EncodeToString(sum[:])
+	hash := `"` + base64.URLEncoding.EncodeToString(sum[:]) + `"`
 	if r.Header.Get("If-None-Match") == hash {
 		w.WriteHeader(http.StatusNotModified)
 		return nil
