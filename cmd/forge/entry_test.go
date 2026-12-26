@@ -432,6 +432,16 @@ var testRenames = []testRename{
 		newName: "test",
 		wantErr: errors.New("rename target path already exists: /test"),
 	},
+	{
+		path:    "/TEST",
+		newName: "a b",
+		wantErr: errors.New("entry name has invalid character ' ': a b"),
+	},
+	{
+		path:    "/TEST",
+		newName: "a/b",
+		wantErr: errors.New("entry name has invalid character '/': a/b"),
+	},
 }
 
 type testDelete struct {
