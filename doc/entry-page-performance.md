@@ -53,7 +53,7 @@ Fixed:
   entry.
 - Ancestors for `-get:`: each result ran its own `ChildPath` query, which
   matches the paths of all entries of the types with GLOB. The ancestor paths
-  are now cut from the paths of the results and read together in chunks of 500
+  are now cut from the paths of the results and read together
   (`EntryFinder.Paths`). The part search with `-get:shot` dropped from 2.48 s
   to 0.80 s as an admin, and from 3.09 s to 0.99 s as a normal user.
 
