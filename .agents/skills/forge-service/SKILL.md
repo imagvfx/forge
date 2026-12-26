@@ -34,6 +34,15 @@ name.
   `default_accesses` (`default.go`): type-level defaults created automatically
   for new entries.
 - `globals` (`global.go`): type-level shared values without per-entry overrides.
+- Versions (`version.go`): the `version_type` global of a type names the type of
+  its versions, which are sub entries. Without it, the type has no versions. The
+  `version_properties` global lists what belongs to them, such as `review
+  preview output`, and both types need those properties. The `version` property
+  holds the name of the current one. `updateProperty` keeps the entry and its
+  current version the same, and `setProperty` writes one entry only. `AddEntry`
+  does not make a version current. Set the `version` property after it. Only
+  the types in `copyTypes`, such as `text` and `date`, can be version
+  properties.
 - `properties` (`property.go`): per-entry values referencing
   `default_properties`.
 - `environs` (`environ.go`): per-entry typed key-value pairs that inherit down
@@ -44,6 +53,8 @@ name.
   `ctg`, `name`, `typ`, `val`, and `time`. `index_logs_ctx_id` serves
   `ContextLogs`, which lists a context's logs the user can read. `revert.go`
   holds `Revert`, which can run as a dry run to report what it would change.
+  Values copied from a version have the `copy` action, not `update`, so
+  `Revert` skips them.
   `assigned.go` holds `AssignedChanges`, which reads updates and deletes
   newest first and stops at the time window, as `time` has no index. It
   drops overwritten changes, own changes, and deletes in Go, filters the
