@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -119,13 +120,63 @@ func ParentEntries(db *sql.DB, ctx context.Context, path string) ([]*forge.Entry
 	return ents, nil
 }
 
-// findEntries finds the entries that match find.
+// maxFindPaths is the most paths of a list that one query looks up.
+// SQLite limits the variables of a query, and joins at most 500 SELECTs, which
+// AncestorPaths uses one of for each path.
+const maxFindPaths = 500
+
+// findEntries finds the entries that match find, in the order of their IDs.
 // It ignores nil fields of find.
+// The path lists can be of any size, as it splits long ones into many queries.
 func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*forge.Entry, error) {
 	user := forge.UserNameFromContext(ctx)
 	if user == "" {
 		return nil, forge.Unauthorized("context user unspecified")
 	}
+	access := newAccessCache(ctx)
+	ents := make([]*forge.Entry, 0)
+	for _, paths := range splitPaths(find.Paths) {
+		for _, parents := range splitPaths(find.ParentPaths) {
+			for _, ancestors := range splitPaths(find.AncestorPaths) {
+				// Keep find as it is, as the loops read its lists again.
+				part := find
+				part.Paths = paths
+				part.ParentPaths = parents
+				part.AncestorPaths = ancestors
+				found, err := queryEntries(tx, ctx, access, part)
+				if err != nil {
+					return nil, err
+				}
+				ents = append(ents, found...)
+			}
+		}
+	}
+	// An entry is found again when its ancestors are in different chunks.
+	slices.SortFunc(ents, func(a, b *forge.Entry) int {
+		return a.ID - b.ID
+	})
+	ents = slices.CompactFunc(ents, func(a, b *forge.Entry) bool {
+		return a.ID == b.ID
+	})
+	err := loadEntryProperties(tx, ctx, ents, find.Properties)
+	if err != nil {
+		return nil, err
+	}
+	return ents, nil
+}
+
+// splitPaths splits paths into chunks for a query.
+// It keeps a short list as it is, as nil and empty lists mean different things.
+func splitPaths(paths []string) [][]string {
+	if len(paths) <= maxFindPaths {
+		return [][]string{paths}
+	}
+	return slices.Collect(slices.Chunk(paths, maxFindPaths))
+}
+
+// queryEntries finds the entries that match find with one query.
+// It does not load their properties.
+func queryEntries(tx *sql.Tx, ctx context.Context, access *accessCache, find forge.EntryFinder) ([]*forge.Entry, error) {
 	keys := make([]string, 0)
 	vals := make([]any, 0)
 	joins := make([]string, 0)
@@ -213,7 +264,6 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		LEFT JOIN entry_types ON entries.type_id = entry_types.id
 		LEFT JOIN thumbnails ON entries.id = thumbnails.entry_id
 		`+where+`
-		ORDER BY entries.id ASC
 	`,
 		vals...,
 	)
@@ -221,7 +271,6 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 		return nil, fmt.Errorf("find entries: %w", err)
 	}
 	defer rows.Close()
-	access := newAccessCache(ctx)
 	ents := make([]*forge.Entry, 0)
 	for rows.Next() {
 		e := &forge.Entry{}
@@ -259,10 +308,6 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 			continue
 		}
 		ents = append(ents, e)
-	}
-	err = loadEntryProperties(tx, ctx, ents, find.Properties)
-	if err != nil {
-		return nil, err
 	}
 	return ents, nil
 }
