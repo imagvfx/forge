@@ -78,11 +78,12 @@ func FindEntries(db *sql.DB, ctx context.Context, find forge.EntryFinder) ([]*fo
 	if user == "" {
 		return nil, forge.Unauthorized("context user unspecified")
 	}
-	archived, err := getUserSettingShowArchived(tx, ctx, user)
-	if err != nil {
-		return nil, err
+	if !find.Archived {
+		find.Archived, err = getUserSettingShowArchived(tx, ctx, user)
+		if err != nil {
+			return nil, err
+		}
 	}
-	find.Archived = archived
 	ents, err := findEntries(tx, ctx, find)
 	if err != nil {
 		return nil, err

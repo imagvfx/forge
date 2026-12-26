@@ -57,7 +57,7 @@ type EntryFinder struct {
 	Path          *string
 	Types         []string
 	Properties    []string // Load only these properties when set.
-	Archived      bool     // Don't set manually, it is set automatically.
+	Archived      bool     // Find archived entries too. When not set, FindEntries follows the user setting.
 }
 
 type EntrySearcher struct {
