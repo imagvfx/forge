@@ -125,7 +125,9 @@ context.
 - The version row at the top of an entry page switches versions in the page.
   Values of versions are infos of the version entries, so `propertyPath` in
   `entry.js` gives the entry to read or save for the version shown. History is
-  the exception: for any version shown it opens that of the entry itself.
+  the exception: for any version shown it opens that of the entry itself,
+  which has the logs before the versions and then those of each version, with
+  the current one at the end.
 - On the page of a version, the values copied to its parent have a background:
   yellow for a past version, and blue for the current one. The page of the
   parent uses the same colors for the version picked in the version row.

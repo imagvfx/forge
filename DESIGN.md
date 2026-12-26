@@ -134,7 +134,8 @@ can be viewed and undone as a unit.
   default when there is none. Tag and entry link values flip the added and
   removed lines instead, so later edits to other lines stay.
 - Copies: a value an entry takes from its version is logged as a copy. A revert
-  changes only the version it came from, and the copy follows.
+  changes only the version it came from, and the copy follows. The history of
+  an entry shows the changes of each version instead of the copies.
 - A revert changes every item or none: if the user cannot change one of them,
   the whole revert fails, so a bulk update is never left half undone.
 - Items that already hold the earlier value are skipped. A revert is a normal

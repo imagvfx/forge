@@ -1214,6 +1214,66 @@ func (h *pageHandler) hiddenTypes(ctx context.Context) ([]string, error) {
 	return types, nil
 }
 
+// historyGroup is the logs of an item on an entry, or on one of its versions.
+type historyGroup struct {
+	Entry *forge.Entry
+	// Version is empty for the logs of the entry itself.
+	Version string
+	Current bool
+	// Later tells that the version comes after the current one.
+	Later bool
+	// NoRevert is set for the logs before the versions when there is a current version,
+	// as a revert would change that version.
+	NoRevert bool
+	Logs     []*forge.Log
+}
+
+// itemHistory returns the logs of an item of an entry.
+// For a property that belongs to the versions, the logs of each version follow,
+// from the oldest version, but with the current one at the end.
+// It then leaves out the values copied to the entry, as the versions have the original logs.
+func (h *pageHandler) itemHistory(ctx context.Context, ent *forge.Entry, ctg, name string) ([]*historyGroup, error) {
+	_, names, vers, _, err := h.readVersions(ctx, ent)
+	if err != nil {
+		return nil, err
+	}
+	if ctg != "property" || !names[name] || len(vers) == 0 {
+		logs, err := sqlite.GetLogs(h.db, ctx, ent.Path, ctg, name)
+		if err != nil {
+			return nil, err
+		}
+		return []*historyGroup{{Entry: ent, Logs: logs}}, nil
+	}
+	groups := []*historyGroup{{Entry: ent}}
+	var current *historyGroup
+	cur := ent.Property["version"]
+	for _, v := range vers {
+		g := &historyGroup{Entry: v, Version: v.Name(), Later: current != nil}
+		if cur != nil && cur.Value == v.Name() {
+			g.Current = true
+			current = g
+			continue
+		}
+		groups = append(groups, g)
+	}
+	if current != nil {
+		groups[0].NoRevert = true
+		groups = append(groups, current)
+	}
+	history := make([]*historyGroup, 0)
+	for _, g := range groups {
+		logs, err := sqlite.FindLogs(h.db, ctx, forge.LogFinder{EntryPath: &g.Entry.Path, Category: &ctg, Name: &name})
+		if err != nil {
+			return nil, err
+		}
+		g.Logs = slices.DeleteFunc(logs, func(l *forge.Log) bool { return l.Action == "copy" })
+		if len(g.Logs) != 0 || g.Current {
+			history = append(history, g)
+		}
+	}
+	return history, nil
+}
+
 func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1232,7 +1292,7 @@ func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter
 	ctg := r.FormValue("category")
 	name := r.FormValue("name")
 	if ctg != "" || name != "" {
-		logs, err := sqlite.GetLogs(h.db, ctx, path, ctg, name)
+		history, err := h.itemHistory(ctx, ent, ctg, name)
 		if err != nil {
 			return err
 		}
@@ -1250,22 +1310,21 @@ func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter
 		for _, u := range users {
 			called[u.Name] = u.Called
 		}
-		// history is a selected set of logs of an item.
-		history := make([]*forge.Log, 0)
-		for _, l := range logs {
-			l.When = l.When.Local()
-			if l.Type == "user" {
-				user := l.Value
-				value := called[user]
-				if user != "" {
-					if value == "" {
-						value = "unknown user"
+		for _, g := range history {
+			for _, l := range g.Logs {
+				l.When = l.When.Local()
+				if l.Type == "user" {
+					user := l.Value
+					value := called[user]
+					if user != "" {
+						if value == "" {
+							value = "unknown user"
+						}
+						value += " (" + user + ")"
 					}
-					value += " (" + user + ")"
+					l.Value = value
 				}
-				l.Value = value
 			}
-			history = append(history, l)
 		}
 		recipe := struct {
 			User        *forge.User
@@ -1273,7 +1332,7 @@ func (h *pageHandler) handleEntryLogs(ctx context.Context, w http.ResponseWriter
 			Entry       *forge.Entry
 			Category    string
 			Name        string
-			History     []*forge.Log
+			History     []*historyGroup
 			Users       []*forge.User
 		}{
 			User:        u,
