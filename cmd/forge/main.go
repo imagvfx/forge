@@ -134,14 +134,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	dbCreated := false
-	_, err = os.Stat(dbpath)
-	if err != nil {
-		if !errors.Is(err, os.ErrNotExist) {
-			log.Fatal(err)
-		}
-		dbCreated = true
-	}
 	db, err := sqlite.Open(dbpath)
 	if err != nil {
 		log.Fatal(err)
@@ -151,52 +143,26 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if dbCreated {
-		// TODO: when this block ends with a fatal error,
-		// the rest of it will not run even if we re-run the program,
-		// as the db has already been created.
-		// how can we handle this better?
-		ctx := forge.ContextWithUserName(context.Background(), "system")
-		for _, t := range cfg.EntryType.Types {
-			if t.Name == "root" {
-				// root entry type should already be created.
-				continue
-			}
-			err = sqlite.AddEntryType(db, ctx, t.Name)
-			if err != nil {
-				log.Fatal(err)
-			}
-		}
-		for _, t := range cfg.EntryType.Types {
-			for _, p := range t.SubEntries {
-				err := sqlite.AddDefault(db, ctx, &forge.Default{EntryType: t.Name, Category: "sub_entry", Name: p.Key, Type: p.Type, Value: p.Value})
-				if err != nil {
-					log.Fatal(err)
-				}
-			}
-			for _, p := range t.Properties {
-				err := sqlite.AddDefault(db, ctx, &forge.Default{EntryType: t.Name, Category: "property", Name: p.Key, Type: p.Type, Value: p.Value})
-				if err != nil {
-					log.Fatal(err)
-				}
-			}
-			for _, p := range t.Environs {
-				err := sqlite.AddDefault(db, ctx, &forge.Default{EntryType: t.Name, Category: "environ", Name: p.Key, Type: p.Type, Value: p.Value})
-				if err != nil {
-					log.Fatal(err)
-				}
-			}
+	sysCtx := forge.ContextWithUserName(context.Background(), "system")
+	types, err := sqlite.FindEntryTypes(db, sysCtx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(types) == 1 {
+		// Only the root type exists, so it is a new db.
+		err := sqlite.AddConfigTypes(db, sysCtx, cfg.EntryType.Types)
+		if err != nil {
+			log.Fatal(err)
 		}
 	}
 	if devUser != "" {
-		ctx := forge.ContextWithUserName(context.Background(), "system")
-		_, err := sqlite.GetUser(db, ctx, devUser)
+		_, err := sqlite.GetUser(db, sysCtx, devUser)
 		if err != nil {
 			var notFound *forge.NotFoundError
 			if !errors.As(err, &notFound) {
 				log.Fatal(err)
 			}
-			err = sqlite.AddUser(db, ctx, &forge.User{
+			err = sqlite.AddUser(db, sysCtx, &forge.User{
 				Name:   devUser,
 				Called: strings.Split(devUser, "@")[0],
 			})

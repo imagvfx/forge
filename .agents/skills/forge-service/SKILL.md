@@ -23,6 +23,8 @@ name.
 - `sqlite.Init` creates all tables and indexes if they do not exist and seeds:
   - `root` entry type and `/` root entry (ID 1).
   - Built-in `everyone` and `admin` groups in `accessors`.
+- `sqlite.AddConfigTypes` adds the types and defaults of the config in one
+  transaction. The server calls it when the db has no type other than `root`.
 
 ## Tables and Modules
 
