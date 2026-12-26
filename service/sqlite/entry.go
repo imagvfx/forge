@@ -153,8 +153,9 @@ func findEntries(tx *sql.Tx, ctx context.Context, find forge.EntryFinder) ([]*fo
 	}
 	if find.AncestorPath != nil {
 		// Bind the whole pattern, so GLOB can use the path index.
+		// The ? keeps the root from matching as its own sub entry.
 		keys = append(keys, "entries.path GLOB ?")
-		vals = append(vals, *find.AncestorPath+"/*")
+		vals = append(vals, strings.TrimSuffix(*find.AncestorPath, "/")+"/?*")
 	}
 	if len(find.AncestorPaths) != 0 {
 		// Each subquery searches the path index on its own, while GLOBs joined
