@@ -130,6 +130,30 @@ textarea {
 	height: 1.5rem;
 	margin: 0.1rem;
 }
+
+/* On a phone, a key goes above its value. */
+@media (max-width: 769px) {
+	#userDataList {
+		grid-template-columns: minmax(0, 1fr) max-content;
+		gap: 0.4rem;
+	}
+
+	.keySection {
+		grid-column: 1 / -1;
+		margin-top: 0.6rem;
+	}
+
+	.dataEdit {
+		grid-column: 1;
+		box-sizing: border-box;
+		width: 100%;
+		height: 1.5rem;
+	}
+
+	.updateDataButton {
+		grid-column: 2;
+	}
+}
 		`]
 	]
 	<body> [
