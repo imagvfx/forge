@@ -347,6 +347,28 @@ window.onload = () => {
 			});
 			return;
 		}
+		if (event.target.closest(".onlyOverriddenEnviron")) {
+			const bottom = document.querySelector(".dirEntryBottom");
+			bottom.dataset.overriddenEnvironOnly = bottom.dataset.overriddenEnvironOnly ? "" : "1";
+			const data = new FormData();
+			data.append("section", "entry_page");
+			postForge("/api/ensure-user-data-section", data, (_, err) => {
+				if (err) {
+					printErrorStatus(err);
+					return;
+				}
+				const d = new FormData();
+				d.append("section", "entry_page");
+				d.append("key", "only_overridden_environ");
+				d.append("value", bottom.dataset.overriddenEnvironOnly);
+				postForge("/api/set-user-data", d, (_, err) => {
+					if (err) {
+						printErrorStatus(err);
+					}
+				});
+			});
+			return;
+		}
 		let expander = event.target.closest(".thumbnailViewExpander");
 		if (expander) {
 			const thisEnt = expander.closest(".entry");

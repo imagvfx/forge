@@ -1490,6 +1490,10 @@
 	display: none;
 }
 
+.dirEntryBottom[data-overridden-environ-only="1"] .dirEntryInfo.inheritedEnviron {
+	display: none;
+}
+
 .infoSelector {
 	padding: 0.3rem;
 	border-radius: 2px 0 0 2px;
@@ -1508,6 +1512,21 @@
 
 .dirEntryBottom[data-show-hidden="1"] .showHiddenProperty {
 	background-image: url("/asset/icon/up-arrow.svg");
+}
+
+.onlyOverriddenEnviron {
+	display: flex;
+	align-items: center;
+	padding: 0 0.2rem;
+}
+
+.onlyOverriddenEnviron .overrideInfoIcon {
+	filter: none;
+	opacity: 0.15;
+}
+
+.dirEntryBottom[data-overridden-environ-only="1"] .onlyOverriddenEnviron .overrideInfoIcon {
+	opacity: 0.5;
 }
 
 .dirEntryInfo {
