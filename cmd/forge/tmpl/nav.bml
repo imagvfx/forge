@@ -1,9 +1,9 @@
 <div id="nav"> [
 	<a class="navTitle" href="/"> [forge]
-	<a class="navLink" href="/users"> [users]
+	<a class="navLink" href="/users"> [Users]
 	{{if $.UserIsAdmin}}
-	<a class="navLink" href="/groups"> [group]
-	<a href="/types"> [entry]
+	<a class="navLink" href="/groups"> [Groups]
+	<a href="/types"> [Entry]
 	{{end}}
 	<div class="navSpacer"> []
 	<div class="navUser"> [
