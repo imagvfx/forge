@@ -150,7 +150,7 @@
 							{{end}}
 						]
 					]
-					<div class="dirEntryBottom" data-selected-category="{{$.UserSetting.EntryPageSelectedCategory}}" data-show-hidden="{{$.UserSetting.EntryPageShowHiddenProperty}}"> [
+					<div class="dirEntryBottom" data-selected-category="{{$.UserSetting.EntryPageSelectedCategory}}" data-show-hidden="{{$.UserSetting.EntryPageShowHiddenProperty}}" data-overridden-environ-only="{{index $.PageSetting.Data "only_overridden_environ"}}"> [
 						<div class="dirEntryThumbnailContainer"> [
 							{{$thumbnailPath := index $.ThumbnailPath $.DirEntry.Path}}
 							<a class="thumbnail {{if $.DirEntry.HasThumbnail}}exists{{else if $thumbnailPath}}inherited{{end}}"> [
@@ -176,6 +176,9 @@
 								]
 								<div class="infoCategoryToggle" data-category="environ"> [
 									<div class="infoSelector"> [Environ ({{len $.Environs}})]
+									<div class="onlyOverriddenEnviron" title="show only environs set on this entry"> [
+										<img class="overrideInfoIcon" src="/asset/icon/override.svg"> []
+									]
 								]
 								<div class="infoCategoryToggle" data-category="access"> [
 									<div class="infoSelector"> [Access ({{len $.AccessList}})]
@@ -221,7 +224,7 @@
 							{{end}}
 							{{end}}
 							{{range $e := $.Environs}}
-							<div class="dirEntryInfo info" data-category="environ" data-entry-path="{{$e.EntryPath}}" data-name="{{$e.Name}}"> [
+							<div class="dirEntryInfo info {{if ne $e.EntryPath $.DirEntry.Path}}inheritedEnviron{{end}}" data-category="environ" data-entry-path="{{$e.EntryPath}}" data-name="{{$e.Name}}"> [
 								<div class="infoTop copyable"> [
 									{{if eq $e.EntryPath $.DirEntry.Path}}
 									<img class="overrideInfoIcon" src="/asset/icon/override.svg">[]
