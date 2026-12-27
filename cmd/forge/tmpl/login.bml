@@ -1,6 +1,7 @@
 <!doctype html>
 <html> [
 	<head> [
+		<meta name="viewport" content="width=device-width">
 		<link rel="stylesheet" href="/asset/style.css?v={{assetVer}}">
 		<style> [`
 #googleSignInButton {

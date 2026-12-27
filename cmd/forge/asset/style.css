@@ -76,6 +76,12 @@ a:hover {
 	.hideOnSmallScreen {
 		display: none;
 	}
+
+	/* Long paths and values break instead of making the page wider. */
+	.one {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 }
 
 #footer {
