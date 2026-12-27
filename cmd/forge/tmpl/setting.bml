@@ -29,6 +29,25 @@
 #addUserDataSectionInput {
 	display: block;
 }
+
+@media (max-width: 769px) {
+	.settingRow {
+		flex-wrap: wrap;
+		gap: 0.3rem 0.5rem;
+	}
+	.inputLabel {
+		width: 100%;
+	}
+	.input,
+	.halfInput {
+		flex: 1;
+		min-width: 0;
+		margin-left: 0;
+	}
+	.button {
+		margin-left: 0;
+	}
+}
 		`]
 	]
 	<body> [
