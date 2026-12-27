@@ -135,6 +135,36 @@
 .inline {
 	display: inline-block;
 }
+
+/* On a phone, a value goes below its name and type. */
+@media (max-width: 769px) {
+	.subGroup {
+		margin-left: 0;
+	}
+
+	.addForm input[name="value"] {
+		box-sizing: border-box;
+		width: 100%;
+	}
+
+	.updateForm {
+		flex: 1;
+		flex-wrap: wrap;
+		min-width: 0;
+	}
+
+	.updateForm input[name="new_name"],
+	.updateForm input[name="type"] {
+		flex: 1;
+		min-width: 4rem;
+	}
+
+	.valueEdit {
+		flex: 0 0 100%;
+		box-sizing: border-box;
+		height: 1.4rem;
+	}
+}
 		`]
 	]
 	<body> [
