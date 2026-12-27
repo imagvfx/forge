@@ -914,6 +914,7 @@
 	width: auto;
 }
 
+.entryArea.editMode .entryListOption.archivedOption,
 .entryArea.editMode .entryListOption.groupByOption {
 	display: none;
 }
