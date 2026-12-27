@@ -420,6 +420,12 @@
 	background-position: center;
 }
 
+.largeThumbnail .undistortInfo {
+	width: 0.75rem;
+	height: 1.125rem;
+	background-size: 1.125rem;
+}
+
 .statusSummary {
 	display: flex;
 	gap: 1rem;
@@ -1272,6 +1278,10 @@
 	margin-bottom: 0.3rem;
 }
 
+.largeThumbnail .subInfoArea {
+	font-size: 0.875rem;
+}
+
 .flexBreakLine {
 	flex-basis: 100%;
 	height: 0;
@@ -1642,6 +1652,11 @@
 
 .subInfoArea .dueLabel {
 	margin: 2px 0 2px auto;
+}
+
+.largeThumbnail .subInfoArea .dueLabel {
+	font-size: 0.75rem;
+	color: var(--color-text);
 }
 
 .entryArea:not(.editMode) .dueLabel,
