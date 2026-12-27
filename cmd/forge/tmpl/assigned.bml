@@ -249,6 +249,69 @@ inherited or missing one has a dashed outline. */
 	color: var(--color-text-muted);
 }
 
+/* On a phone, an entry takes a line of its own, and each of its changes goes
+below as a line of name, who and when, with the value under it. */
+@media (max-width: 769px) {
+	/* The title takes a line, so all filters fit in the next one. */
+	.assignedHeader {
+		gap: 0.4rem;
+	}
+
+	.assignedHeader h4 {
+		flex: 0 0 100%;
+		margin-right: 0;
+	}
+
+	.assignedHeader .assignedFilter {
+		white-space: nowrap;
+	}
+
+	.assignedFilter button.assignedUnseen {
+		margin-right: 0.8rem;
+	}
+
+	.assignedTable,
+	.assignedTable tbody {
+		display: block;
+	}
+
+	.main .assignedTable .assignedRow {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 0.6rem;
+		height: auto;
+		padding: 0.4rem 0;
+	}
+
+	.assignedTable .assignedRow:not(.same) {
+		border-top: 1px solid var(--color-border);
+	}
+
+	.main .assignedTable .assignedRow td {
+		padding: 0;
+		border: none;
+		white-space: normal;
+	}
+
+	.assignedTable .assignedEntry {
+		flex: 0 0 100%;
+		margin-bottom: 0.4rem;
+	}
+
+	.assignedTable .values {
+		order: 1;
+		flex: 0 0 100%;
+		min-width: 0;
+	}
+
+	.assignedTable .value {
+		max-width: none;
+	}
+
+	.assignedTable .values + .who {
+		margin-left: auto;
+	}
+}
 		```]
 	]
 	<body> [
