@@ -241,6 +241,33 @@ func getUserSettingShowArchived(tx *sql.Tx, ctx context.Context, user string) (b
 	return show, nil
 }
 
+// getUserSettingCopyPathRemap returns only the 'copy_path_remap' user setting.
+// It is read for every text value saved, and getUserSetting is slow for that,
+// as it also reads the entries of 'pinned_paths_v2'.
+func getUserSettingCopyPathRemap(tx *sql.Tx, ctx context.Context, user string) (string, error) {
+	var value string
+	err := tx.QueryRowContext(ctx, `
+		SELECT
+			user_settings.value
+		FROM user_settings
+		LEFT JOIN accessors ON user_settings.user_id = accessors.id
+		WHERE accessors.name=? AND user_settings.key='copy_path_remap'`,
+		user,
+	).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	remap := ""
+	err = json.Unmarshal([]byte(value), &remap)
+	if err != nil {
+		return "", fmt.Errorf("invalid value for user setting key: copy_path_remap")
+	}
+	return remap, nil
+}
+
 func UpdateUserSetting(db *sql.DB, ctx context.Context, upd forge.UserSettingUpdater) error {
 	tx, err := beginWrite(db, ctx)
 	if err != nil {
