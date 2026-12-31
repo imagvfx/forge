@@ -1,5 +1,6 @@
 // Go takes only 1000 parts in a multipart form by default,
 // which is too few for editing many entries at once.
+// Keep it the same as maxFormFields.
 //go:debug multipartmaxparts=10000
 
 package main
