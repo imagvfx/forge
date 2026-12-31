@@ -11,6 +11,7 @@ import (
 	"image"
 	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"path"
@@ -33,6 +34,10 @@ import (
 // It is large enough for excel files with thumbnails in bulk updates.
 const maxRequestSize = 256 << 20
 
+// maxFormFields is how many fields a multipart form can have.
+// The limit itself is set by the go:debug line in main.go.
+const maxFormFields = 10000
+
 type apiHandler struct {
 	db   *sql.DB
 	apps *AppSessionManager
@@ -50,6 +55,10 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 				return nil, fmt.Errorf("request too large: limited to %dMiB, got %dMiB", maxRequestSize>>20, got)
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
+			err := parseForm(r)
+			if err != nil {
+				return nil, err
+			}
 			var session map[string]string
 			if r.FormValue("session") != "" {
 				// app
@@ -69,7 +78,7 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 				}
 				session = s
 			}
-			err := checkSession(h.db, r.Context(), session)
+			err = checkSession(h.db, r.Context(), session)
 			var notFound *forge.NotFoundError
 			if errors.As(err, &notFound) {
 				return nil, fmt.Errorf("please login")
@@ -87,6 +96,24 @@ func (h *apiHandler) Handler(handleFunc func(ctx context.Context, w http.Respons
 		}()
 		h.WriteResponse(w, r, msg, err)
 	}
+}
+
+// parseForm parses the form of a request, so that the handlers can read it.
+// r.FormValue parses it too, but drops the error.
+func parseForm(r *http.Request) error {
+	// ParseMultipartForm runs ParseForm, but hides its error when the form is not multipart.
+	err := r.ParseForm()
+	if err != nil {
+		return err
+	}
+	err = r.ParseMultipartForm(32 << 20) // the size r.FormValue uses
+	if errors.Is(err, http.ErrNotMultipart) {
+		return nil
+	}
+	if errors.Is(err, multipart.ErrMessageTooLarge) {
+		return fmt.Errorf("too many form fields: limited to %d", maxFormFields)
+	}
+	return err
 }
 
 // sameOrigin reports whether the request has no Origin header or comes from the same host.

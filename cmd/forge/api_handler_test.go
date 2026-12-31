@@ -269,6 +269,83 @@ func TestHandlerNeedsUser(t *testing.T) {
 	}
 }
 
+// TestParseForm checks that a form is read up to the limit of fields,
+// and that errors are returned.
+func TestParseForm(t *testing.T) {
+	cases := []struct {
+		label       string
+		contentType string
+		body        string
+		paths       int
+		err         string
+	}{
+		{
+			label:       "multipart with 2 fields",
+			contentType: "multipart/form-data; boundary=XX",
+			body: "--XX\r\nContent-Disposition: form-data; name=\"path\"\r\n\r\n/a\r\n" +
+				"--XX\r\nContent-Disposition: form-data; name=\"path\"\r\n\r\n/b\r\n" +
+				"--XX--\r\n",
+			paths: 2,
+		},
+		{
+			label:       "multipart with 10000 fields",
+			contentType: "multipart/form-data; boundary=XX",
+			body: strings.Repeat("--XX\r\nContent-Disposition: form-data; name=\"path\"\r\n\r\n/a\r\n", 10000) +
+				"--XX--\r\n",
+			paths: 10000,
+		},
+		{
+			label:       "multipart with 10001 fields",
+			contentType: "multipart/form-data; boundary=XX",
+			body: strings.Repeat("--XX\r\nContent-Disposition: form-data; name=\"path\"\r\n\r\n/a\r\n", 10001) +
+				"--XX--\r\n",
+			err: "too many form fields: limited to 10000",
+		},
+		{
+			label:       "multipart cut in the middle",
+			contentType: "multipart/form-data; boundary=XX",
+			body:        "--XX\r\nContent-Disposition: form-data; name=\"path\"\r\n\r\n/a",
+			err:         "unexpected EOF",
+		},
+		{
+			label:       "urlencoded",
+			contentType: "application/x-www-form-urlencoded",
+			body:        "path=/a&path=/b",
+			paths:       2,
+		},
+		{
+			label:       "bad urlencoded",
+			contentType: "application/x-www-form-urlencoded",
+			body:        "path=%zz",
+			err:         "invalid URL escape",
+		},
+		{
+			label:       "no form",
+			contentType: "",
+			body:        "",
+			paths:       0,
+		},
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/api/update-property", strings.NewReader(c.body))
+		req.Header.Set("Content-Type", c.contentType)
+		err := parseForm(req)
+		if c.err != "" {
+			if err == nil || !strings.Contains(err.Error(), c.err) {
+				t.Errorf("%v: got error %v, want %q", c.label, err, c.err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%v: %v", c.label, err)
+			continue
+		}
+		if len(req.PostForm["path"]) != c.paths {
+			t.Errorf("%v: got %d paths, want %d", c.label, len(req.PostForm["path"]), c.paths)
+		}
+	}
+}
+
 // TestHandleUpdateProperties checks that properties of entries are updated
 // together, and that a bad request changes nothing.
 func TestHandleUpdateProperties(t *testing.T) {
