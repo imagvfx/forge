@@ -269,6 +269,7 @@ func main() {
 	mux.HandleFunc("/api/parent-entries", api.Handler(api.handleParentEntries))
 	mux.HandleFunc("/api/search-entries", api.Handler(api.handleSearchEntries))
 	mux.HandleFunc("/api/add-entry", api.Handler(api.handleAddEntry))
+	mux.HandleFunc("/api/submit-version", api.Handler(api.handleSubmitVersion))
 	mux.HandleFunc("/api/get-entry", api.Handler(api.handleGetEntry))
 	mux.HandleFunc("/api/get-entries", api.Handler(api.handleGetEntries))
 	mux.HandleFunc("/api/render-info-values", api.Handler(api.handleRenderInfoValues))

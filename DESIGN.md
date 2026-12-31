@@ -68,7 +68,9 @@ work of the part is now, so it stays on the part.
   of entries need not read versions. A change on either one changes both.
 - Adding: a version is added like any other entry, and holds only what was
   submitted with it. It does not become current by itself, so it can be filled
-  in first, and what it shows is what its parent will have.
+  in first, and what it shows is what its parent will have. A program that
+  already has all the values can submit them at once: the version is added,
+  filled, and made current together with changes of the entry, or not at all.
 - Losing it: when the current version is renamed or deleted, the entry keeps
   the values and works as one without versions.
 - Lists: a type can be hidden, and versions are. Entries of a hidden type stay

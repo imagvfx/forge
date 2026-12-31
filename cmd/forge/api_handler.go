@@ -350,6 +350,25 @@ func (h *apiHandler) handleAddEntry(ctx context.Context, w http.ResponseWriter, 
 	return nil, nil
 }
 
+// handleSubmitVersion adds a version to an entry, fills it, and makes it the current one.
+// It takes names and values matched by order, for both the version and the entry.
+// If one of them fails, nothing is changed.
+func (h *apiHandler) handleSubmitVersion(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+	r.FormValue("") // To parse multipart form.
+	names := r.PostForm["name"]
+	values := r.PostForm["value"]
+	if len(values) != len(names) {
+		return nil, fmt.Errorf("number of names and values should be matched")
+	}
+	upds := make([]forge.PropertyUpdater, 0, len(names))
+	for i, name := range names {
+		value := cleanPropertyValue(values[i])
+		upds = append(upds, forge.PropertyUpdater{Name: name, Value: &value})
+	}
+	err := sqlite.SubmitVersion(h.db, ctx, r.FormValue("path"), r.FormValue("version"), upds)
+	return nil, err
+}
+
 func (h *apiHandler) handleRenameEntry(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 	entPath := r.FormValue("path")
 	newName := r.FormValue("new-name")

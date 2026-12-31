@@ -334,6 +334,68 @@ func TestHandleUpdateProperties(t *testing.T) {
 	}
 }
 
+func TestHandleSubmitVersion(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := adminContext()
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(sqlite.AddUser(db, ctx, &forge.User{Name: "admin@imagvfx.com"}))
+	for _, typ := range []string{"part", "take"} {
+		check(sqlite.AddEntryType(db, ctx, typ))
+	}
+	for _, d := range []forge.Default{
+		{EntryType: "part", Name: "version", Type: "text"},
+		{EntryType: "part", Name: "status", Type: "text"},
+		{EntryType: "part", Name: "output", Type: "text"},
+		{EntryType: "take", Name: "output", Type: "text"},
+	} {
+		d.Category = "property"
+		check(sqlite.AddDefault(db, ctx, &d))
+	}
+	check(sqlite.AddGlobal(db, ctx, &forge.Global{EntryType: "part", Name: "version_type", Type: "text", Value: "take"}))
+	check(sqlite.AddGlobal(db, ctx, &forge.Global{EntryType: "part", Name: "version_properties", Type: "text", Value: "output"}))
+	check(sqlite.AddEntry(db, ctx, &forge.Entry{Path: "/a", Type: "part"}))
+	api := &apiHandler{db: db}
+	cases := []struct {
+		label string
+		form  url.Values
+		ok    bool
+	}{
+		{"submit", url.Values{"path": {"/a"}, "version": {"v001"}, "name": {"output", "status"}, "value": {" file:///out ", "review"}}, true},
+		{"fewer values", url.Values{"path": {"/a"}, "version": {"v002"}, "name": {"output", "status"}, "value": {"/new"}}, false},
+		{"no path", url.Values{"version": {"v002"}, "name": {"output"}, "value": {"/new"}}, false},
+		{"no version", url.Values{"path": {"/a"}, "name": {"output"}, "value": {"/new"}}, false},
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/api/submit-version", strings.NewReader(c.form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		_, err := api.handleSubmitVersion(ctx, nil, req)
+		if (err == nil) != c.ok {
+			t.Errorf("%v: got error %v, want ok %v", c.label, err, c.ok)
+		}
+		for _, want := range []struct{ path, name, value string }{
+			{"/a", "version", "v001"},
+			{"/a", "status", "review"},
+			{"/a", "output", "/out"},
+			{"/a/v001", "output", "/out"},
+		} {
+			p, err := sqlite.GetProperty(db, ctx, want.path, want.name)
+			check(err)
+			if p.Value != want.value {
+				t.Errorf("%v: %v %v: got %q, want %q", c.label, want.path, want.name, p.Value, want.value)
+			}
+		}
+	}
+}
+
 // TestHandleBulkUpdatePlus checks that a "+" column adds to the current value,
 // and that its empty cell keeps the value.
 func TestHandleBulkUpdatePlus(t *testing.T) {

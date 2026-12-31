@@ -83,6 +83,11 @@ context.
   its current version together.
   `/api/update-properties` takes repeated `path`, `name`, and `value` matched by
   order, like `/api/get-properties`, and saves all of them or none.
+- `/api/submit-version` takes one `path` and `version`, and repeated `name` and
+  `value` matched by order. It adds the version, fills it, and makes it current,
+  or changes nothing. Names in `version_properties` go to the version, and the
+  others to the entry. An existing version is an error. To submit to it again,
+  use `/api/update-properties`.
 - Templates are loaded from `tmpl/*` via `github.com/kybin/bml`.
 
 ## Authentication and Sessions
