@@ -22,11 +22,10 @@ func (h *pageHandler) handleDownloadAsExcel(ctx context.Context, w http.Response
 	if err != nil {
 		return err
 	}
-
-	// I don't really know why, but r.ParseForm doesn't put the form data in r.Form.
-	// this is a temporary workaround.
-	r.FormValue("paths")
-
+	err = parseForm(r)
+	if err != nil {
+		return err
+	}
 	paths, ok := r.PostForm["paths"]
 	if !ok {
 		return fmt.Errorf("please specify paths")

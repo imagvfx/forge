@@ -144,3 +144,25 @@ func TestHandleBackupAsExcel(t *testing.T) {
 		}
 	}
 }
+
+// TestHandleDownloadAsExcelTooManyPaths checks that a download with too many
+// entries tells the limit.
+func TestHandleDownloadAsExcelTooManyPaths(t *testing.T) {
+	db, err := testDB(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	err = sqlite.AddUser(db, adminContext(), &forge.User{Name: "admin@imagvfx.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.Repeat("--XX\r\nContent-Disposition: form-data; name=\"paths\"\r\n\r\n/a\r\n", 10001) + "--XX--\r\n"
+	req := httptest.NewRequest(http.MethodPost, "/download-as-excel", strings.NewReader(body))
+	req.Header.Set("Content-Type", "multipart/form-data; boundary=XX")
+	page := &pageHandler{db: db}
+	err = page.handleDownloadAsExcel(adminContext(), httptest.NewRecorder(), req)
+	if err == nil || !strings.Contains(err.Error(), "too many form fields: limited to 10000") {
+		t.Fatalf("got error %v", err)
+	}
+}
