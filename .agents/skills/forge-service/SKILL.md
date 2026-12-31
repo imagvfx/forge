@@ -40,9 +40,10 @@ name.
   preview output`, and both types need those properties. The `version` property
   holds the name of the current one. `updateProperty` keeps the entry and its
   current version the same, and `setProperty` writes one entry only. `AddEntry`
-  does not make a version current. Set the `version` property after it. Only
-  the types in `copyTypes`, such as `text` and `date`, can be version
-  properties.
+  does not make a version current. Set the `version` property after it.
+  `SubmitVersion` adds a version, fills it, and makes it current in one
+  transaction. Only the types in `copyTypes`, such as `text` and `date`, can be
+  version properties.
 - `properties` (`property.go`): per-entry values referencing
   `default_properties`.
 - `environs` (`environ.go`): per-entry typed key-value pairs that inherit down

@@ -147,6 +147,76 @@ func TestInvalidVersion(t *testing.T) {
 	}
 }
 
+func TestSubmitVersion(t *testing.T) {
+	db, ctx := versionTestDB(t)
+	val := func(s string) *string { return &s }
+	err := SubmitVersion(db, ctx, "/a", "v1", []forge.PropertyUpdater{{Name: "note", Value: val("one")}, {Name: "frames", Value: val("10")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = SubmitVersion(db, forge.ContextWithContextID(ctx, "v2"), "/a", "v2", []forge.PropertyUpdater{{Name: "note", Value: val("two")}, {Name: "frames", Value: val("20")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkProps(t, db, ctx, "/a", map[string]string{"version": "v2", "note": "two", "status": "ready", "frames": "20"})
+	checkProps(t, db, ctx, "/a/v2", map[string]string{"note": "two", "status": "ready"})
+	checkProps(t, db, ctx, "/a/v1", map[string]string{"note": "one", "status": "ready"})
+	// The entry takes the note once, without an empty one before it.
+	logs, err := ContextLogs(db, ctx, "v2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]string, 0)
+	for _, l := range logs {
+		if l.EntryPath == "/a" && l.Name == "note" {
+			got = append(got, l.Action+":"+l.Value)
+		}
+	}
+	if strings.Join(got, " ") != "copy:two" {
+		t.Errorf("got note logs %q", got)
+	}
+}
+
+// TestSubmitVersionError checks that a failed submit changes nothing.
+func TestSubmitVersionError(t *testing.T) {
+	val := func(s string) *string { return &s }
+	cases := []struct {
+		label, path, version string
+		upds                 []forge.PropertyUpdater
+		want                 string
+	}{
+		{"existing version", "/a", "v1", []forge.PropertyUpdater{{Name: "note", Value: val("new")}, {Name: "frames", Value: val("20")}}, "entry exists"},
+		{"bad value of the entry", "/a", "v2", []forge.PropertyUpdater{{Name: "note", Value: val("new")}, {Name: "frames", Value: val("x")}}, "/a frames"},
+		{"bad value of the version", "/a", "v2", []forge.PropertyUpdater{{Name: "frames", Value: val("20")}, {Name: "due", Value: val("x")}}, "/a/v2 due"},
+		{"unknown property", "/a", "v2", []forge.PropertyUpdater{{Name: "note", Value: val("new")}, {Name: "unknown", Value: val("x")}}, "/a unknown"},
+		{"no version name", "/a", "", []forge.PropertyUpdater{{Name: "note", Value: val("new")}}, "version name not specified"},
+		{"version of another version", "/a", "v1/v2", []forge.PropertyUpdater{{Name: "frames", Value: val("20")}}, "invalid version name"},
+		{"no version type", "/a/v1", "v2", []forge.PropertyUpdater{{Name: "note", Value: val("new")}}, "does not use versions"},
+	}
+	for _, c := range cases {
+		t.Run(c.label, func(t *testing.T) {
+			db, ctx := versionTestDB(t)
+			err := SubmitVersion(db, ctx, "/a", "v1", []forge.PropertyUpdater{{Name: "note", Value: val("one")}, {Name: "frames", Value: val("10")}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = SubmitVersion(db, ctx, c.path, c.version, c.upds)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("got error %v, want %q", err, c.want)
+			}
+			checkProps(t, db, ctx, "/a", map[string]string{"version": "v1", "note": "one", "frames": "10"})
+			checkProps(t, db, ctx, "/a/v1", map[string]string{"note": "one"})
+			vers, err := EntryVersions(db, ctx, "/a")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(vers) != 1 {
+				t.Errorf("got %v versions, want 1", len(vers))
+			}
+		})
+	}
+}
+
 func TestNoVersionType(t *testing.T) {
 	db, ctx := versionTestDB(t)
 	err := DeleteGlobal(db, ctx, "shot", "version_type")

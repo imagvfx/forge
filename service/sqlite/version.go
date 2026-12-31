@@ -83,6 +83,55 @@ func updateProperty(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater) 
 	return copyProperty(tx, ctx, cur, parent, upd.Name)
 }
 
+// SubmitVersion adds a version to an entry, fills it, and makes it the current one.
+// The updates that belong to versions go to the new version, and the others to the entry.
+// If there's an error, nothing is changed.
+func SubmitVersion(db *sql.DB, ctx context.Context, entryPath, name string, upds []forge.PropertyUpdater) error {
+	if entryPath == "" {
+		return fmt.Errorf("entry path not specified")
+	}
+	if name == "" {
+		return fmt.Errorf("version name not specified")
+	}
+	tx, err := beginWrite(db, ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	typ, err := versionType(tx, ctx, entryPath)
+	if err != nil {
+		return err
+	}
+	if typ == "" {
+		return fmt.Errorf("entry does not use versions: %v", entryPath)
+	}
+	names, err := versionProperties(tx, ctx, entryPath)
+	if err != nil {
+		return err
+	}
+	ver := path.Join(entryPath, name)
+	err = addEntryR(tx, ctx, &forge.Entry{Path: ver, Type: typ})
+	if err != nil {
+		return err
+	}
+	// Fill the version before it becomes current, so the entry takes the values only once.
+	for _, upd := range upds {
+		upd.EntryPath = entryPath
+		if slices.Contains(names, upd.Name) {
+			upd.EntryPath = ver
+		}
+		err := updateProperty(tx, ctx, upd)
+		if err != nil {
+			return fmt.Errorf("%v %v: %w", upd.EntryPath, upd.Name, err)
+		}
+	}
+	err = setCurrentVersion(tx, ctx, forge.PropertyUpdater{EntryPath: entryPath, Name: "version", Value: &name}, typ)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // setCurrentVersion sets the "version" property of an entry, and copies the values of that version.
 func setCurrentVersion(tx *sql.Tx, ctx context.Context, upd forge.PropertyUpdater, typ string) error {
 	name := strings.TrimSpace(*upd.Value)
