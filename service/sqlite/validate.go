@@ -125,11 +125,10 @@ func validateSpecialProperty(tx *sql.Tx, ctx context.Context, p, old *forge.Prop
 
 func validateText(tx *sql.Tx, ctx context.Context, p, old *forge.Property) error {
 	user := forge.UserNameFromContext(ctx)
-	setting, err := getUserSetting(tx, ctx, user)
+	remap, err := getUserSettingCopyPathRemap(tx, ctx, user)
 	if err != nil {
 		return err
 	}
-	remap := setting.CopyPathRemap
 	// reverse the copy path mapping
 	// maybe it's worth having a better mapping mechanism.
 	// but this is what I have now.
