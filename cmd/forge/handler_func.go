@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,13 @@ type entryPropertiesRecipe struct {
 	UpdateMarkerLasts int
 }
 
+// entryInfoRecipe is the data of the entry-info template in entry.bml.
+type entryInfoRecipe struct {
+	Page     any    // the data of entry.bml
+	Category string // property, environ, or access
+	Info     any    // *forge.Property, or *forge.Access for an access
+}
+
 // esc escapes text for HTML, including quotes, so it is safe in quoted
 // attributes too.
 var esc = template.HTMLEscapeString
@@ -29,6 +37,9 @@ var esc = template.HTMLEscapeString
 var pageHandlerFuncs = template.FuncMap{
 	"entryProperties": func(ent *forge.Entry, props []string, updateMarkerLasts int) entryPropertiesRecipe {
 		return entryPropertiesRecipe{Entry: ent, Props: props, UpdateMarkerLasts: updateMarkerLasts}
+	},
+	"entryInfo": func(page any, category string, info any) entryInfoRecipe {
+		return entryInfoRecipe{Page: page, Category: category, Info: info}
 	},
 	"assetVer": func() string {
 		return assetVersion
@@ -52,6 +63,7 @@ var pageHandlerFuncs = template.FuncMap{
 	"has": func(s, tok string) bool {
 		return strings.Contains(s, tok)
 	},
+	"contains":   slices.Contains[[]string],
 	"hasPrefix":  strings.HasPrefix,
 	"trim":       strings.TrimSpace,
 	"trimPrefix": strings.TrimPrefix,
