@@ -305,51 +305,7 @@ window.onload = () => {
 				// user has selected some text. don't copy anything else.
 				return;
 			}
-			// need at least one entry selected or hovered
-			let copyable = null;
-			const copyables = document.querySelectorAll(".copyable:hover");
-			if (copyables.length != 0) {
-				copyable = copyables[copyables.length-1];
-			}
-			if (!copyable) {
-				const selected = document.querySelector(".entry.selected");
-				if (!selected) {
-					return;
-				}
-				copyable = selected;
-			}
-
-			event.preventDefault();
-
-			if (copyable.classList.contains("propertyPickerName")) {
-				copyFromPropertyPicker(copyable);
-				return;
-			}
-			const info = copyable.closest(".info");
-			if (info) {
-				copyFromInfo(info, copyable);
-				return;
-			}
-
-			const subEnt = copyable.closest(".entry");
-			if (!subEnt || !copyable.dataset.copyKey) {
-				const copyKey = copyable.dataset.copyKey || "data";
-				writeCopiedText(copyable.dataset.entryPath, copyKey, null, copyable);
-				return;
-			}
-
-			const ents = selectedEntries() || [subEnt];
-			const sub = copyable.dataset.sub || "";
-			if (sub != "" && !ents.includes(subEnt)) {
-				printErrorStatus("cursor is not on a selected entry");
-				return;
-			}
-			const paths = subPaths(ents, sub);
-			let num = String(ents.length);
-			if (paths.length != ents.length) {
-				num = `${String(paths.length)} of ${String(ents.length)}`;
-			}
-			writeCopiedText(paths.join("\n"), copyable.dataset.copyKey, num, copyable);
+			copyPicked(event);
 			return;
 		}
 		if (ctrlPressed && event.code == "KeyD") {
@@ -1331,6 +1287,56 @@ function copyEntriesProperty(targetEnts, sub, prop, copyable) {
 		}
 		writeCopiedText(text, label, countInfo, copyable);
 	});
+}
+
+// copyPicked copies the hovered item, or the paths of the selected entries.
+// It leaves the event to the browser when there is nothing to copy.
+function copyPicked(event) {
+	// need at least one entry selected or hovered
+	let copyable = null;
+	const copyables = document.querySelectorAll(".copyable:hover");
+	if (copyables.length != 0) {
+		copyable = copyables[copyables.length-1];
+	}
+	if (!copyable) {
+		const selected = document.querySelector(".entry.selected");
+		if (!selected) {
+			return;
+		}
+		copyable = selected;
+	}
+
+	event.preventDefault();
+
+	if (copyable.classList.contains("propertyPickerName")) {
+		copyFromPropertyPicker(copyable);
+		return;
+	}
+	const info = copyable.closest(".info");
+	if (info) {
+		copyFromInfo(info, copyable);
+		return;
+	}
+
+	const subEnt = copyable.closest(".entry");
+	if (!subEnt || !copyable.dataset.copyKey) {
+		const copyKey = copyable.dataset.copyKey || "data";
+		writeCopiedText(copyable.dataset.entryPath, copyKey, null, copyable);
+		return;
+	}
+
+	const ents = selectedEntries() || [subEnt];
+	const sub = copyable.dataset.sub || "";
+	if (sub != "" && !ents.includes(subEnt)) {
+		printErrorStatus("cursor is not on a selected entry");
+		return;
+	}
+	const paths = subPaths(ents, sub);
+	let num = String(ents.length);
+	if (paths.length != ents.length) {
+		num = `${String(paths.length)} of ${String(ents.length)}`;
+	}
+	writeCopiedText(paths.join("\n"), copyable.dataset.copyKey, num, copyable);
 }
 
 // copyFromPropertyPicker copies the selected property, environ, or access value in the popup.
