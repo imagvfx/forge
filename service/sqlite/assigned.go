@@ -126,7 +126,7 @@ func MarkAllSeen(db *sql.DB, ctx context.Context, user string, logID int) (int, 
 	return seen, tx.Commit()
 }
 
-// AssignedChanges returns a page of changes by others on the entries
+// AssignedChanges returns the changes by others on the entries
 // assigned to the user, in the view and order of the finder.
 // It skips entries the user cannot read.
 func AssignedChanges(db *sql.DB, ctx context.Context, find forge.AssignedChangeFinder) (*forge.AssignedPage, error) {
@@ -167,7 +167,6 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, err
 	}
-	// Filter all before paging, so the pages do not depend on the access.
 	access := newAccessCache(ctx)
 	changes := make([]*forge.Change, 0)
 	for _, l := range logs {
@@ -188,29 +187,11 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, err
 	}
-	start, end := pageRange(changes, find.Offset, find.Limit)
-	page := changes[start:end]
-	err = addBefore(tx, ctx, page)
+	err = addBefore(tx, ctx, changes)
 	if err != nil {
 		return nil, err
 	}
-	return &forge.AssignedPage{Changes: page, Offset: start, More: end < len(changes), Cut: cut}, nil
-}
-
-// pageRange returns where the page of the offset and limit starts and ends
-// in the changes.
-// It moves the start back and the end forward to keep the entries at both
-// ends whole.
-func pageRange(changes []*forge.Change, offset, limit int) (int, int) {
-	start := min(offset, len(changes))
-	for start > 0 && start < len(changes) && changes[start-1].EntryPath == changes[start].EntryPath {
-		start--
-	}
-	end := min(start+limit, len(changes))
-	for end > 0 && end < len(changes) && changes[end-1].EntryPath == changes[end].EntryPath {
-		end++
-	}
-	return start, end
+	return &forge.AssignedPage{Changes: changes, Cut: cut}, nil
 }
 
 // groupByEntry puts the changes of an entry together, from changes that come

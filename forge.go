@@ -311,15 +311,14 @@ type Log struct {
 	When      time.Time
 }
 
-// AssignedChangeFinder finds a page of changes by others on the entries
+// AssignedChangeFinder finds the changes by others on the entries
 // assigned to the user.
 type AssignedChangeFinder struct {
 	User        string
 	Ancestors   bool
 	Descendants bool
 	// ByName sorts the entries by path instead of by their latest change.
-	// Changes always go together by entry, and an entry stays whole on a
-	// page.
+	// Changes always go together by entry.
 	ByName bool
 	// Reverse flips the order of the entries: oldest first, or Z to A.
 	Reverse bool
@@ -329,21 +328,14 @@ type AssignedChangeFinder struct {
 	// Days is how many days back changes go; zero goes back as far as it
 	// can.
 	Days int
-	// Until is the last log to show, so the pages do not shift with new
+	// Until is the last log to show, so the list does not shift with new
 	// changes; zero shows up to the latest.
-	Until  int
-	Offset int
-	Limit  int
+	Until int
 }
 
-// AssignedPage is a page of assigned changes.
+// AssignedPage is what the assigned page shows.
 type AssignedPage struct {
 	Changes []*Change
-	// Offset is where the page starts. When grouped, it can be before the
-	// offset asked for, to show the whole entry.
-	Offset int
-	// More tells whether more changes follow the page.
-	More bool
 	// Cut tells whether changes older than the time window were left out.
 	Cut bool
 }
