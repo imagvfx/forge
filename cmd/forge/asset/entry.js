@@ -297,19 +297,7 @@ window.onload = () => {
 				// user has selected some text. let the browser find it.
 				return;
 			}
-			const hovered = document.querySelector(".entry:hover");
-			if (!hovered && !selectedEntries()) {
-				return;
-			}
-			event.preventDefault();
-			// pick the entries in the same way as ctrl+C
-			const ents = selectedEntries() || [hovered];
-			const sub = document.querySelector(".subEntry:hover")?.dataset.sub || "";
-			if (sub != "" && !ents.includes(hovered)) {
-				printErrorStatus("cursor is not on a selected entry");
-				return;
-			}
-			goSearch(["-mode:entry", ...subPaths(ents, sub)].join(" "));
+			searchPickedEntries(event);
 			return;
 		}
 		if (ctrlPressed && event.code == "KeyC") {
@@ -1481,6 +1469,24 @@ function goSearch(query) {
 	p.set("search", query);
 	const area = document.querySelector("#searchArea");
 	location.href = `${area.dataset.searchFrom}?${p.toString()}`;
+}
+
+// searchPickedEntries searches the selected entries, or the hovered one.
+// It leaves the event to the browser when there is no such entry.
+function searchPickedEntries(event) {
+	const hovered = document.querySelector(".entry:hover");
+	if (!hovered && !selectedEntries()) {
+		return;
+	}
+	event.preventDefault();
+	// pick the entries in the same way as ctrl+C
+	const ents = selectedEntries() || [hovered];
+	const sub = document.querySelector(".subEntry:hover")?.dataset.sub || "";
+	if (sub != "" && !ents.includes(hovered)) {
+		printErrorStatus("cursor is not on a selected entry");
+		return;
+	}
+	goSearch(["-mode:entry", ...subPaths(ents, sub)].join(" "));
 }
 
 // searchProperty searches entries only with the query.
