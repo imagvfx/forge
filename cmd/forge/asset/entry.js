@@ -205,24 +205,9 @@ window.onload = () => {
 				active.classList.remove("active");
 			}
 		}
-		if (event.target.closest(".subEntryAdderLoader")) {
-			const subEntryAdding = document.querySelector(".subEntryArea.adding");
-			if (subEntryAdding != null) {
-				subEntryAdding.classList.remove("adding");
-			}
-			const area = event.target.closest(".subEntryArea");
-			const adder = subEntryAdder();
-			if (!area.contains(adder)) {
-				// Text typed for another entry should not follow the input.
-				adder.querySelector(".subEntryAdderInput").textContent = "";
-				event.target.closest(".subEntryAdderLoader").after(adder);
-			}
-			area.classList.add("adding");
-			const input = area.querySelector(".subEntryAdderInput");
-			// move the cursor to the end of the input content
-			const sel = window.getSelection();
-		    sel.selectAllChildren(input);
-		    sel.collapseToEnd();
+		const adderLoader = event.target.closest(".subEntryAdderLoader");
+		if (adderLoader) {
+			openSubEntryAdder(adderLoader);
 		} else if (event.target.closest(".subEntryAdder") == null) {
 			if (cancelSubEntryAdding()) {
 				hide = true;
@@ -2577,6 +2562,27 @@ function subEntryAdder() {
 		}
 	}
 	return adder;
+}
+
+// openSubEntryAdder shows the input box for adding sub entries next to the loader.
+function openSubEntryAdder(loader) {
+	const subEntryAdding = document.querySelector(".subEntryArea.adding");
+	if (subEntryAdding != null) {
+		subEntryAdding.classList.remove("adding");
+	}
+	const area = loader.closest(".subEntryArea");
+	const adder = subEntryAdder();
+	if (!area.contains(adder)) {
+		// Text typed for another entry should not follow the input.
+		adder.querySelector(".subEntryAdderInput").textContent = "";
+		loader.after(adder);
+	}
+	area.classList.add("adding");
+	const input = area.querySelector(".subEntryAdderInput");
+	// move the cursor to the end of the input content
+	const sel = window.getSelection();
+	sel.selectAllChildren(input);
+	sel.collapseToEnd();
 }
 
 function cancelSubEntryAdding() {
