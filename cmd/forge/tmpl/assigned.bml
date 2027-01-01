@@ -603,12 +603,9 @@ function setOption(key, value) {
 	data.append("section", "assigned_page");
 	data.append("key", key);
 	data.append("value", value);
-	postForge("/api/set-user-data", data, (_, err) => {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondone = () => {
 		load(currentQuery());
-	});
+	}
+	postForge("/api/set-user-data", data, ondone);
 }
 ```]
