@@ -293,9 +293,8 @@ window.onload = function() {
 	let deleteTypeButtons = document.getElementsByClassName("entryTypeDeleteButton");
 	for (let btn of deleteTypeButtons) {
 		btn.onclick = function() {
-			let formData = new FormData();
 			let type = btn.dataset.entryType;
-			formData.append("name", btn.dataset.entryType);
+			let data = { name: btn.dataset.entryType };
 			const ondone = () => {
 				if (location.pathname.endsWith("/"+type)) {
 					// the page no longer exists.
@@ -307,7 +306,7 @@ window.onload = function() {
 				}
 				location.reload();
 			}
-			postForge("/api/delete-entry-type", formData, ondone);
+			postForge("/api/delete-entry-type", data, ondone);
 		}
 	}
 	let deleteButtons = document.getElementsByClassName("deleteButton");
@@ -340,10 +339,7 @@ function openDeleteDialog(action, type, ctg, name) {
 	}
 	dlg.querySelector(".confirmButton").onclick = function() {
 		let req = new XMLHttpRequest();
-		let formData = new FormData();
-		formData.append("entry_type", type);
-		formData.append("category", ctg);
-		formData.append("name", name);
+		let data = { entry_type: type, category: ctg, name: name };
 		const ondone = () => {
 			location.reload();
 		}
@@ -351,7 +347,7 @@ function openDeleteDialog(action, type, ctg, name) {
 			printErrorStatus(err);
 			dlg.close();
 		}
-		postForge(action, formData, ondone, onfail);
+		postForge(action, data, ondone, onfail);
 	}
 }
 `]

@@ -120,14 +120,12 @@ window.onload = function() {
 // revertLog reverts the change of the log, or with all, every change in its context.
 // It checks the revert with a dry run first, and asks to confirm the items it will change.
 window.revertLog = (el, all) => {
-	const data = new FormData();
-	data.set("ctx_id", el.dataset.ctx);
+	const data = { ctx_id: el.dataset.ctx, dryrun: "1" };
 	if (!all) {
-		data.set("path", {{$.Entry.Path}});
-		data.set("ctg", {{$.Category}});
-		data.set("name", {{$.Name}});
+		data.path = {{$.Entry.Path}};
+		data.ctg = {{$.Category}};
+		data.name = {{$.Name}};
 	}
-	data.set("dryrun", "1");
 	const ondryrun = async (res) => {
 		// Non-breaking spaces keep "this entry" and "from N entries" on one line.
 		const n = res.Paths.length;
@@ -146,7 +144,7 @@ window.revertLog = (el, all) => {
 		if (!ok) {
 			return;
 		}
-		data.delete("dryrun");
+		delete data.dryrun;
 		const onrevert = () => {
 			location.reload();
 		}

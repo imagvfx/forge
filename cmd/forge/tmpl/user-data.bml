@@ -241,43 +241,34 @@ window.onload = function() {
 }
 
 function setUserData(section, key, value) {
-	let formData = new FormData();
-	formData.append("section", section);
-	formData.append("key", key);
-	formData.append("value", value);
+	let data = { section: section, key: key, value: value };
 	const ondone = () => {
 		location.reload();
 	}
-	postForge("/api/set-user-data", formData, ondone);
+	postForge("/api/set-user-data", data, ondone);
 }
 
 function setUserDataDisabled(section, key, disabled) {
-	let formData = new FormData();
-	formData.append("section", section);
-	formData.append("key", key);
-	formData.append("disabled", disabled);
+	let data = { section: section, key: key, disabled: disabled };
 	const ondone = () => {
 		location.reload();
 	}
-	postForge("/api/set-user-data-disabled", formData, ondone);
+	postForge("/api/set-user-data-disabled", data, ondone);
 }
 
 function deleteUserData(section, key) {
-	let formData = new FormData();
-	formData.append("section", section);
-	formData.append("key", key);
+	let data = { section: section, key: key };
 	const ondone = () => {
 		location.reload();
 	}
-	postForge("/api/delete-user-data", formData, ondone);
+	postForge("/api/delete-user-data", data, ondone);
 }
 
 function deleteUserDataSection(section) {
-	let formData = new FormData();
-	formData.append("section", section);
+	let data = { section: section };
 	const ondone = () => {
 		location.replace("/setting");
 	}
-	postForge("/api/delete-user-data-section", formData, ondone);
+	postForge("/api/delete-user-data-section", data, ondone);
 }
 `]

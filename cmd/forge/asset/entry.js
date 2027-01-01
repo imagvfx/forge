@@ -76,9 +76,7 @@ window.onload = () => {
 			if (hidden) {
 				hide = "0"
 			}
-			const data = new FormData();
-			data.append("update_entry_page_hide_side_menu", 1);
-			data.append("hide", hide);
+			const data = { update_entry_page_hide_side_menu: 1, hide: hide };
 			postForge("/api/update-user-setting", data);
 			return;
 		}
@@ -187,9 +185,7 @@ window.onload = () => {
 				}
 				const area = event.target.closest(".entryArea");
 				area.dataset.view = opt.dataset.value;
-				const data = new FormData();
-				data.append("update_search_view", "1");
-				data.append("view", opt.dataset.value);
+				const data = { update_search_view: "1", view: opt.dataset.value };
 				postForge("/api/update-user-setting", data);
 				return;
 			}
@@ -218,17 +214,16 @@ window.onload = () => {
 					subEntArea.classList.add("expandProperty");
 					opt.dataset.expand = "true";
 				}
-				const data = new FormData();
-				data.append("update_entry_page_expand_property", "1");
-				data.append("expand", opt.dataset.expand);
+				const data = { update_entry_page_expand_property: "1", expand: opt.dataset.expand };
 				postForge("/api/update-user-setting", data);
 				return;
 			}
 			opt = event.target.closest(".entryListOption.archivedOption");
 			if (opt) {
-				const data = new FormData();
-				data.append("update_show_archived", "1");
-				data.append("show", opt.dataset.value === "true" ? "false" : "true");
+				const data = {
+					update_show_archived: "1",
+					show: opt.dataset.value === "true" ? "false" : "true",
+				};
 				const ondone = () => {
 					// The server leaves archived entries out of the list.
 					location.reload();
@@ -246,13 +241,13 @@ window.onload = () => {
 					area.classList.add("largeThumbnail");
 					opt.dataset.value = "1";
 				}
-				const data = new FormData();
-				data.append("section", "entry_page");
+				const data = { section: "entry_page" };
 				const ondone = () => {
-					const d = new FormData();
-					d.append("section", "entry_page");
-					d.append("key", "large_thumbnail");
-					d.append("value", opt.dataset.value);
+					const d = {
+						section: "entry_page",
+						key: "large_thumbnail",
+						value: opt.dataset.value,
+					};
 					postForge("/api/set-user-data", d);
 				}
 				postForge("/api/ensure-user-data-section", data, ondone);
@@ -281,22 +276,23 @@ window.onload = () => {
 			} else {
 				bottom.dataset.showHidden = "";
 			}
-			const data = new FormData();
-			data.append("update_entry_page_show_hidden_property", "1");
-			data.append("show_hidden", bottom.dataset.showHidden);
+			const data = {
+				update_entry_page_show_hidden_property: "1",
+				show_hidden: bottom.dataset.showHidden,
+			};
 			postForge("/api/update-user-setting", data);
 			return;
 		}
 		if (event.target.closest(".onlyOverriddenEnviron")) {
 			const bottom = document.querySelector(".dirEntryBottom");
 			bottom.dataset.overriddenEnvironOnly = bottom.dataset.overriddenEnvironOnly ? "" : "1";
-			const data = new FormData();
-			data.append("section", "entry_page");
+			const data = { section: "entry_page" };
 			const ondone = () => {
-				const d = new FormData();
-				d.append("section", "entry_page");
-				d.append("key", "only_overridden_environ");
-				d.append("value", bottom.dataset.overriddenEnvironOnly);
+				const d = {
+					section: "entry_page",
+					key: "only_overridden_environ",
+					value: bottom.dataset.overriddenEnvironOnly,
+				};
 				postForge("/api/set-user-data", d);
 			}
 			postForge("/api/ensure-user-data-section", data, ondone);
@@ -342,12 +338,11 @@ window.onload = () => {
 				// change status when the user clicks .selectStatusMenuItem
 				const targetEnts = selectedEntries() || [thisEnt];
 				const sub = popup.dataset.sub;
-				const data = new FormData();
-				for (const path of subPaths(targetEnts, sub)) {
-					data.append("path", path);
-				}
-				data.append("name", "status");
-				data.append("value", item.dataset.value);
+				const data = {
+					path: subPaths(targetEnts, sub),
+					name: "status",
+					value: item.dataset.value,
+				};
 				const ondone = () => {
 					for (const ent of targetEnts) {
 						const target = ent.querySelector(sub == "" ? ".statusDot" : `.subEntry[data-sub="${sub}"]`);
@@ -672,10 +667,11 @@ window.onload = () => {
 			// change local cache
 			LastPickedProperty[entType] = prop;
 			// let the server remember it
-			const data = new FormData();
-			data.append("update_picked_property", "1");
-			data.append("entry_type", entType);
-			data.append("picked_property", prop);
+			const data = {
+				update_picked_property: "1",
+				entry_type: entType,
+				picked_property: prop,
+			};
 			const ondone = () => {
 				reloadPropertyPicker(popup, "property", prop, false);
 				printStatus("done");
@@ -685,9 +681,7 @@ window.onload = () => {
 		}
 		const opt = event.target.closest(".entryListOption.groupByOption");
 		if (opt) {
-			const data = new FormData();
-			data.append("update_entry_group_by", "1");
-			data.append("group_by", opt.value);
+			const data = { update_entry_group_by: "1", group_by: opt.value };
 			const ondone = () => {
 				location.reload();
 			}
@@ -767,9 +761,9 @@ window.onload = () => {
 		if (typeInQuery || !searchFormParam.get("search_entry_type")) {
 			searchFormParam.delete("search_entry_type");
 		}
-		const data = new FormData(addQuickSearchForm);
-		data.set("update_quick_search", "1");
-		data.set("quick_search_value", searchFormParam.toString());
+		const data = Object.fromEntries(new FormData(addQuickSearchForm));
+		data.update_quick_search = "1";
+		data.quick_search_value = searchFormParam.toString();
 		const ondone = () => {
 			location.reload();
 		}
@@ -1178,9 +1172,7 @@ window.onload = () => {
 		const w = width.slice(0, -2);
 		const h = height.slice(0, -2);
 		const size = `${w}x${h}`;
-		const data = new FormData();
-		data.append("update_picked_property_input_size", size);
-		data.append("size", size);
+		const data = { update_picked_property_input_size: size, size: size };
 		postForge("/api/update-user-setting", data);
 	}
 	const statusElems = document.querySelectorAll(".statusDot, .subEntry");
@@ -1265,12 +1257,11 @@ window.onload = () => {
 			if (targetEnts.length == 1 && value == input.dataset.oldValue) {
 				return;
 			}
-			const data = new FormData();
-			for (const ent of targetEnts) {
-				data.append("path", ent.dataset.entryPath);
-			}
-			data.append("name", "assignee");
-			data.append("value", value);
+			const data = {
+				path: targetEnts.map((ent) => ent.dataset.entryPath),
+				name: "assignee",
+				value: value,
+			};
 			const ondone = () => {
 				const called = CalledByName[value];
 				for (const ent of targetEnts) {
@@ -1338,9 +1329,7 @@ window.onload = () => {
 				const confirmBtn = dlg.querySelector(".confirmButton");
 				confirmBtn.onclick = () => {
 					const api = `/api/delete-${ctg}`;
-					const data = new FormData();
-					data.append("path", infoPath(info));
-					data.append("name", info.dataset.name);
+					const data = { path: infoPath(info), name: info.dataset.name };
 					const ondone = () => {
 						location.reload();
 					}
@@ -1373,12 +1362,8 @@ window.onload = () => {
 				parent = "";
 			}
 			const type = form.dataset.type;
-			const data = new FormData();
-			for (const name of form.name.value.split(" ")) {
-				const path = `${parent}/${name}`;
-				data.append("path", path);
-				data.append("type", type);
-			}
+			const paths = form.name.value.split(" ").map((name) => `${parent}/${name}`);
+			const data = { path: paths, type: paths.map(() => type) };
 			const ondone = () => {
 				location.reload(true);
 			}
@@ -1458,8 +1443,7 @@ const EntryCache = {};
 function getEntry(path, onget, onfail) {
 	if (!EntryCache[path]) {
 		EntryCache[path] = new Promise((resolve, reject) => {
-			const data = new FormData();
-			data.append("path", path);
+			const data = { path: path };
 			postForge("/api/get-entry", data, resolve, reject);
 		});
 	}
@@ -1471,12 +1455,7 @@ function getProperties(paths, prop, onget) {
 		onget([]);
 		return;
 	}
-	const data = new FormData();
-	for (const path of paths) {
-		data.append("path", path);
-		data.append("name", prop);
-	}
-	data.append("generous", "1");
+	const data = { path: paths, name: paths.map(() => prop), generous: "1" };
 	postForge("/api/get-properties", data, onget);
 }
 
@@ -1543,8 +1522,7 @@ function copyFromPropertyPicker(copyable) {
 	if (ctg == "environ" || ctg == "access") {
 		// Opened from a single environ or access item in .dirEntryInfo.
 		const api = ctg == "environ" ? "/api/entry-environs" : "/api/entry-access-list";
-		const data = new FormData();
-		data.append("path", entPath);
+		const data = { path: entPath };
 		const ondone = (items) => {
 			for (const item of items) {
 				if (item.Name == prop) {
@@ -1566,9 +1544,7 @@ function copyFromInfo(info, copyable) {
 	const prop = info.dataset.name;
 	const subEnt = info.closest(".entry");
 	if (!subEnt) {
-		const data = new FormData();
-		data.append("path", infoPath(info));
-		data.append("name", prop);
+		const data = { path: infoPath(info), name: prop };
 		const ondone = (res) => {
 			writeCopiedText(res.Eval, prop, null, copyable);
 		}
@@ -1817,10 +1793,7 @@ function bindReorderDrag(item, itemClass, zoneId, delBtnId, moveOnDragOver, onSa
 }
 
 function updatePinnedPath(path, at) {
-	const data = new FormData();
-	data.append("update_pinned_path", "1");
-	data.append("pinned_path", path);
-	data.append("pinned_path_at", at);
+	const data = { update_pinned_path: "1", pinned_path: path, pinned_path_at: at };
 	const ondone = () => {
 		location.reload();
 	}
@@ -1828,12 +1801,9 @@ function updatePinnedPath(path, at) {
 }
 
 function updateQuickSearch(path, at, override) {
-	const data = new FormData();
-	data.append("update_quick_search", "1");
-	data.append("quick_search_name", path);
-	data.append("quick_search_at", at);
+	const data = { update_quick_search: "1", quick_search_name: path, quick_search_at: at };
 	if (override) {
-		data.append("quick_search_override", "1");
+		data.quick_search_override = "1";
 	}
 	const ondone = () => {
 		location.reload();
@@ -1855,9 +1825,9 @@ window.toggleRenameInput = () => {
 
 window.renameEntry = (form) => {
 	const api = form.action;
-	const data = new FormData(form)
+	const data = Object.fromEntries(new FormData(form));
 	const ondone = () => {
-		location.href = data.get("new-name");
+		location.href = data["new-name"];
 	}
 	postForge(api, data, ondone);
 	return false;
@@ -1880,10 +1850,8 @@ function updateThumbnail(thumb) {
 		action = "/api/update-thumbnail";
 	}
 	const input = document.getElementById("updateThumbnailInput");
-	const data = new FormData();
 	const entryPath = thumb.closest(".dirEntry, .entry").dataset.entryPath;
-	data.append("path", entryPath);
-	data.append("file", input.files[0]);
+	const data = { path: entryPath, file: input.files[0] };
 	const ondone = () => {
 		const img = thumb.querySelector(".thumbnailImg");
 		img.src = `/thumbnail${entryPath}?t=${Date.now()}`;
@@ -1896,8 +1864,7 @@ function updateThumbnail(thumb) {
 
 function deleteThumbnail(thumb) {
 	const entryPath = thumb.closest(".dirEntry, .entry").dataset.entryPath;
-	const data = new FormData();
-	data.append("path", entryPath);
+	const data = { path: entryPath };
 	const ondone = () => {
 		// the image is gone, so update the img tag too (even if it will not be visible).
 		// TODO: inherit parent thumbnail
@@ -1941,11 +1908,7 @@ function updateFromPropertyPicker() {
 		if (prop == "*access") {
 			api = "/api/update-entry-access-list";
 		}
-		const data = new FormData();
-		for (const path of paths) {
-			data.append("path", path);
-		}
-		data.append("value", valueInput.value);
+		const data = { path: paths, value: valueInput.value };
 		const ondone = () => {
 			if (popupHandle.classList.contains("infoTitle")) {
 				popup.classList.remove("expose");
@@ -1958,12 +1921,7 @@ function updateFromPropertyPicker() {
 		postForge(api, data, ondone, onfail);
 		return;
 	}
-	const data = new FormData();
-	for (const path of paths) {
-		data.append("path", path);
-	}
-	data.append("name", prop);
-	data.append("value", valueInput.value.trim());
+	const data = { path: paths, name: prop, value: valueInput.value.trim() };
 	let url = `/api/update-${ctg}`;
 	if (ctg == "environ" || ctg == "access") {
 		// the environ could be inherited.
@@ -1991,12 +1949,7 @@ function refreshInfoValues(paths, ctg, name) {
 	if (paths.length == 0) {
 		return;
 	}
-	const data = new FormData();
-	for (const path of paths) {
-		data.append("path", path);
-	}
-	data.append("category", ctg);
-	data.append("name", name);
+	const data = { path: paths, category: ctg, name: name };
 	const ondone = (vals) => {
 		for (const v of vals) {
 			refreshInfoValue(v.Path, ctg, name, v);
@@ -2081,9 +2034,7 @@ function showCategoryInfos(ctg) {
 		ctg = ""
 	}
 	cont.dataset.selectedCategory = ctg;
-	const data = new FormData();
-	data.append("update_entry_page_selected_category", "1")
-	data.append("category", ctg)
+	const data = { update_entry_page_selected_category: "1", category: ctg };
 	postForge("/api/update-user-setting", data);
 }
 
@@ -2115,8 +2066,7 @@ function openDeleteEntryDialog(paths) {
 	const proms = [];
 	for (const path of paths) {
 		const p = new Promise((resolve, reject) => {
-			const data = new FormData();
-			data.append("path", path);
+			const data = { path: path };
 			const ondone = (num) => {
 				resolve(`${path} (+${String(num)})`);
 			}
@@ -2148,11 +2098,7 @@ function openDeleteEntryDialog(paths) {
 	}
 	const confirmBtn = dlg.querySelector(".confirmButton");
 	confirmBtn.onclick = () => {
-		const data = new FormData();
-		for (const path of paths) {
-			data.append("path", path);
-		}
-		data.append("recursive", "1");
+		const data = { path: paths, recursive: "1" };
 		const ondone = () => {
 			location.reload();
 		}
@@ -2500,8 +2446,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		valueInput.value = value;
 	}
 	if (ctg == "environ") {
-		const data = new FormData();
-		data.append("path", path)
+		const data = { path: path };
 		const ondone = (envs) => {
 			for (const e of envs) {
 				if (e.Name == prop) {
@@ -2514,8 +2459,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		postForge("/api/entry-environs", data, ondone);
 		return;
 	} else if (ctg == "access") {
-		const data = new FormData();
-		data.append("path", path);
+		const data = { path: path };
 		const ondone = (accs) => {
 			for (const a of accs) {
 				if (a.Name == prop) {
@@ -2528,8 +2472,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		postForge("/api/entry-access-list", data, ondone);
 		return;
 	} else if (prop == "*environ") {
-		const data = new FormData();
-		data.append("path", path)
+		const data = { path: path };
 		const ondone = (envs) => {
 			const environs = [];
 			for (const e of envs) {
@@ -2546,8 +2489,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		postForge("/api/entry-environs", data, ondone);
 		return;
 	} else if (prop == "*access") {
-		const data = new FormData();
-		data.append("path", path);
+		const data = { path: path };
 		const ondone = (accs) => {
 			const accessList = [];
 			for (const a of accs) {
@@ -2564,9 +2506,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		postForge("/api/entry-access-list", data, ondone);
 		return;
 	} else {
-		const data = new FormData();
-		data.append("path", path)
-		data.append("name", prop)
+		const data = { path: path, name: prop };
 		const ondone = (p) => {
 			updateInputs(p.Type, p.Value);
 			if (nameInput.dataset.type == "user") {
@@ -2652,16 +2592,9 @@ function subEntryAdder() {
 				printStatus(`nothing to do; all the entries already have '${sub}' entry`);
 				return;
 			}
-			const data = new FormData();
-			for (const i in paths) {
-				data.append("path", paths[i]);
-				data.append("type", types[i]);
-			}
+			const data = { path: paths, type: types };
 			const onadd = () => {
-				const d = new FormData();
-				for (const path of paths) {
-					d.append("path", path);
-				}
+				const d = { path: paths };
 				const onget = (ents) => {
 					for (const ent of ents) {
 						const path = ent.Path;

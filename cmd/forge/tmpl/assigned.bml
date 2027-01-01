@@ -599,10 +599,7 @@ function setDays(days) {
 // setOption saves an option of the page, like the order or whether to show
 // the changes of parent or child entries.
 function setOption(key, value) {
-	const data = new FormData();
-	data.append("section", "assigned_page");
-	data.append("key", key);
-	data.append("value", value);
+	const data = { section: "assigned_page", key: key, value: value };
 	const ondone = () => {
 		load(currentQuery());
 	}
