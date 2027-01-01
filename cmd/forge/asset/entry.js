@@ -288,26 +288,7 @@ window.onload = () => {
 			}
 			if (ctrlPressed && event.code == "KeyI") {
 				event.preventDefault();
-				let selEnt = document.querySelector(".entry.selected");
-				if (!selEnt) {
-					const first = document.querySelector(".entry:not(.hidden)");
-					if (!first) {
-						return;
-					}
-					selEnt = first;
-				}
-				const typ = selEnt.dataset.entryType;
-				const typeEnts = document.querySelectorAll(`.entry:not(.hidden)[data-entry-type="${typ}"]`);
-				for (const ent of typeEnts) {
-					ent.classList.toggle("selected");
-				}
-				removeClass(subEntArea, "lastClicked");
-				removeClass(subEntArea, "temporary");
-				const firstSel = document.querySelector(".entry.selected");
-				if (firstSel) {
-					firstSel.classList.add("lastClicked");
-				}
-				printSelectionStatus();
+				invertSelection();
 				return;
 			}
 		}
@@ -2658,6 +2639,31 @@ function selectAllEntries() {
 	}
 	removeClass(subEntArea, "lastClicked");
 	removeClass(subEntArea, "temporary");
+	printSelectionStatus();
+}
+
+// invertSelection selects the other shown entries of the selected type.
+function invertSelection() {
+	const subEntArea = document.querySelector(".entryArea");
+	let selEnt = document.querySelector(".entry.selected");
+	if (!selEnt) {
+		const first = document.querySelector(".entry:not(.hidden)");
+		if (!first) {
+			return;
+		}
+		selEnt = first;
+	}
+	const typ = selEnt.dataset.entryType;
+	const typeEnts = document.querySelectorAll(`.entry:not(.hidden)[data-entry-type="${typ}"]`);
+	for (const ent of typeEnts) {
+		ent.classList.toggle("selected");
+	}
+	removeClass(subEntArea, "lastClicked");
+	removeClass(subEntArea, "temporary");
+	const firstSel = document.querySelector(".entry.selected");
+	if (firstSel) {
+		firstSel.classList.add("lastClicked");
+	}
 	printSelectionStatus();
 }
 
