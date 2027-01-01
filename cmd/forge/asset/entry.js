@@ -641,16 +641,26 @@ window.onload = () => {
 				printSelectionStatus();
 				return;
 			}
-			if (ctrlPressed && event.code == "KeyF") {
-				event.preventDefault();
-				let query = "-mode:entry";
-				const selEnts = selectedEntries() || [];
-				for (const ent of selEnts) {
-					query += ` ${ent.dataset.entryPath}`;
-				}
-				goSearch(query);
+		}
+		if (ctrlPressed && event.code == "KeyF") {
+			if (getSelection().type == "Range") {
+				// user has selected some text. let the browser find it.
 				return;
 			}
+			const hovered = document.querySelector(".entry:hover");
+			if (!hovered && !selectedEntries()) {
+				return;
+			}
+			event.preventDefault();
+			// pick the entries in the same way as ctrl+C
+			const ents = selectedEntries() || [hovered];
+			const sub = document.querySelector(".subEntry:hover")?.dataset.sub || "";
+			if (sub != "" && !ents.includes(hovered)) {
+				printErrorStatus("cursor is not on a selected entry");
+				return;
+			}
+			goSearch(["-mode:entry", ...subPaths(ents, sub)].join(" "));
+			return;
 		}
 		if (ctrlPressed && event.code == "KeyC") {
 			if (getSelection().type == "Range") {
