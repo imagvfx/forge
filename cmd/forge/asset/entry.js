@@ -655,57 +655,7 @@ window.onload = () => {
 				return;
 			}
 			if (!alreadyHandled && subEntArea.classList.contains("editMode")) {
-				// check that the new entry has the same type as the selected entry, otherwise the selection cannot be expanded.
-				const selEnt = document.querySelector(".entry.selected");
-				if ((selEnt != null) && (ent.dataset.entryType != selEnt.dataset.entryType)) {
-					printErrorStatus("entry type is different from selected entries");
-					return;
-				}
-				if (!event.shiftKey || subEntArea.querySelector(".lastClicked") == null) {
-					// select/deselect single entry.
-					ent.classList.toggle("selected");
-					for (const temp of subEntArea.querySelectorAll(".temporary")) {
-						temp.classList.remove("temporary");
-					}
-					removeClass(subEntArea, "lastClicked");
-					ent.classList.add("lastClicked");
-				} else {
-					// select/deselect multiple entries.
-					const lastClicked = subEntArea.querySelector(".lastClicked");
-					for (const temp of subEntArea.querySelectorAll(".temporary")) {
-						temp.classList.remove("temporary");
-						if (temp == lastClicked) {
-							continue;
-						}
-						// revert to the previous status
-						temp.classList.toggle("selected");
-					}
-					const range = [];
-					const subEnts = document.getElementsByClassName("entry");
-					for (let i = 0; i < subEnts.length; i++) {
-						const e = subEnts[i];
-						if (e == ent || e == lastClicked) {
-							range.push(i);
-						}
-					}
-					if (range.length == 1) {
-						range.push(range[0]);
-					}
-					if (range.length != 2) {
-						printErrorStatus("could not find selection range");
-						return;
-					}
-					const [from, to] = range;
-					for (let i = from; i <= to; i++) {
-						const e = subEnts[i];
-						if (e.classList.contains("hidden")) {
-							continue;
-						}
-						e.classList.add("temporary");
-						e.classList.toggle("selected", lastClicked.classList.contains("selected"));
-					}
-				}
-				printSelectionStatus();
+				selectEntry(ent, event.shiftKey);
 			}
 		}
 	}
@@ -2694,6 +2644,63 @@ function turnOnEditModeByLongPress(ent, event) {
 		subEntArea.classList.add("editMode");
 		printStatus("edit mode");
 	}, 500)
+}
+
+// selectEntry selects or deselects ent.
+// When range is true, it does so from the last clicked entry to ent.
+function selectEntry(ent, range) {
+	const subEntArea = document.querySelector(".entryArea");
+	// check that the new entry has the same type as the selected entry, otherwise the selection cannot be expanded.
+	const selEnt = document.querySelector(".entry.selected");
+	if ((selEnt != null) && (ent.dataset.entryType != selEnt.dataset.entryType)) {
+		printErrorStatus("entry type is different from selected entries");
+		return;
+	}
+	if (!range || subEntArea.querySelector(".lastClicked") == null) {
+		// select/deselect single entry.
+		ent.classList.toggle("selected");
+		for (const temp of subEntArea.querySelectorAll(".temporary")) {
+			temp.classList.remove("temporary");
+		}
+		removeClass(subEntArea, "lastClicked");
+		ent.classList.add("lastClicked");
+	} else {
+		// select/deselect multiple entries.
+		const lastClicked = subEntArea.querySelector(".lastClicked");
+		for (const temp of subEntArea.querySelectorAll(".temporary")) {
+			temp.classList.remove("temporary");
+			if (temp == lastClicked) {
+				continue;
+			}
+			// revert to the previous status
+			temp.classList.toggle("selected");
+		}
+		const ends = [];
+		const subEnts = document.getElementsByClassName("entry");
+		for (let i = 0; i < subEnts.length; i++) {
+			const e = subEnts[i];
+			if (e == ent || e == lastClicked) {
+				ends.push(i);
+			}
+		}
+		if (ends.length == 1) {
+			ends.push(ends[0]);
+		}
+		if (ends.length != 2) {
+			printErrorStatus("could not find selection range");
+			return;
+		}
+		const [from, to] = ends;
+		for (let i = from; i <= to; i++) {
+			const e = subEnts[i];
+			if (e.classList.contains("hidden")) {
+				continue;
+			}
+			e.classList.add("temporary");
+			e.classList.toggle("selected", lastClicked.classList.contains("selected"));
+		}
+	}
+	printSelectionStatus();
 }
 
 // subPaths returns the paths of the sub-entries named sub in the entries.
