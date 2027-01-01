@@ -123,6 +123,8 @@ context.
   mode, while `.dirEntry` triggers work in normal mode too.
 - Opening a property popup or an info tab of the dir entry, or its assignee
   input, clears the selection and leaves edit mode.
+- So what is edited is in the selection, or nothing is selected. Get the entries
+  to work on with `selectedEntries() || [ent]`.
 - `#updatePropertyPopup` is a standalone overlay (never nested inside triggers)
   opened by `.statusDot`, `.subEntry`, or `.infoTitle`.
 - Exposed sub-entries come from the `expose_sub_entries` global of the entry
