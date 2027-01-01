@@ -578,16 +578,21 @@ window.onload = () => {
 				return;
 			}
 		}
+		// leave the shortcuts below to the browser while the user edits something
+		if (["TEXTAREA", "INPUT"].includes(event.target.tagName)) {
+			return;
+		}
+		if (event.target.contentEditable == "true") {
+			return;
+		}
+		if (document.querySelector("#updatePropertyPopup.expose")) {
+			const copyProperty = event.code == "KeyC" && document.querySelector(".propertyPickerName:hover");
+			if (!copyProperty) {
+				return;
+			}
+		}
 		if (subEntArea.classList.contains("editMode")) {
 			// key binding for edit mode
-			// even in edit mode, text editing in user-editables shouldn't be interrupted.
-			const userEditables = ["TEXTAREA", "INPUT"];
-			if (userEditables.includes(event.target.tagName)) {
-				return;
-			}
-			if (event.target.contentEditable == "true") {
-				return;
-			}
 			if (ctrlPressed && event.code == "KeyA") {
 				event.preventDefault();
 				let selEnt = document.querySelector(".entry.selected");
@@ -658,9 +663,6 @@ window.onload = () => {
 			}
 		}
 		if (ctrlPressed && event.code == "KeyC") {
-			if (["INPUT", "TEXTAREA"].includes(event.target.nodeName)) {
-				return;
-			}
 			if (getSelection().type == "Range") {
 				// user has selected some text. don't copy anything else.
 				return;
