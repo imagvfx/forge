@@ -341,6 +341,9 @@ type AssignedPage struct {
 	// Names are the sorted names of all changes found, also the ones the
 	// finder's names leave out.
 	Names []string
+	// Found is how many entries have changes, also the ones with no change of
+	// the finder's names.
+	Found int
 	// Cut tells whether changes older than the time window were left out.
 	Cut bool
 }

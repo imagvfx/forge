@@ -243,6 +243,10 @@ func TestAssignedChanges(t *testing.T) {
 	if !reflect.DeepEqual(namedPage.Names, wantNames) {
 		t.Fatalf("names found: got %q, want %q", namedPage.Names, wantNames)
 	}
+	// /s/a has only tags, but counts too.
+	if namedPage.Found != 3 {
+		t.Fatalf("entries found: got %v, want 3", namedPage.Found)
+	}
 	first, err := AssignedChanges(db, bob, find)
 	if err != nil {
 		t.Fatal(err)
