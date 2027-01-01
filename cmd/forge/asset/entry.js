@@ -256,16 +256,12 @@ window.onload = () => {
 					area.classList.add("largeThumbnail");
 					opt.dataset.value = "1";
 				}
-				const data = { section: "entry_page" };
-				const ondone = () => {
-					const d = {
-						section: "entry_page",
-						key: "large_thumbnail",
-						value: opt.dataset.value,
-					};
-					postForge("/api/set-user-data", d);
-				}
-				postForge("/api/ensure-user-data-section", data, ondone);
+				const data = {
+					section: "entry_page",
+					key: "large_thumbnail",
+					value: opt.dataset.value,
+				};
+				postForge("/api/set-user-data", data);
 				return;
 			}
 			opt = event.target.closest(".entryListOption.deleteEntryOption");
@@ -301,16 +297,12 @@ window.onload = () => {
 		if (event.target.closest(".onlyOverriddenEnviron")) {
 			const bottom = document.querySelector(".dirEntryBottom");
 			bottom.dataset.overriddenEnvironOnly = bottom.dataset.overriddenEnvironOnly ? "" : "1";
-			const data = { section: "entry_page" };
-			const ondone = () => {
-				const d = {
-					section: "entry_page",
-					key: "only_overridden_environ",
-					value: bottom.dataset.overriddenEnvironOnly,
-				};
-				postForge("/api/set-user-data", d);
-			}
-			postForge("/api/ensure-user-data-section", data, ondone);
+			const data = {
+				section: "entry_page",
+				key: "only_overridden_environ",
+				value: bottom.dataset.overriddenEnvironOnly,
+			};
+			postForge("/api/set-user-data", data);
 			return;
 		}
 		let expander = event.target.closest(".thumbnailViewExpander");
