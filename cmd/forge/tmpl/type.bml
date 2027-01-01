@@ -338,7 +338,6 @@ function openDeleteDialog(action, type, ctg, name) {
 		dlg.close();
 	}
 	dlg.querySelector(".confirmButton").onclick = function() {
-		let req = new XMLHttpRequest();
 		let data = { entry_type: type, category: ctg, name: name };
 		const ondone = () => {
 			location.reload();
