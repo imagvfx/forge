@@ -129,6 +129,10 @@ not miss a change that affects their work.
   off until the user changes them, and the choice is kept per user.
 - Only property and environ updates by others show, from entries the user can
   read. An entry shows once even when reached from several assigned entries.
+- Filter: the user can pick names from the ones in the current view, and only
+  their changes show; picking none shows all. It stays in the address of the
+  page and is not kept per user. The unseen mark in the menu and the seen mark
+  do not follow it.
 - Each change shows the value before it. Tag and entry link changes
   already show only what changed.
 - Views: the unseen changes, or all changes of the last 1 or 3 days, seen
