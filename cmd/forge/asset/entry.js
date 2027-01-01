@@ -2445,66 +2445,36 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		nameInput.dataset.modified = "";
 		valueInput.value = value;
 	}
-	if (ctg == "environ") {
+	if (ctg != "property" || prop.startsWith("*")) {
+		// *environ and *access show the whole list, and others show one item of it.
+		const showAll = prop.startsWith("*");
+		let type = ctg;
+		if (showAll) {
+			type = prop.slice(1);
+		}
+		const api = { environ: "/api/entry-environs", access: "/api/entry-access-list" }[type];
 		const data = { path: path };
-		const ondone = (envs) => {
-			for (const e of envs) {
-				if (e.Name == prop) {
-					updateInputs("environ", e.Value);
-					break;
+		const ondone = (items) => {
+			if (showAll) {
+				const lines = [];
+				for (const item of items) {
+					let line = `${item.Name}=${item.Value.replaceAll("\n", "\\\n")}`;
+					if (item.Path != path) {
+						line = `~${line}`;
+					}
+					lines.push(line);
+				}
+				lines.sort();
+				updateInputs(type, lines.join("\n"));
+			} else {
+				const item = items.find((item) => item.Name == prop);
+				if (item) {
+					updateInputs(type, item.Value);
 				}
 			}
 			printStatus("done");
 		}
-		postForge("/api/entry-environs", data, ondone);
-		return;
-	} else if (ctg == "access") {
-		const data = { path: path };
-		const ondone = (accs) => {
-			for (const a of accs) {
-				if (a.Name == prop) {
-					updateInputs("access", a.Value);
-					break;
-				}
-			}
-			printStatus("done");
-		}
-		postForge("/api/entry-access-list", data, ondone);
-		return;
-	} else if (prop == "*environ") {
-		const data = { path: path };
-		const ondone = (envs) => {
-			const environs = [];
-			for (const e of envs) {
-				let l = `${e.Name}=${e.Value.replaceAll("\n", "\\\n")}`;
-				if (e.Path != path) {
-					l = `~${l}`;
-				}
-				environs.push(l);
-			}
-			environs.sort();
-			updateInputs("environ", environs.join("\n"));
-			printStatus("done");
-		}
-		postForge("/api/entry-environs", data, ondone);
-		return;
-	} else if (prop == "*access") {
-		const data = { path: path };
-		const ondone = (accs) => {
-			const accessList = [];
-			for (const a of accs) {
-				let l = `${a.Name}=${a.Value}`;
-				if (a.Path != path) {
-					l = `~${l}`;
-				}
-				accessList.push(l);
-			}
-			accessList.sort();
-			updateInputs("access", accessList.join("\n"));
-			printStatus("done");
-		}
-		postForge("/api/entry-access-list", data, ondone);
-		return;
+		postForge(api, data, ondone);
 	} else {
 		const data = { path: path, name: prop };
 		const ondone = (p) => {
