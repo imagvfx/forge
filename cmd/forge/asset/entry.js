@@ -691,7 +691,12 @@ window.onload = () => {
 			}
 
 			const ents = selectedEntries() || [subEnt];
-			const paths = subPaths(ents, copyable.dataset.sub || "");
+			const sub = copyable.dataset.sub || "";
+			if (sub != "" && !ents.includes(subEnt)) {
+				printErrorStatus("cursor is not on a selected entry");
+				return;
+			}
+			const paths = subPaths(ents, sub);
 			let num = String(ents.length);
 			if (paths.length != ents.length) {
 				num = `${String(paths.length)} of ${String(ents.length)}`;
