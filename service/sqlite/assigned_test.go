@@ -227,6 +227,22 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a tags >+y",
 		"/s/a/comp note >p1",
 	})
+	// Only the changes of the names show.
+	named := find
+	named.Names = []string{"fps", "note"}
+	check("names", named, []string{
+		"/s/a/comp note >p1",
+		"/s fps >24",
+	})
+	// The names found do not depend on the names asked for.
+	namedPage, err := AssignedChanges(db, bob, named)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantNames := []string{"fps", "note", "tags"}
+	if !reflect.DeepEqual(namedPage.Names, wantNames) {
+		t.Fatalf("names found: got %q, want %q", namedPage.Names, wantNames)
+	}
 	first, err := AssignedChanges(db, bob, find)
 	if err != nil {
 		t.Fatal(err)

@@ -317,6 +317,8 @@ type AssignedChangeFinder struct {
 	User        string
 	Ancestors   bool
 	Descendants bool
+	// Names are the property and environ names to show; empty shows all.
+	Names []string
 	// ByName sorts the entries by path instead of by their latest change.
 	// Changes always go together by entry.
 	ByName bool
@@ -336,6 +338,9 @@ type AssignedChangeFinder struct {
 // AssignedPage is what the assigned page shows.
 type AssignedPage struct {
 	Changes []*Change
+	// Names are the sorted names of all changes found, also the ones the
+	// finder's names leave out.
+	Names []string
 	// Cut tells whether changes older than the time window were left out.
 	Cut bool
 }
