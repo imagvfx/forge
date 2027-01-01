@@ -171,11 +171,16 @@ move the others. */
 	color: var(--color-text);
 }
 
-/* The sort picks how the changes go, muted like the filters. */
-.assignedSort {
-	font: inherit;
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
+/* The sort is at the right end, so its menu opens to the left. */
+.assignedSort .assignedMenuList {
+	left: auto;
+	right: 0;
+}
+
+/* Only one sort is on, so its color is enough to tell it. */
+.assignedSort .assignedMenuList input {
+	position: absolute;
+	opacity: 0;
 }
 
 /* The order flips the sort on click; the arrow points up when flipped. */
@@ -428,9 +433,18 @@ below as a line of name, who and when, with the value under it. */
 					{{end}}
 					{{$sep := ""}}
 					<div class="assignedPicked"> [{{range $name, $picked := $.Names}}{{if $picked}}{{$sep}}{{$name}}{{$sep = ", "}}{{end}}{{end}}]
-					<select class="assignedSort" onchange="setOption('sort', this.value)"> [
-						<option value="entry_updated" {{if not $.ByName}}selected{{end}}> [entry updated]
-						<option value="entry_name" {{if $.ByName}}selected{{end}}> [entry name]
+					<details class="assignedMenu assignedSort"> [
+						<summary> [{{if $.ByName}}entry name{{else}}entry updated{{end}}]
+						<div class="assignedMenuList"> [
+							<label> [
+								<input type="radio" name="sort" value="entry_updated" {{if not $.ByName}}checked{{end}} onchange="setOption('sort', this.value)"> []
+								entry updated
+							]
+							<label> [
+								<input type="radio" name="sort" value="entry_name" {{if $.ByName}}checked{{end}} onchange="setOption('sort', this.value)"> []
+								entry name
+							]
+						]
 					]
 					{{$title := "newest first"}}
 					{{if and $.ByName $.Reverse}}
@@ -546,10 +560,12 @@ function currentQuery() {
 // Opening the page marked them seen, and they would be gone without it.
 history.replaceState(null, "", `${location.pathname}?${currentQuery()}`);
 
-// A click outside the filter menu closes it.
+// A click outside an open menu closes it.
 document.addEventListener("click", (event) => {
-	if (!event.target.closest(".assignedNames")) {
-		document.querySelector(".assignedNames")?.removeAttribute("open");
+	for (const menu of document.querySelectorAll(".assignedMenu[open]")) {
+		if (!menu.contains(event.target)) {
+			menu.removeAttribute("open");
+		}
 	}
 });
 
