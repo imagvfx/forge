@@ -170,6 +170,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	access := newAccessCache(ctx)
 	changes := make([]*forge.Change, 0)
 	names := make([]string, 0)
+	found := make(map[string]bool)
 	for _, l := range logs {
 		if !related[l.EntryPath] {
 			continue
@@ -182,6 +183,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 			continue
 		}
 		names = append(names, l.Name)
+		found[l.EntryPath] = true
 		if len(find.Names) != 0 && !slices.Contains(find.Names, l.Name) {
 			continue
 		}
@@ -198,7 +200,7 @@ func assignedChanges(tx *sql.Tx, ctx context.Context, find forge.AssignedChangeF
 	if err != nil {
 		return nil, err
 	}
-	return &forge.AssignedPage{Changes: changes, Names: names, Cut: cut}, nil
+	return &forge.AssignedPage{Changes: changes, Names: names, Found: len(found), Cut: cut}, nil
 }
 
 // groupByEntry puts the changes of an entry together, from changes that come

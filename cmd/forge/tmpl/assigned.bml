@@ -72,7 +72,13 @@ move the others. */
 	display: flex;
 	align-items: center;
 	gap: 1rem;
-	margin-bottom: 1rem;
+	margin-bottom: 0.5rem;
+}
+
+.assignedCount {
+	margin-bottom: 0.5rem;
+	font-size: 0.8rem;
+	color: var(--color-text-muted);
 }
 
 /* A menu opens over the list, and looks like the status menu of canal. */
@@ -460,6 +466,9 @@ below as a line of name, who and when, with the value under it. */
 					<button class="assignedOrder" title="{{$title}}" onclick="setOption('order', 'oldest')"> [<img src="/asset/icon/arrow-down-lucide.svg">]
 					{{end}}
 				]
+				{{if $.Found}}
+				<div class="assignedCount"> [{{if $.Filtered}}{{len $.EntryRows}} of {{end}}{{$.Found}} {{if eq $.Found 1}}entry{{else}}entries{{end}}]
+				{{end}}
 				{{if $.Changes}}
 				<table class="assignedTable"> [
 					{{$prev := ""}}

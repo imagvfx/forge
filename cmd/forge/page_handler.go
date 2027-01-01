@@ -1703,6 +1703,8 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		User           *forge.User
 		UserIsAdmin    bool
 		Names          map[string]bool
+		Filtered       bool
+		Found          int
 		Ancestors      bool
 		Descendants    bool
 		ByName         bool
@@ -1721,6 +1723,8 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		User:           u,
 		UserIsAdmin:    isAdmin,
 		Names:          names,
+		Filtered:       len(find.Names) != 0,
+		Found:          page.Found,
 		Ancestors:      find.Ancestors,
 		Descendants:    find.Descendants,
 		ByName:         find.ByName,
