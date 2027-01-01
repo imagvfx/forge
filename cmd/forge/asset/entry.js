@@ -2101,7 +2101,8 @@ function toggleUpdatePropertyPopup(sel) {
 			sub = ent.dataset.sub;
 		}
 		let ctg = "property";
-		let prop = LastPickedProperty[ent.dataset.entryType];
+		// The user may not have picked a property of this type yet.
+		let prop = LastPickedProperty[ent.dataset.entryType] || "";
 		let withStatus = false;
 		const info = sel.closest(".info");
 		if (info) {
@@ -2350,6 +2351,12 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	const updateButton = popup.querySelector(".propertyPickerUpdateButton");
 	nameInput.dataset.category = ctg;
 	nameInput.dataset.value = prop;
+	if (forceProp) {
+		nameInput.disabled = true;
+	} else {
+		nameInput.disabled = false;
+	}
+	updateButton.classList.remove("expose");
 	if (prop == "") {
 		nameInput.dataset.error = "";
 		nameInput.dataset.modified = "";
@@ -2358,13 +2365,7 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		history.classList.add("hidden");
 		return;
 	}
-	if (forceProp) {
-		nameInput.disabled = true;
-	} else {
-		nameInput.disabled = false;
-	}
 	valueInput.disabled = "";
-	updateButton.classList.remove("expose");
 	history.classList.remove("hidden");
 	const entPath = popup.dataset.entryPath;
 	let path = entPath;
