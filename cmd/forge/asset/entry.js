@@ -89,89 +89,8 @@ window.onload = () => {
 				// not supported yet
 				return;
 			}
-			const summary = counter.closest(".statusSummary");
-			const group = counter.closest(".statusGroup");
-			const oldGroup = summary.querySelector(".selected.statusGroup");
-			if (oldGroup != null && oldGroup != group) {
-				const sels = oldGroup.querySelectorAll(".selected.statusCounter");
-				for (const s of sels) {
-					s.classList.remove("selected");
-				}
-				oldGroup.classList.remove("selected");
-			}
-			const selected = counter.classList.contains("selected");
-			const oldSelection = group.querySelectorAll(".selected.statusCounter");
-			if (!event.shiftKey) {
-				const sels = group.querySelectorAll(".selected.statusCounter");
-				for (const s of sels) {
-					s.classList.remove("selected");
-				}
-			}
-			counter.classList.toggle("selected", oldSelection.length != 1 || !selected);
-			group.classList.toggle("selected", group.querySelector(".selected.statusCounter") != null);
-			summary.classList.toggle("activated", group.classList.contains("selected"));
-			let showType = "";
-			if (group.classList.contains("selected")) {
-				showType = group.dataset.entryType;
-			}
-			const showStatus = [];
-			for (const s of summary.querySelectorAll(".selected.statusCounter")) {
-				showStatus.push({ status: s.dataset.status, temp: s.dataset.temp || "" });
-			}
-			let hadSelectedEntries = false;
-			if (document.querySelector(".entry.selected")) {
-				hadSelectedEntries = true;
-			}
-			const forTypes = document.querySelectorAll(".entryListForType");
-			for (const forType of forTypes) {
-				const typ = forType.dataset.entryType;
-				for (const ent of forType.querySelectorAll(".entry")) {
-					if (!summary.classList.contains("activated")) {
-						ent.classList.remove("hidden");
-						continue;
-					}
-					if (typ != showType) {
-						ent.classList.add("hidden");
-						ent.classList.remove("selected");
-						continue;
-					}
-					const dot = ent.querySelector(".statusDot");
-					const status = dot.dataset.value;
-					const temp = dot.dataset.temp || "";
-					const matched = showStatus.some((s) => s.status == status && s.temp == temp);
-					if (!matched) {
-						ent.classList.add("hidden");
-						ent.classList.remove("selected");
-						continue;
-					}
-					ent.classList.remove("hidden");
-				}
-				// also handle containers when the user set the 'group by' option.
-				let nTotal = 0;
-				for (const cnt of forType.querySelectorAll(".entryListContainer")) {
-					let n = 0;
-					for (const ent of cnt.querySelectorAll(".entry")) {
-						if (!ent.classList.contains("hidden")) {
-							n++;
-							nTotal++;
-						}
-					}
-					const count = cnt.querySelector(".entryListFromCount");
-					if (count) {
-						count.textContent = `(${String(n)})`;
-					}
-					cnt.classList.toggle("hidden", n == 0);
-				}
-				const bar = forType.querySelector(".entryTypeBar");
-				const typeCount = bar.querySelector(".entryTypeCount");
-				if (typeCount) {
-					typeCount.textContent = `(${String(nTotal)})`;
-				}
-				bar.classList.toggle("nodisplay", nTotal == 0);
-			}
-			if (hadSelectedEntries) {
-				printSelectionStatus();
-			}
+			selectStatusCounter(counter, event.shiftKey);
+			filterEntriesByStatus(counter.closest(".statusSummary"));
 			return;
 		}
 		const options = event.target.closest(".entryListOptions");
@@ -1325,6 +1244,100 @@ window.onload = () => {
 	loadLinkedEntryStatus(".assetLink", ".assetStatus");
 	loadLinkedEntryStatus(".keyshotLink", ".keyshotStatus");
 	initInfos(document);
+}
+
+// selectStatusCounter selects a status in the status summary, or deselects it.
+// When add is true, it keeps the other selected statuses of the same entry type.
+function selectStatusCounter(counter, add) {
+	const summary = counter.closest(".statusSummary");
+	const group = counter.closest(".statusGroup");
+	const oldGroup = summary.querySelector(".selected.statusGroup");
+	if (oldGroup != null && oldGroup != group) {
+		const sels = oldGroup.querySelectorAll(".selected.statusCounter");
+		for (const s of sels) {
+			s.classList.remove("selected");
+		}
+		oldGroup.classList.remove("selected");
+	}
+	const selected = counter.classList.contains("selected");
+	const oldSelection = group.querySelectorAll(".selected.statusCounter");
+	if (!add) {
+		const sels = group.querySelectorAll(".selected.statusCounter");
+		for (const s of sels) {
+			s.classList.remove("selected");
+		}
+	}
+	counter.classList.toggle("selected", oldSelection.length != 1 || !selected);
+	group.classList.toggle("selected", group.querySelector(".selected.statusCounter") != null);
+	summary.classList.toggle("activated", group.classList.contains("selected"));
+}
+
+// filterEntriesByStatus shows only the entries with the statuses selected in the summary.
+// It shows all entries when nothing is selected.
+function filterEntriesByStatus(summary) {
+	const group = summary.querySelector(".selected.statusGroup");
+	let showType = "";
+	if (group) {
+		showType = group.dataset.entryType;
+	}
+	const showStatus = [];
+	for (const s of summary.querySelectorAll(".selected.statusCounter")) {
+		showStatus.push({ status: s.dataset.status, temp: s.dataset.temp || "" });
+	}
+	let hadSelectedEntries = false;
+	if (document.querySelector(".entry.selected")) {
+		hadSelectedEntries = true;
+	}
+	const forTypes = document.querySelectorAll(".entryListForType");
+	for (const forType of forTypes) {
+		const typ = forType.dataset.entryType;
+		for (const ent of forType.querySelectorAll(".entry")) {
+			if (!summary.classList.contains("activated")) {
+				ent.classList.remove("hidden");
+				continue;
+			}
+			if (typ != showType) {
+				ent.classList.add("hidden");
+				ent.classList.remove("selected");
+				continue;
+			}
+			const dot = ent.querySelector(".statusDot");
+			const status = dot.dataset.value;
+			const temp = dot.dataset.temp || "";
+			const matched = showStatus.some((s) => s.status == status && s.temp == temp);
+			if (!matched) {
+				ent.classList.add("hidden");
+				ent.classList.remove("selected");
+				continue;
+			}
+			ent.classList.remove("hidden");
+		}
+		// also handle containers when the user set the 'group by' option.
+		let nTotal = 0;
+		for (const cnt of forType.querySelectorAll(".entryListContainer")) {
+			let n = 0;
+			for (const ent of cnt.querySelectorAll(".entry")) {
+				if (!ent.classList.contains("hidden")) {
+					n++;
+					nTotal++;
+				}
+			}
+			const count = cnt.querySelector(".entryListFromCount");
+			if (count) {
+				count.textContent = `(${String(n)})`;
+			}
+			cnt.classList.toggle("hidden", n == 0);
+		}
+		const bar = forType.querySelector(".entryTypeBar");
+		const typeCount = bar.querySelector(".entryTypeCount");
+		if (typeCount) {
+			typeCount.textContent = `(${String(nTotal)})`;
+		}
+		bar.classList.toggle("nodisplay", nTotal == 0);
+	}
+	if (hadSelectedEntries) {
+		printSelectionStatus();
+	}
 }
 
 // initInfos sets up the info elements under root.
