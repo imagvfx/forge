@@ -70,9 +70,11 @@ window.confirmDialog = ({ title, message, link, action }) => {
 	});
 }
 
+// submitAPI sends the inputs of the form to its action.
+// Only the last one is sent, when a form has inputs with the same name.
 window.submitAPI = (form) => {
 	const api = form.action;
-	const data = new FormData(form)
+	const data = Object.fromEntries(new FormData(form));
 	const ondone = () => {
 		location.reload();
 	}
@@ -80,12 +82,19 @@ window.submitAPI = (form) => {
 	return false;
 }
 
-// postForge posts data to the api, and calls ondone with the result when it succeeds.
+// postForge posts the fields of data to the api, and calls ondone with the result when it succeeds.
+// A field with an array is sent once for each item.
 // When it fails, it calls onfail with the error, which shows it in the status bar by default.
 function postForge(api, data, ondone = () => {}, onfail = printErrorStatus) {
+	const form = new FormData();
+	for (const [name, value] of Object.entries(data)) {
+		for (const v of [value].flat()) {
+			form.append(name, v);
+		}
+	}
 	const r = new XMLHttpRequest();
 	r.open("post", api);
-	r.send(data);
+	r.send(form);
 	r.onerror = () => {
 		onfail("network error occurred. please check whether the server is down.");
 	}
