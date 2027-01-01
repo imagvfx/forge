@@ -1386,6 +1386,7 @@ window.onload = () => {
 		input.onfocus = () => {
 			if (input.closest(".dirEntry")) {
 				// The dir entry is editable outside of edit mode, like its infos.
+				leaveEditMode();
 				return;
 			}
 			const editMode = subEntArea.classList.contains("editMode");
@@ -1438,6 +1439,7 @@ window.onload = () => {
 	for (const s of infoSelectors) {
 		const tgl = s.closest(".infoCategoryToggle");
 		s.onclick = () => {
+			leaveEditMode();
 			showCategoryInfos(tgl.dataset.category);
 		}
 	}
@@ -2406,6 +2408,9 @@ function handlePropertyPopupTrigger(trigger, inEditMode) {
 	// Selection works at the .entry level; .subEntry resolves to its parent .entry,
 	// and toggleUpdatePropertyPopup checks .subEntry separately.
 	const thisEnt = trigger.closest(".dirEntry, .entry");
+	if (thisEnt.classList.contains("dirEntry")) {
+		leaveEditMode();
+	}
 	if (thisEnt.classList.contains("entry")) {
 		if (!inEditMode) {
 			return;
@@ -3020,6 +3025,14 @@ function stepOutEditMode(blurActive) {
 	removeClass(subEntArea, "temporary");
 	printStatus("no entry selected");
 	return false;
+}
+
+// leaveEditMode clears the selection and turns off edit mode.
+function leaveEditMode() {
+	if (!stepOutEditMode(false)) {
+		// The first step only cleared the selection.
+		stepOutEditMode(false);
+	}
 }
 
 function selectedEntries() {

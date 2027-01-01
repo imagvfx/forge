@@ -115,12 +115,14 @@ context.
 
 ## Entry Page UI Conventions
 
-- Entry DOM hierarchy uses `.dirEntry` (current directory entry at the top),
+- Entry DOM hierarchy uses `.dirEntry` (dir entry at the top),
   `.entry` (listed child or search result entries), and `.subEntry` (nested
   inside `.entry`).
 - Multi-selection works at the `.entry` level only, not `.subEntry`.
 - Property popups for `.entry` and its `.subEntry` items open only in edit
   mode, while `.dirEntry` triggers work in normal mode too.
+- Opening a property popup or an info tab of the dir entry, or its assignee
+  input, clears the selection and leaves edit mode.
 - `#updatePropertyPopup` is a standalone overlay (never nested inside triggers)
   opened by `.statusDot`, `.subEntry`, or `.infoTitle`.
 - Exposed sub-entries come from the `expose_sub_entries` global of the entry
