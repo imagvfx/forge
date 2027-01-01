@@ -1,10 +1,10 @@
 <div id="nav"> [
 	<a class="navTitle" href="/"> [forge]
-	<a class="navLink" href="/users"> [Users]
 	{{if $.UserIsAdmin}}
+	<a class="navLink" href="/types"> [Entry]
 	<a class="navLink" href="/groups"> [Groups]
-	<a href="/types"> [Entry]
 	{{end}}
+	<a href="/users"> [Users]
 	<div class="navSpacer"> []
 	<div class="navUser"> [
 		<a id="navBell" class="navBell" href="/assigned" title="changes on my assigned entries"> [<img src="/asset/icon/bell-lucide.svg"> []]
