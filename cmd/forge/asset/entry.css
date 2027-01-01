@@ -1507,11 +1507,16 @@
 	background-origin: content-box;
 	background-repeat: no-repeat;
 	background-position-y: center;
-	opacity: 0.4;
+	opacity: 0;
 }
 
-.dirEntryBottom[data-show-hidden="1"] .showHiddenProperty {
-	background-image: url("/asset/icon/up-arrow.svg");
+.infoCategoryToggle:hover .showHiddenProperty {
+	opacity: 0.15;
+}
+
+.dirEntryBottom[data-show-hidden="1"][data-selected-category="property"] .showHiddenProperty,
+.dirEntryBottom[data-show-hidden="1"] .infoCategoryToggle:hover .showHiddenProperty {
+	opacity: 0.5;
 }
 
 .onlyOverriddenEnviron {
@@ -1521,11 +1526,17 @@
 }
 
 .onlyOverriddenEnviron .overrideInfoIcon {
+	width: 7px;
 	filter: none;
+	opacity: 0;
+}
+
+.infoCategoryToggle:hover .onlyOverriddenEnviron .overrideInfoIcon {
 	opacity: 0.15;
 }
 
-.dirEntryBottom[data-overridden-environ-only="1"] .onlyOverriddenEnviron .overrideInfoIcon {
+.dirEntryBottom[data-overridden-environ-only="1"][data-selected-category="environ"] .onlyOverriddenEnviron .overrideInfoIcon,
+.dirEntryBottom[data-overridden-environ-only="1"] .infoCategoryToggle:hover .onlyOverriddenEnviron .overrideInfoIcon {
 	opacity: 0.5;
 }
 
