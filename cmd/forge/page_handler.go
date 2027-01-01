@@ -1617,6 +1617,7 @@ func readableThumbnails(db *sql.DB, ctx context.Context, paths []string) (map[st
 // or those of the days in the query, seen or not.
 // The query keeps the old mark and the last log to show, so the views hold
 // still.
+// With names in the query, it shows only their changes.
 func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1660,6 +1661,7 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		find.After = 0
 	}
 	find.Until = until
+	find.Names = r.URL.Query()["name"]
 	page, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return err
@@ -1688,9 +1690,19 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	for _, c := range page.Changes {
 		entryRows[c.EntryPath]++
 	}
+	// The filter offers the names found, and tells which are picked.
+	// A picked name stays even when not found, so the user can drop it.
+	names := make(map[string]bool)
+	for _, n := range page.Names {
+		names[n] = false
+	}
+	for _, n := range find.Names {
+		names[n] = true
+	}
 	recipe := struct {
 		User           *forge.User
 		UserIsAdmin    bool
+		Names          map[string]bool
 		Ancestors      bool
 		Descendants    bool
 		ByName         bool
@@ -1708,6 +1720,7 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	}{
 		User:           u,
 		UserIsAdmin:    isAdmin,
+		Names:          names,
 		Ancestors:      find.Ancestors,
 		Descendants:    find.Descendants,
 		ByName:         find.ByName,
