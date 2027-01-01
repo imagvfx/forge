@@ -283,32 +283,7 @@ window.onload = () => {
 			// key binding for edit mode
 			if (ctrlPressed && event.code == "KeyA") {
 				event.preventDefault();
-				let selEnt = document.querySelector(".entry.selected");
-				if (!selEnt) {
-					const entTypes = document.querySelectorAll(".entryListForType");
-					if (entTypes.length > 1) {
-						printErrorStatus("please select at least one entry to determine entry type");
-						return;
-					}
-					const first = document.querySelector(".entry:not(.hidden)");
-					if (!first) {
-						return;
-					}
-					selEnt = first;
-				}
-				const typeList = selEnt.closest(".entryListForType");
-				for (const group of typeList.querySelectorAll(".entryListContainer")) {
-					if (group.dataset.hide) {
-						continue;
-					}
-					const ents = group.querySelectorAll(".entry:not(.hidden)");
-					for (const ent of ents) {
-						ent.classList.add("selected");
-					}
-				}
-				removeClass(subEntArea, "lastClicked");
-				removeClass(subEntArea, "temporary");
-				printSelectionStatus();
+				selectAllEntries();
 				return;
 			}
 			if (ctrlPressed && event.code == "KeyI") {
@@ -2651,6 +2626,38 @@ function addToSelection(ent) {
 		return;
 	}
 	ent.classList.add("selected");
+	printSelectionStatus();
+}
+
+// selectAllEntries selects all shown entries of the type that is selected.
+// Without a selection, it works only when the page has one entry type.
+function selectAllEntries() {
+	const subEntArea = document.querySelector(".entryArea");
+	let selEnt = document.querySelector(".entry.selected");
+	if (!selEnt) {
+		const entTypes = document.querySelectorAll(".entryListForType");
+		if (entTypes.length > 1) {
+			printErrorStatus("please select at least one entry to determine entry type");
+			return;
+		}
+		const first = document.querySelector(".entry:not(.hidden)");
+		if (!first) {
+			return;
+		}
+		selEnt = first;
+	}
+	const typeList = selEnt.closest(".entryListForType");
+	for (const group of typeList.querySelectorAll(".entryListContainer")) {
+		if (group.dataset.hide) {
+			continue;
+		}
+		const ents = group.querySelectorAll(".entry:not(.hidden)");
+		for (const ent of ents) {
+			ent.classList.add("selected");
+		}
+	}
+	removeClass(subEntArea, "lastClicked");
+	removeClass(subEntArea, "temporary");
 	printSelectionStatus();
 }
 
