@@ -310,19 +310,7 @@ window.onload = () => {
 		}
 		if (ctrlPressed && event.code == "KeyD") {
 			event.preventDefault();
-			let ents = selectedEntries();
-			if (!ents) {
-				if (subEntArea.classList.contains("editMode")) {
-					printErrorStatus("no entry selected");
-					return;
-				}
-				ents = Array.from(document.querySelectorAll(".entry"));
-			}
-			const firstEnt = ents.find((ent) => ent.checkVisibility());
-			const expand = !firstEnt?.classList.contains("expanded");
-			for (const ent of ents) {
-				ent.classList.toggle("expanded", expand);
-			}
+			toggleExpandEntries();
 			return;
 		}
 	}
@@ -2677,6 +2665,25 @@ function invertSelection() {
 		firstSel.classList.add("lastClicked");
 	}
 	printSelectionStatus();
+}
+
+// toggleExpandEntries expands or shrinks the selected entries.
+// Outside of edit mode, it does so for all entries.
+function toggleExpandEntries() {
+	const subEntArea = document.querySelector(".entryArea");
+	let ents = selectedEntries();
+	if (!ents) {
+		if (subEntArea.classList.contains("editMode")) {
+			printErrorStatus("no entry selected");
+			return;
+		}
+		ents = Array.from(document.querySelectorAll(".entry"));
+	}
+	const firstEnt = ents.find((ent) => ent.checkVisibility());
+	const expand = !firstEnt?.classList.contains("expanded");
+	for (const ent of ents) {
+		ent.classList.toggle("expanded", expand);
+	}
 }
 
 // subPaths returns the paths of the sub-entries named sub in the entries.
