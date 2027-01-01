@@ -595,8 +595,6 @@ window.onload = () => {
 			return;
 		}
 	}
-	let alreadyHandled = false;
-	let mousedownId = 0;
 	const subEntries = document.getElementsByClassName("entry");
 	for (const ent of subEntries) {
 		ent.onmousedown = (event) => {
@@ -629,40 +627,7 @@ window.onload = () => {
 				alreadyHandled = true;
 				return;
 			}
-			// Two conditions should be met to turn on editMode.
-			// The user should hold the mouse down long enough,
-			// and the mouse movement should be small. (to distinguish it from text selection)
-			function matchMousedownId(n) {
-				// Do not merge this function into the setTimeout function.
-				// It will not work correctly because of the scope of mousedownId.
-				return mousedownId == n
-			}
-			function distance(dx, dy) {
-				return Math.sqrt(dx ** 2 + dy ** 2)
-			}
-			// ids aren't usually typed as float, but it's ok here.
-			mousedownId = Math.random();
-			const id = mousedownId;
-			const x1 = event.clientX;
-			const y1 = event.clientY;
-			let x2 = x1;
-			let y2 = y1;
-			ent.onmousemove = (ev) => {
-				x2 = ev.clientX;
-				y2 = ev.clientY;
-			}
-			setTimeout(() => {
-				ent.onmousemove = () => {}
-				if (!matchMousedownId(id)) {
-					return;
-				};
-				alreadyHandled = true;
-				if (distance(x2-x1, y2-y1) > 5) {
-					return;
-				}
-				subEntArea.classList.add("editMode");
-				printStatus("edit mode");
-			}, 500)
+			turnOnEditModeByLongPress(ent, event);
 		}
 		ent.onmouseup = () => {
 			// The mouse could be released inside of ".statusDot, .infoTitle, .assigneeInput". It is ok.
@@ -2684,6 +2649,51 @@ function toggleExpandEntries() {
 	for (const ent of ents) {
 		ent.classList.toggle("expanded", expand);
 	}
+}
+
+// alreadyHandled tells that the last press turned on edit mode or was a long
+// one, so the click that follows should not select the entry.
+let alreadyHandled = false;
+// mousedownId is the id of the current press on an entry, or 0 after it ends.
+let mousedownId = 0;
+
+// turnOnEditModeByLongPress turns on edit mode when the press on ent is held.
+function turnOnEditModeByLongPress(ent, event) {
+	const subEntArea = document.querySelector(".entryArea");
+	// Two conditions should be met to turn on editMode.
+	// The user should hold the mouse down long enough,
+	// and the mouse movement should be small. (to distinguish it from text selection)
+	function matchMousedownId(n) {
+		// Do not merge this function into the setTimeout function.
+		// It will not work correctly because of the scope of mousedownId.
+		return mousedownId == n
+	}
+	function distance(dx, dy) {
+		return Math.sqrt(dx ** 2 + dy ** 2)
+	}
+	// ids aren't usually typed as float, but it's ok here.
+	mousedownId = Math.random();
+	const id = mousedownId;
+	const x1 = event.clientX;
+	const y1 = event.clientY;
+	let x2 = x1;
+	let y2 = y1;
+	ent.onmousemove = (ev) => {
+		x2 = ev.clientX;
+		y2 = ev.clientY;
+	}
+	setTimeout(() => {
+		ent.onmousemove = () => {}
+		if (!matchMousedownId(id)) {
+			return;
+		};
+		alreadyHandled = true;
+		if (distance(x2-x1, y2-y1) > 5) {
+			return;
+		}
+		subEntArea.classList.add("editMode");
+		printStatus("edit mode");
+	}, 500)
 }
 
 // subPaths returns the paths of the sub-entries named sub in the entries.
