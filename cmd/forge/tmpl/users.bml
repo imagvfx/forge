@@ -190,13 +190,10 @@ window.onload = function() {
 			let formData = new FormData();
 			formData.append("user", user);
 			formData.append("disabled", "1");
-			postForge("/api/update-user-disabled", formData, function(_, err) {
-				if (err) {
-					printErrorStatus(err);
-					return;
-				}
+			const ondone = () => {
 				location.reload();
-			});
+			}
+			postForge("/api/update-user-disabled", formData, ondone);
 		}
 		let enable = event.target.closest(".enableButton");
 		if (enable) {
@@ -204,25 +201,19 @@ window.onload = function() {
 			let formData = new FormData();
 			formData.append("user", user);
 			formData.append("disabled", "0"); // 0 means enable
-			postForge("/api/update-user-disabled", formData, function(_, err) {
-				if (err) {
-					printErrorStatus(err);
-					return;
-				}
+			const ondone = () => {
 				location.reload();
-			});
+			}
+			postForge("/api/update-user-disabled", formData, ondone);
 		}
 	}
 	let addForm = document.querySelector("#addUserForm");
 	let submitAddForm = function() {
 		let formData = new FormData(addForm);
-		postForge("/api/add-user", formData, function(_, err) {
-			if (err) {
-				printErrorStatus(err);
-				return;
-			}
+		const ondone = () => {
 			location.reload();
-		});
+		}
+		postForge("/api/add-user", formData, ondone);
 	}
 	addForm.onkeydown = function(event) {
 		if (event.key == "Enter") {
@@ -240,13 +231,10 @@ window.onload = function() {
 				return;
 			}
 			let formData = new FormData(form);
-			postForge("/api/update-user-called", formData, function(_, err) {
-				if (err) {
-					printErrorStatus(err);
-					return;
-				}
+			const ondone = () => {
 				location.reload();
-			});
+			}
+			postForge("/api/update-user-called", formData, ondone);
 		}
 	}
 }

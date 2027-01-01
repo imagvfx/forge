@@ -73,36 +73,35 @@ window.confirmDialog = ({ title, message, link, action }) => {
 window.submitAPI = (form) => {
 	const api = form.action;
 	const data = new FormData(form)
-	postForge(api, data, (_, err) => {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondone = () => {
 		location.reload();
-	})
+	}
+	postForge(api, data, ondone);
 	return false;
 }
 
-function postForge(api, data, handler) {
+// postForge posts data to the api, and calls ondone with the result when it succeeds.
+// When it fails, it calls onfail with the error, which shows it in the status bar by default.
+function postForge(api, data, ondone = () => {}, onfail = printErrorStatus) {
 	const r = new XMLHttpRequest();
 	r.open("post", api);
 	r.send(data);
 	r.onerror = () => {
-		handler(null, "network error occurred. please check whether the server is down.");
+		onfail("network error occurred. please check whether the server is down.");
 	}
 	r.onload = () => {
 		let j;
 		try {
 			j = JSON.parse(r.responseText);
 		} catch {
-			handler(null, r.responseText || "invalid server response");
+			onfail(r.responseText || "invalid server response");
 			return;
 		}
 		if (j.Err != "") {
-			handler(null, j.Err);
+			onfail(j.Err);
 			return;
 		}
 		// j.Msg will be null, if it was an update operation.
-		handler(j.Msg, null);
+		ondone(j.Msg);
 	}
 }

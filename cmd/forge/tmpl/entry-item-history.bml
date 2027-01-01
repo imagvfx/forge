@@ -128,11 +128,7 @@ window.revertLog = (el, all) => {
 		data.set("name", {{$.Name}});
 	}
 	data.set("dryrun", "1");
-	postForge("/api/revert", data, async (res, err) => {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondryrun = async (res) => {
 		// Non-breaking spaces keep "this entry" and "from N entries" on one line.
 		const n = res.Paths.length;
 		let message = `Revert ${res.Names.join(", ")} of\u00a0this\u00a0entry?`;
@@ -151,13 +147,11 @@ window.revertLog = (el, all) => {
 			return;
 		}
 		data.delete("dryrun");
-		postForge("/api/revert", data, (_, err) => {
-			if (err) {
-				printErrorStatus(err);
-				return;
-			}
+		const onrevert = () => {
 			location.reload();
-		});
-	});
+		}
+		postForge("/api/revert", data, onrevert);
+	}
+	postForge("/api/revert", data, ondryrun);
 }
 ```]

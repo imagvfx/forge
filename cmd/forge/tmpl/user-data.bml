@@ -245,13 +245,10 @@ function setUserData(section, key, value) {
 	formData.append("section", section);
 	formData.append("key", key);
 	formData.append("value", value);
-	postForge("/api/set-user-data", formData, function(_, err) {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondone = () => {
 		location.reload();
-	});
+	}
+	postForge("/api/set-user-data", formData, ondone);
 }
 
 function setUserDataDisabled(section, key, disabled) {
@@ -259,37 +256,28 @@ function setUserDataDisabled(section, key, disabled) {
 	formData.append("section", section);
 	formData.append("key", key);
 	formData.append("disabled", disabled);
-	postForge("/api/set-user-data-disabled", formData, function(_, err) {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondone = () => {
 		location.reload();
-	});
+	}
+	postForge("/api/set-user-data-disabled", formData, ondone);
 }
 
 function deleteUserData(section, key) {
 	let formData = new FormData();
 	formData.append("section", section);
 	formData.append("key", key);
-	postForge("/api/delete-user-data", formData, function(_, err) {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondone = () => {
 		location.reload();
-	});
+	}
+	postForge("/api/delete-user-data", formData, ondone);
 }
 
 function deleteUserDataSection(section) {
 	let formData = new FormData();
 	formData.append("section", section);
-	postForge("/api/delete-user-data-section", formData, function(_, err) {
-		if (err) {
-			printErrorStatus(err);
-			return;
-		}
+	const ondone = () => {
 		location.replace("/setting");
-	});
+	}
+	postForge("/api/delete-user-data-section", formData, ondone);
 }
 `]
