@@ -63,26 +63,6 @@ move the others. */
 	margin-right: 2rem;
 }
 
-/* Prev and next always show, so they stay in place, with room below the
-list. */
-.assignedPager {
-	display: flex;
-	justify-content: center;
-	gap: 2rem;
-	margin-bottom: 3rem;
-}
-
-.assignedPager button {
-	margin: 0;
-	padding: 0.4rem 1.2rem;
-	font-size: 1.1rem;
-}
-
-.assignedPager button:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-
 /* A change set again later is struck through. */
 .assignedTable tr.overwritten .value {
 	text-decoration: line-through;
@@ -318,7 +298,7 @@ below as a line of name, who and when, with the value under it. */
 		{{template "nav.bml" $}}
 		<div class="main"> [
 			<div class="one"> [
-				<div class="assignedHeader" data-days="{{$.Days}}" data-after="{{$.After}}" data-until="{{$.Until}}" data-offset="{{$.Offset}}"> [
+				<div class="assignedHeader" data-days="{{$.Days}}" data-after="{{$.After}}" data-until="{{$.Until}}"> [
 					<h4> [Changes on my assigned entries]
 					<div class="assignedFilter assignedViews"> [
 						<button class="assignedUnseen{{if not $.Days}} current{{end}}" data-label="unseen" onclick="setDays(0)"> [unseen]
@@ -395,13 +375,7 @@ below as a line of name, who and when, with the value under it. */
 				{{else}}
 				<div> [No changes to show.]
 				{{end}}
-				<div class="assignedFilter assignedPager"> [
-					{{if or $.Offset $.More}}
-					<button onclick="setOffset({{$.PrevOffset}})"{{if not $.Offset}} disabled{{end}}> [prev]
-					<button onclick="setOffset({{$.NextOffset}})"{{if not $.More}} disabled{{end}}> [next]
-					{{end}}
-				]
-				{{if and $.Cut (not $.More) (not $.Days)}}
+				{{if and $.Cut (not $.Days)}}
 				<div class="assignedLimit"> [Changes older than {{$.MaxDays}} days do not show.]
 				{{end}}
 			]
@@ -430,7 +404,6 @@ async function load(query) {
 	// new changes when the page reloads.
 	query.delete("after");
 	query.delete("until");
-	query.delete("offset");
 	history.replaceState(null, "", query.size ? `${location.pathname}?${query}` : location.pathname);
 }
 
@@ -438,7 +411,7 @@ async function load(query) {
 function currentQuery() {
 	const query = new URLSearchParams();
 	const header = document.querySelector(".assignedHeader");
-	for (const key of ["days", "after", "until", "offset"]) {
+	for (const key of ["days", "after", "until"]) {
 		const v = header.dataset[key];
 		if (v && v !== "0") {
 			query.set(key, v);
@@ -453,18 +426,10 @@ function currentQuery() {
 // when it opened.
 function setDays(days) {
 	const query = currentQuery();
-	query.delete("offset");
 	query.delete("days");
 	if (days !== 0) {
 		query.set("days", days);
 	}
-	load(query);
-}
-
-// setOffset shows the page of the changes from the offset.
-function setOffset(offset) {
-	const query = currentQuery();
-	query.set("offset", offset);
 	load(query);
 }
 
@@ -480,10 +445,7 @@ function setOption(key, value) {
 			printErrorStatus(err);
 			return;
 		}
-		// The list changed, so start from the first page.
-		const query = currentQuery();
-		query.delete("offset");
-		load(query);
+		load(currentQuery());
 	});
 }
 ```]

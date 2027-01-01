@@ -172,25 +172,22 @@ func TestAssignedChanges(t *testing.T) {
 		}
 		return got
 	}
-	get := func(find forge.AssignedChangeFinder) ([]string, bool) {
+	get := func(find forge.AssignedChangeFinder) []string {
 		t.Helper()
 		page, err := AssignedChanges(db, bob, find)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return show(page.Changes), page.More
+		return show(page.Changes)
 	}
-	check := func(label string, find forge.AssignedChangeFinder, want []string, wantMore bool) {
+	check := func(label string, find forge.AssignedChangeFinder, want []string) {
 		t.Helper()
-		got, more := get(find)
+		got := get(find)
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("%v: got %q, want %q", label, got, want)
 		}
-		if more != wantMore {
-			t.Fatalf("%v: more: got %v, want %v", label, more, wantMore)
-		}
 	}
-	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true, Limit: 10}
+	find := forge.AssignedChangeFinder{User: "bob@x.com", Ancestors: true, Descendants: true}
 	// Bob can read /s/a, as the assignee, but not /s.
 	// The note set again later does not show, but tags add up.
 	check("no access to /s", find, []string{
@@ -198,7 +195,7 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a note two days>n1",
 		"/s/a tags >+x",
 		"/s/a tags >+y",
-	}, false)
+	})
 	err = AddAccess(db, ctx, &forge.Access{EntryPath: "/s", Name: "bob@x.com", Value: "rw"})
 	if err != nil {
 		t.Fatal(err)
@@ -211,7 +208,7 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a tags >+x",
 		"/s/a tags >+y",
 	}
-	check("all", find, all, false)
+	check("all", find, all)
 	// Entries go by their latest change, and changes inside by name.
 	oldest := find
 	oldest.Reverse = true
@@ -220,7 +217,7 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a tags >+y",
 		"/s fps >24",
 		"/s/a/comp note >p1",
-	}, false)
+	})
 	// Entries go by path, and changes inside newest first.
 	byName := find
 	byName.ByName = true
@@ -229,24 +226,7 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a tags >+x",
 		"/s/a tags >+y",
 		"/s/a/comp note >p1",
-	}, false)
-	// A page ends after the whole entry.
-	page := find
-	page.Offset = 1
-	page.Limit = 2
-	check("page end", page, all[1:], false)
-	page.Limit = 1
-	check("page 2", page, all[1:2], true)
-	// A page starts at the first change of the entry.
-	page.Offset = 3
-	page.Limit = 1
-	started, err := AssignedChanges(db, bob, page)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if started.Offset != 2 || len(started.Changes) != 2 {
-		t.Fatalf("page start: got offset %v and %v changes, want 2 and 2", started.Offset, len(started.Changes))
-	}
+	})
 	first, err := AssignedChanges(db, bob, find)
 	if err != nil {
 		t.Fatal(err)
@@ -263,7 +243,7 @@ func TestAssignedChanges(t *testing.T) {
 		"/s/a note two days>n1",
 		"/s/a tags >+x",
 		"/s/a tags >+y",
-	}, false)
+	})
 	// The days show the changes of those days only.
 	var twoDays int
 	err = db.QueryRow(`SELECT id FROM logs WHERE ctx_id='two days'`).Scan(&twoDays)
@@ -273,17 +253,17 @@ func TestAssignedChanges(t *testing.T) {
 	days := find
 	days.Until = twoDays
 	days.Days = 1
-	check("1 day", days, []string{}, false)
+	check("1 day", days, []string{})
 	days.Days = 3
-	check("3 days", days, []string{"/s/a note old>two days"}, false)
+	check("3 days", days, []string{"/s/a note old>two days"})
 	only := find
 	only.Ancestors = false
 	only.Descendants = false
-	check("assigned only", only, all[2:], false)
+	check("assigned only", only, all[2:])
 	// Only the changes after the seen mark show.
 	seen := find
 	seen.After = changes[1].ID
-	check("seen", seen, all[:1], false)
+	check("seen", seen, all[:1])
 	// Reading stops at the seen mark, before the time window.
 	seenPage, err := AssignedChanges(db, bob, seen)
 	if err != nil {
@@ -318,5 +298,5 @@ func TestAssignedChanges(t *testing.T) {
 		t.Fatalf("called: got %q, want %q", got, want)
 	}
 	seen.After = called.Changes[0].ID
-	check("all seen", seen, []string{}, false)
+	check("all seen", seen, []string{})
 }

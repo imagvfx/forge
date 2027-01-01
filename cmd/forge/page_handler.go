@@ -1494,9 +1494,6 @@ func assignedFinder(db *sql.DB, ctx context.Context, user string) (forge.Assigne
 	return find, nil
 }
 
-// assignedPageSize is how many changes a page of the assigned page shows.
-const assignedPageSize = 200
-
 // queryInt returns the int of the query value, or zero when it is empty.
 func queryInt(r *http.Request, key string) (int, error) {
 	v := r.FormValue(key)
@@ -1614,12 +1611,12 @@ func readableThumbnails(db *sql.DB, ctx context.Context, paths []string) (map[st
 	return has, nil
 }
 
-// handleAssigned shows a page of changes by others on the entries assigned to
+// handleAssigned shows the changes by others on the entries assigned to
 // the user.
 // Opening it marks all changes as seen, and shows those after the old mark,
 // or those of the days in the query, seen or not.
-// The query keeps the old mark, the offset, and the last log to show, so the
-// pages and views hold still.
+// The query keeps the old mark and the last log to show, so the views hold
+// still.
 func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
 	user := forge.UserNameFromContext(ctx)
 	u, err := sqlite.GetUser(h.db, ctx, user)
@@ -1631,10 +1628,6 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		return err
 	}
 	find, err := assignedFinder(h.db, ctx, user)
-	if err != nil {
-		return err
-	}
-	offset, err := queryInt(r, "offset")
 	if err != nil {
 		return err
 	}
@@ -1667,9 +1660,6 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		find.After = 0
 	}
 	find.Until = until
-	offset = max(offset, 0)
-	find.Offset = offset
-	find.Limit = assignedPageSize
 	page, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return err
@@ -1693,7 +1683,7 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 	if err != nil {
 		return err
 	}
-	// An entry cell spans the rows of its changes on the page.
+	// An entry cell spans the rows of its changes.
 	entryRows := make(map[string]int)
 	for _, c := range page.Changes {
 		entryRows[c.EntryPath]++
@@ -1708,15 +1698,11 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		Days           int
 		After          int
 		Until          int
-		Offset         int
 		Changes        []*forge.Change
 		ThumbnailPath  map[string]string
 		EntryRows      map[string]int
 		Entries        map[string]*forge.Entry
 		PossibleStatus map[string][]forge.Status
-		PrevOffset     int
-		NextOffset     int
-		More           bool
 		MaxDays        int
 		Cut            bool
 	}{
@@ -1729,15 +1715,11 @@ func (h *pageHandler) handleAssigned(ctx context.Context, w http.ResponseWriter,
 		Days:           find.Days,
 		After:          after,
 		Until:          find.Until,
-		Offset:         page.Offset,
 		Changes:        page.Changes,
 		ThumbnailPath:  thumbnailPath,
 		EntryRows:      entryRows,
 		Entries:        entries,
 		PossibleStatus: possibleStatus,
-		PrevOffset:     max(page.Offset-assignedPageSize, 0),
-		NextOffset:     page.Offset + len(page.Changes),
-		More:           page.More,
 		MaxDays:        sqlite.MaxChangeDays,
 		Cut:            page.Cut,
 	}

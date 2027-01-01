@@ -139,16 +139,13 @@ not miss a change that affects their work.
   the order of the entries. The choices are kept per user. Users show by
   how they are called.
 - Overwritten: a change does not show when a later change, by anyone,
-  set the same item again. It is left out before paging, so a page is not
-  short. Tag and entry link changes are never overwritten.
-- Pages: the list shows a page at a time. It holds to the latest change when
-  it was opened, so a new change does not shift the pages; changing the
-  sort, order or scope takes the latest changes again. A page keeps each
-  entry whole, so it may hold a few more changes.
+  set the same item again. Tag and entry link changes are never overwritten.
+- The list holds to the latest change when it was opened, so a new change does
+  not shift it.
 - Seen mark: opening the list marks all changes up to the latest one as
   seen, and the list shows the changes after the old mark. Users did not
   mark them by hand. The list keeps the old mark while it is open, so its
-  pages, views and options still show the same changes, and the next visit
+  views and options still show the same changes, and the next visit
   shows only newer ones.
 
 

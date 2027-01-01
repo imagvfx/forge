@@ -1664,7 +1664,6 @@ func (h *apiHandler) handleHasUnseenChanges(ctx context.Context, w http.Response
 	if err != nil {
 		return nil, err
 	}
-	find.Limit = 1
 	page, err := sqlite.AssignedChanges(h.db, ctx, find)
 	if err != nil {
 		return nil, err
