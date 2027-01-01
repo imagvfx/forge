@@ -716,14 +716,17 @@ window.onload = () => {
 		}
 		if (ctrlPressed && event.code == "KeyD") {
 			event.preventDefault();
-			const selEnts = selectedEntries();
-			if (!selEnts) {
-				 printErrorStatus("no entry selected");
-				 return;
+			let ents = selectedEntries();
+			if (!ents) {
+				if (subEntArea.classList.contains("editMode")) {
+					printErrorStatus("no entry selected");
+					return;
+				}
+				ents = Array.from(document.querySelectorAll(".entry"));
 			}
-			const thisEnt = selEnts[0];
-			const expand = !thisEnt.classList.contains("expanded");
-			for (const ent of selEnts) {
+			const firstEnt = ents.find((ent) => ent.checkVisibility());
+			const expand = !firstEnt?.classList.contains("expanded");
+			for (const ent of ents) {
 				if (expand) {
 					ent.classList.add("expanded");
 				} else {
