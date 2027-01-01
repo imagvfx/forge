@@ -125,6 +125,8 @@ context.
   input, clears the selection and leaves edit mode.
 - So what is edited is in the selection, or nothing is selected. Get the entries
   to work on with `selectedEntries() || [ent]`.
+- Shortcuts are left to the browser while the property popup is open or an input
+  has the focus.
 - `#updatePropertyPopup` is a standalone overlay (never nested inside triggers)
   opened by `.statusDot`, `.subEntry`, or `.infoTitle`.
 - Exposed sub-entries come from the `expose_sub_entries` global of the entry
