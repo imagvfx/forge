@@ -690,28 +690,13 @@ window.onload = () => {
 				return;
 			}
 
-			const selEnts = selectedEntries() || document.querySelectorAll(".entry:hover");
-			// multiple entries selected
-			const copyKey = copyable.dataset.copyKey;
-			const vals = [];
-			for (const ent of selEnts) {
-				let c = null;
-				if (ent.dataset.copyKey == copyKey) {
-					// querySelector does not work for self.
-					c = ent;
-				} else {
-					c = ent.querySelector(`.copyable[data-copy-key="${copyKey}"]`);
-				}
-				if (!c) {
-					continue;
-				}
-				vals.push(c.dataset.entryPath);
+			const ents = selectedEntries() || [subEnt];
+			const paths = subPaths(ents, copyable.dataset.sub || "");
+			let num = String(ents.length);
+			if (paths.length != ents.length) {
+				num = `${String(paths.length)} of ${String(ents.length)}`;
 			}
-			let num = String(selEnts.length);
-			if (vals.length != selEnts.length) {
-				num = `${String(vals.length)} of ${String(selEnts.length)}`;
-			}
-			writeCopiedText(vals.join("\n"), copyKey, num, copyable);
+			writeCopiedText(paths.join("\n"), copyable.dataset.copyKey, num, copyable);
 			return;
 		}
 		if (ctrlPressed && event.code == "KeyD") {
