@@ -71,11 +71,7 @@ window.onload = () => {
 		if (hideBtn) {
 			const left = hideBtn.closest(".left");
 			const hidden = left.classList.contains("hideSideMenu")
-			if (hidden) {
-				left.classList.remove("hideSideMenu");
-			} else {
-				left.classList.add("hideSideMenu");
-			}
+			left.classList.toggle("hideSideMenu", !hidden);
 			let hide = "1"
 			if (hidden) {
 				hide = "0"
@@ -115,23 +111,9 @@ window.onload = () => {
 					s.classList.remove("selected");
 				}
 			}
-			if (oldSelection.length != 1) {
-				counter.classList.add("selected");
-			} else if (!selected) {
-				counter.classList.add("selected");
-			} else {
-				counter.classList.remove("selected")
-			}
-			if (group.querySelector(".selected.statusCounter")) {
-				group.classList.add("selected");
-			} else {
-				group.classList.remove("selected");
-			}
-			if (group.classList.contains("selected")) {
-				summary.classList.add("activated");
-			} else {
-				summary.classList.remove("activated");
-			}
+			counter.classList.toggle("selected", oldSelection.length != 1 || !selected);
+			group.classList.toggle("selected", group.querySelector(".selected.statusCounter") != null);
+			summary.classList.toggle("activated", group.classList.contains("selected"));
 			let showType = "";
 			if (group.classList.contains("selected")) {
 				showType = group.dataset.entryType;
@@ -182,22 +164,14 @@ window.onload = () => {
 					if (count) {
 						count.textContent = `(${String(n)})`;
 					}
-					if (n == 0) {
-						cnt.classList.add("hidden");
-					} else {
-						cnt.classList.remove("hidden");
-					}
+					cnt.classList.toggle("hidden", n == 0);
 				}
 				const bar = forType.querySelector(".entryTypeBar");
 				const typeCount = bar.querySelector(".entryTypeCount");
 				if (typeCount) {
 					typeCount.textContent = `(${String(nTotal)})`;
 				}
-				if (nTotal == 0) {
-					bar.classList.add("nodisplay");
-				} else {
-					bar.classList.remove("nodisplay");
-				}
+				bar.classList.toggle("nodisplay", nTotal == 0);
 			}
 			if (hadSelectedEntries) {
 				printSelectionStatus();
@@ -214,11 +188,7 @@ window.onload = () => {
 					opt.dataset.value = "";
 				}
 				for (const ent of document.querySelectorAll(".entry")) {
-					if (opt.dataset.value == "thumbnail") {
-						ent.classList.remove("expanded");
-					} else {
-						ent.classList.add("expanded");
-					}
+					ent.classList.toggle("expanded", opt.dataset.value != "thumbnail");
 				}
 				const area = event.target.closest(".entryArea");
 				area.dataset.view = opt.dataset.value;
@@ -374,11 +344,7 @@ window.onload = () => {
 			const thisEnt = expander.closest(".entry");
 			const expand = !thisEnt.classList.contains("expanded");
 			for (const ent of selectedEntries() || [thisEnt]) {
-				if (expand) {
-					ent.classList.add("expanded");
-				} else {
-					ent.classList.remove("expanded");
-				}
+				ent.classList.toggle("expanded", expand);
 			}
 			return;
 		}
@@ -626,11 +592,7 @@ window.onload = () => {
 				const typ = selEnt.dataset.entryType;
 				const typeEnts = document.querySelectorAll(`.entry:not(.hidden)[data-entry-type="${typ}"]`);
 				for (const ent of typeEnts) {
-					if (ent.classList.contains("selected")) {
-						ent.classList.remove("selected");
-					} else {
-						ent.classList.add("selected");
-					}
+					ent.classList.toggle("selected");
 				}
 				removeClass(subEntArea, "lastClicked");
 				removeClass(subEntArea, "temporary");
@@ -727,11 +689,7 @@ window.onload = () => {
 			const firstEnt = ents.find((ent) => ent.checkVisibility());
 			const expand = !firstEnt?.classList.contains("expanded");
 			for (const ent of ents) {
-				if (expand) {
-					ent.classList.add("expanded");
-				} else {
-					ent.classList.remove("expanded");
-				}
+				ent.classList.toggle("expanded", expand);
 			}
 			return;
 		}
@@ -1205,11 +1163,7 @@ window.onload = () => {
 				}
 				if (!event.shiftKey || subEntArea.querySelector(".lastClicked") == null) {
 					// select/deselect single entry.
-					if (ent.classList.contains("selected")) {
-						ent.classList.remove("selected");
-					} else {
-						ent.classList.add("selected");
-					}
+					ent.classList.toggle("selected");
 					for (const temp of subEntArea.querySelectorAll(".temporary")) {
 						temp.classList.remove("temporary");
 					}
@@ -1224,11 +1178,7 @@ window.onload = () => {
 							continue;
 						}
 						// revert to the previous status
-						if (temp.classList.contains("selected")) {
-							temp.classList.remove("selected");
-						} else {
-							temp.classList.add("selected");
-						}
+						temp.classList.toggle("selected");
 					}
 					const range = [];
 					const subEnts = document.getElementsByClassName("entry");
@@ -1252,11 +1202,7 @@ window.onload = () => {
 							continue;
 						}
 						e.classList.add("temporary");
-						if (lastClicked.classList.contains("selected")) {
-							e.classList.add("selected");
-						} else {
-							e.classList.remove("selected");
-						}
+						e.classList.toggle("selected", lastClicked.classList.contains("selected"));
 					}
 				}
 				printSelectionStatus();
