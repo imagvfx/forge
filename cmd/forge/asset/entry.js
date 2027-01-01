@@ -803,53 +803,11 @@ window.onload = () => {
 			submitForm(updateExcelForm);
 		}
 	}
-	const excelDateString = (d) => {
-		function pad(n) {
-			if (n < 10) {
-				return `0${n.toString()}`;
-			}
-			return n.toString();
-		}
-		const ymd = [d.getFullYear(), pad(d.getMonth()+1), pad(d.getDate())].join("-");
-		const hms = [pad(d.getHours()), pad(d.getMinutes()), pad(d.getSeconds())].join("-");
-		const date = `${ymd}T${hms}`;
-		return date;
-	}
-	const handleDownloadExcel = (req, name) => {
-		if (req.status != 200) {
-			const r = new FileReader();
-			r.onload = () => {
-				printErrorStatus(r.result);
-			}
-			r.readAsText(req.response);
-			return;
-		}
-		const disposition = req.getResponseHeader('Content-Disposition');
-		if (!disposition) {
-			printErrorStatus("reponse does not contain excel file");
-			return;
-		}
-		if (disposition.indexOf("attachment") == -1) {
-			printErrorStatus("reponse does not contain excel file");
-			return;
-		}
-		const downloadURL = window.URL.createObjectURL(req.response);
-		const a = document.createElement("a");
-		a.href = downloadURL;
-		a.download = name;
-		a.click();
-		setTimeout(() => {
-			URL.revokeObjectURL(downloadURL);
-		}, 100)
-	}
 	const downloadAsExcelButton = document.getElementById("downloadAsExcelButton");
 	if (downloadAsExcelButton != null) {
 		downloadAsExcelButton.onclick = () => {
-			let editMode = false;
 			const subEntArea = document.querySelector(".entryArea");
-			if (subEntArea.classList.contains("editMode")) {
-				editMode = true;
-			}
+			const editMode = subEntArea.classList.contains("editMode");
 			const ents = document.querySelectorAll(".entry");
 			if (ents.length == 0) {
 				printErrorStatus("no sub-entry exists");
@@ -874,22 +832,11 @@ window.onload = () => {
 			for (const path of paths) {
 				formData.append("paths", path);
 			}
-			const req = new XMLHttpRequest();
-			req.responseType = "blob";
-			req.open("post", "/download-as-excel");
-			req.send(formData);
-			req.onload = () => {
-				let suffix = ""
-				if (editMode) {
-					suffix = "-selected";
-				}
-				const d = new Date();
-				const name = `forge-${excelDateString(d)}${suffix}.xlsx`;
-				handleDownloadExcel(req, name);
+			let suffix = "";
+			if (editMode) {
+				suffix = "-selected";
 			}
-			req.onerror = () => {
-				printErrorStatus("network error occurred. please check whether the server is down.");
-			}
+			downloadExcel("/download-as-excel", formData, suffix);
 		}
 	}
 	const backupAsExcelButton = document.getElementById("backupAsExcelButton");
@@ -902,18 +849,7 @@ window.onload = () => {
 			}
 			const formData = new FormData();
 			formData.append("root", dirEntry.dataset.entryPath);
-			const req = new XMLHttpRequest();
-			req.responseType = "blob";
-			req.open("post", "/backup-as-excel");
-			req.send(formData);
-			req.onload = () => {
-				const d = new Date();
-				const name = `forge-${excelDateString(d)}-backup.xlsx`;
-				handleDownloadExcel(req, name);
-			}
-			req.onerror = () => {
-				printErrorStatus("network error occurred. please check whether the server is down.");
-			}
+			downloadExcel("/backup-as-excel", formData, "-backup");
 		}
 	}
 	const pinnedPaths = document.getElementsByClassName("pinnedPathLink");
@@ -1610,6 +1546,46 @@ function submitForm(form) {
 	req.onerror = () => {
 		printErrorStatus("network error occurred. please check whether the server is down.");
 	}
+}
+
+// downloadExcel posts data to the api, and saves the excel file it answers.
+// The file name has the current time, and ends with the suffix.
+function downloadExcel(api, data, suffix) {
+	const req = new XMLHttpRequest();
+	req.responseType = "blob";
+	req.open("post", api);
+	req.send(data);
+	req.onload = () => {
+		if (req.status != 200) {
+			req.response.text().then(printErrorStatus);
+			return;
+		}
+		const disposition = req.getResponseHeader("Content-Disposition") || "";
+		if (!disposition.includes("attachment")) {
+			// It is the login page, when the session is over.
+			printErrorStatus("response does not contain excel file");
+			return;
+		}
+		const url = URL.createObjectURL(req.response);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = `forge-${excelDateString(new Date())}${suffix}.xlsx`;
+		a.click();
+		setTimeout(() => {
+			URL.revokeObjectURL(url);
+		}, 100);
+	}
+	req.onerror = () => {
+		printErrorStatus("network error occurred. please check whether the server is down.");
+	}
+}
+
+// excelDateString returns the local time of d, like 2006-01-02T15-04-05.
+function excelDateString(d) {
+	const pad = (n) => String(n).padStart(2, "0");
+	const ymd = [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
+	const hms = [pad(d.getHours()), pad(d.getMinutes()), pad(d.getSeconds())].join("-");
+	return `${ymd}T${hms}`;
 }
 
 function goSearch(query) {
