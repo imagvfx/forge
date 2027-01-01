@@ -793,14 +793,16 @@ window.onload = () => {
 	if (addExcelFile != null) {
 		addExcelFile.onchange = () => {
 			const addExcelForm = document.getElementById("addExcelForm");
-			submitForm(addExcelForm);
+			printStatus("updating...");
+			submitAPI(addExcelForm);
 		}
 	}
 	const updateExcelFile = document.getElementById("updateExcelFile");
 	if (updateExcelFile != null) {
 		updateExcelFile.onchange = () => {
 			const updateExcelForm = document.getElementById("updateExcelForm");
-			submitForm(updateExcelForm);
+			printStatus("updating...");
+			submitAPI(updateExcelForm);
 		}
 	}
 	const downloadAsExcelButton = document.getElementById("downloadAsExcelButton");
@@ -1517,28 +1519,6 @@ window.onpageshow = () => {
 			// It makes the browser use the old 'not found' cache.
 			img.src = `${img.src.split("?")[0]}?t=${Date.now()}`;
 		}
-	}
-}
-
-function submitForm(form) {
-	printStatus("updating...")
-	const req = new XMLHttpRequest();
-	req.open(form.method, form.action);
-	req.send(new FormData(form));
-	req.onload = () => {
-		if (req.status == 200) {
-			location.reload();
-		} else {
-			try {
-				const j = JSON.parse(req.responseText);
-				printErrorStatus(j.Err);
-			} catch {
-				printErrorStatus(req.responseText);
-			}
-		}
-	}
-	req.onerror = () => {
-		printErrorStatus("network error occurred. please check whether the server is down.");
 	}
 }
 
