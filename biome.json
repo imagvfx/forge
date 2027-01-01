@@ -20,6 +20,9 @@
 			"suspicious": {
 				"noDoubleEquals": "off",
 				"noRedundantUseStrict": "off"
+			},
+			"style": {
+				"useTemplate": "off"
 			}
 		}
 	},
