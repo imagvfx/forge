@@ -864,24 +864,17 @@ window.onload = () => {
 		qs.onclick = () => {
 			// for historical reasons, the data is encoded as a uri string
 			const p = new URLSearchParams(qs.dataset.search);
-			let query = "";
+			const words = [];
 			if (p.get("search_entry_type")) {
-				query += `type=${p.get("search_entry_type")}`;
+				words.push("type=" + p.get("search_entry_type"));
 			}
 			if (p.get("search_query")) {
-				if (query) {
-					query += " ";
-				}
-				query += p.get("search_query");
+				words.push(p.get("search_query"));
 			}
 			if (p.get("search")) {
-				if (query) {
-					query += " ";
-				}
-				query += p.get("search");
+				words.push(p.get("search"));
 			}
-			goSearch(query);
-			return;
+			goSearch(words.join(" "));
 		}
 		bindReorderDrag(
 			qs,
@@ -1547,22 +1540,18 @@ function goSearch(query) {
 	const p = new URLSearchParams(window.location.search);
 	if (query.startsWith("& ")) {
 		// add to the current query
-		let q = p.get("search");
-		if (!q) {
-			q = "";
+		const words = [];
+		if (p.get("search")) {
+			words.push(p.get("search"));
 		}
 		const toks = query.split(" ").slice(1);
 		for (let t of toks) {
 			t = t.trim();
-			if (!t) {
-				continue;
+			if (t) {
+				words.push(t);
 			}
-			if (q) {
-				q += " ";
-			}
-			q += t;
 		}
-		query = q;
+		query = words.join(" ");
 	} else {
 		// the user might have changed search_entry_type.
 		// in an '&' search, the search type should not change.
