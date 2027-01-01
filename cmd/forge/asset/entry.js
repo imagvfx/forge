@@ -316,7 +316,7 @@ window.onload = () => {
 			opt = event.target.closest(".entryListOption.deleteEntryOption");
 			if (opt) {
 				const selEnts = selectedEntries();
-				if (selEnts.length == 0) {
+				if (!selEnts) {
 					printErrorStatus("no sub-entry selected");
 					return;
 				}
@@ -373,17 +373,7 @@ window.onload = () => {
 		if (expander) {
 			const thisEnt = expander.closest(".entry");
 			const expand = !thisEnt.classList.contains("expanded");
-			let selEnts = selectedEntries();
-			if (selEnts.length != 0) {
-				if (!selEnts.includes(thisEnt)) {
-					thisEnt.classList.add("selected");
-					selEnts.push(thisEnt);
-					printSelectionStatus();
-				}
-			} else {
-				selEnts = [thisEnt];
-			}
-			for (const ent of selEnts) {
+			for (const ent of selectedEntries() || [thisEnt]) {
 				if (expand) {
 					ent.classList.add("expanded");
 				} else {
@@ -421,20 +411,11 @@ window.onload = () => {
 			const item = event.target.closest(".selectStatusMenuItem");
 			if (item != null) {
 				// change status when the user clicks .selectStatusMenuItem
-				let selectedEnts = selectedEntries();
-				if (selectedEnts.length != 0) {
-					if (!selectedEnts.includes(thisEnt)) {
-						thisEnt.classList.add("selected");
-						selectedEnts.push(thisEnt);
-						printSelectionStatus();
-					}
-				} else {
-					selectedEnts = [thisEnt];
-				}
+				const targetEnts = selectedEntries() || [thisEnt];
 				const sub = popup.dataset.sub;
 				const data = new FormData();
 				const targets = [];
-				for (const ent of selectedEnts) {
+				for (const ent of targetEnts) {
 					let path = ent.dataset.entryPath;
 					let target = null;
 					if (sub == "") {
@@ -525,11 +506,6 @@ window.onload = () => {
 			const subEntryAdding = document.querySelector(".subEntryArea.adding");
 			if (subEntryAdding != null) {
 				subEntryAdding.classList.remove("adding");
-			}
-			const subEnt = event.target.closest(".entry");
-			if (selectedEntries().length != 0 && !subEnt.classList.contains("selected")) {
-				subEnt.classList.add("selected");
-				printSelectionStatus();
 			}
 			const area = event.target.closest(".subEntryArea");
 			const adder = subEntryAdder();
@@ -673,7 +649,7 @@ window.onload = () => {
 			if (ctrlPressed && event.code == "KeyF") {
 				event.preventDefault();
 				let query = "-mode:entry";
-				const selEnts = selectedEntries();
+				const selEnts = selectedEntries() || [];
 				for (const ent of selEnts) {
 					query += ` ${ent.dataset.entryPath}`;
 				}
@@ -722,10 +698,7 @@ window.onload = () => {
 				return;
 			}
 
-			let selEnts = selectedEntries();
-			if (selEnts.length == 0) {
-				selEnts = document.querySelectorAll(".entry:hover");
-			}
+			const selEnts = selectedEntries() || document.querySelectorAll(".entry:hover");
 			// multiple entries selected
 			const copyKey = copyable.dataset.copyKey;
 			const vals = [];
@@ -752,7 +725,7 @@ window.onload = () => {
 		if (ctrlPressed && event.code == "KeyD") {
 			event.preventDefault();
 			const selEnts = selectedEntries();
-			if (selEnts.length == 0) {
+			if (!selEnts) {
 				 printErrorStatus("no entry selected");
 				 return;
 			}
@@ -1212,6 +1185,10 @@ window.onload = () => {
 				// it will go to another page. keep this state.
 				return;
 			}
+			if (event.target.closest(`${propertyPopupTrigger}, .subEntryAdderLoader, .thumbnailViewExpander`)) {
+				addToSelection(ent);
+				return;
+			}
 			if (
 				document.querySelector("#updatePropertyPopup.expose") ||
 				document.querySelector(".subEntryArea.adding")
@@ -1221,7 +1198,7 @@ window.onload = () => {
 				// but entry selection is separate from that.
 				return;
 			}
-			if (event.target.closest(`${propertyPopupTrigger}, .subEntryAdderLoader, .subEntryAdder, .assigneeInput, .pathText, .thumbnailViewExpander`) != null) {
+			if (event.target.closest(".subEntryAdder, .assigneeInput, .pathText") != null) {
 				return;
 			}
 			if (!alreadyHandled && subEntArea.classList.contains("editMode")) {
@@ -1393,28 +1370,16 @@ window.onload = () => {
 			if (!editMode) {
 				input.blur();
 			}
+			addToSelection(input.closest(".entry"));
 		}
 		autoComplete(input, AllUserLabels, AllUserNames, (value) => {
 			const thisEnt = input.closest(".dirEntry, .entry");
-			let selectedEnts = [];
-			if (thisEnt.classList.contains("entry")) {
-				// The dir entry is not selected along with the entries.
-				selectedEnts = selectedEntries();
-			}
-			if (selectedEnts.length != 0) {
-				if (!selectedEnts.includes(thisEnt)) {
-					thisEnt.classList.add("selected");
-					selectedEnts.push(thisEnt);
-					printSelectionStatus();
-				}
-			} else {
-				if (value == input.dataset.oldValue) {
-					return;
-				}
-				selectedEnts = [thisEnt];
+			const targetEnts = selectedEntries() || [thisEnt];
+			if (targetEnts.length == 1 && value == input.dataset.oldValue) {
+				return;
 			}
 			const data = new FormData();
-			for (const ent of selectedEnts) {
+			for (const ent of targetEnts) {
 				data.append("path", ent.dataset.entryPath);
 			}
 			data.append("name", "assignee");
@@ -1425,7 +1390,7 @@ window.onload = () => {
 					return;
 				}
 				const called = CalledByName[value];
-				for (const ent of selectedEnts) {
+				for (const ent of targetEnts) {
 					const inp = ent.getElementsByClassName("assigneeInput")[0];
 					inp.dataset.oldValue = called;
 					inp.value = called;
@@ -1736,19 +1701,7 @@ function copyFromPropertyPicker(copyable) {
 		return;
 	}
 	const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${entPath}"]`);
-	let targetEnts = [thisEnt];
-	if (!thisEnt.classList.contains("dirEntry")) {
-		const sel = selectedEntries();
-		if (sel.length != 0) {
-			if (!sel.includes(thisEnt)) {
-				thisEnt.classList.add("selected");
-				sel.push(thisEnt);
-				printSelectionStatus();
-			}
-			targetEnts = sel;
-		}
-	}
-	copyEntriesProperty(targetEnts, popup.dataset.sub, prop, copyable);
+	copyEntriesProperty(selectedEntries() || [thisEnt], popup.dataset.sub, prop, copyable);
 }
 
 // copyFromInfo fetches and copies the evaluated value for an .info element.
@@ -1769,11 +1722,7 @@ function copyFromInfo(info, copyable) {
 		});
 		return;
 	}
-	let targetEnts = selectedEntries();
-	if (targetEnts.length == 0) {
-		targetEnts = [subEnt];
-	}
-	copyEntriesProperty(targetEnts, "", prop, copyable);
+	copyEntriesProperty(selectedEntries() || [subEnt], "", prop, copyable);
 }
 
 function scrollToTopOpacity() {
@@ -2139,14 +2088,9 @@ function updateFromPropertyPicker() {
 		return;
 	}
 	const sub = popup.dataset.sub;
-	let selEnts = selectedEntries();
-	if (selEnts.length == 0) {
-		const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
-		selEnts = [thisEnt];
-	}
-
+	const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
 	const paths = [];
-	for (const ent of selEnts) {
+	for (const ent of selectedEntries() || [thisEnt]) {
 		let path = ent.dataset.entryPath;
 		if (sub != "") {
 			if (ent.querySelector(`.subEntry[data-sub="${sub}"]`) == null) {
@@ -2326,7 +2270,7 @@ function showCategoryInfos(ctg) {
 let currentContextMenuLoader = null;
 
 function printSelectionStatus() {
-	const sel = selectedEntries();
+	const sel = selectedEntries() || [];
 	let what = "";
 	const n = sel.length;
 	if (n == 0) {
@@ -2414,14 +2358,6 @@ function handlePropertyPopupTrigger(trigger, inEditMode) {
 	if (thisEnt.classList.contains("entry")) {
 		if (!inEditMode) {
 			return;
-		}
-		const selectedEnts = selectedEntries();
-		if (selectedEnts.length != 0) {
-			if (!selectedEnts.includes(thisEnt)) {
-				thisEnt.classList.add("selected");
-				selectedEnts.push(thisEnt);
-				printSelectionStatus();
-			}
 		}
 	}
 	const err = toggleUpdatePropertyPopup(trigger);
@@ -2894,13 +2830,9 @@ function subEntryAdder() {
 				printErrorStatus(`cannot create entry with name that has space: ${sub}`);
 				return;
 			}
-			let selected = selectedEntries();
-			if (selected.length == 0) {
-				selected = [thisEnt];
-			}
 			const paths = [];
 			const types = [];
-			for (const sel of selected) {
+			for (const sel of selectedEntries() || [thisEnt]) {
 				if (sel.querySelector(`.subEntry[data-sub="${sub}"]`)) {
 					// The parent already has the entry we want to create.
 					continue;
@@ -3003,7 +2935,7 @@ function stepOutEditMode(blurActive) {
 		return false;
 	}
 	const selEnts = selectedEntries();
-	if (selEnts.length == 0) {
+	if (!selEnts) {
 		subEntArea.classList.remove("editMode");
 		removeClass(subEntArea, "lastClicked");
 		removeClass(subEntArea, "temporary");
@@ -3035,6 +2967,22 @@ function leaveEditMode() {
 	}
 }
 
+// selectedEntries returns the selected entries, or null if none is selected.
+// When an action on ent should also work without a selection, use
+// selectedEntries() || [ent].
 function selectedEntries() {
-	return Array.from(document.querySelectorAll(".entry.selected"));
+	const selEnts = Array.from(document.querySelectorAll(".entry.selected"));
+	if (selEnts.length == 0) {
+		return null;
+	}
+	return selEnts;
+}
+
+// addToSelection selects ent too, if other entries are selected.
+function addToSelection(ent) {
+	if (!selectedEntries()) {
+		return;
+	}
+	ent.classList.add("selected");
+	printSelectionStatus();
 }
