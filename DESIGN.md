@@ -148,9 +148,9 @@ not miss a change that affects their work.
   not shift it.
 - Seen mark: opening the list marks all changes up to the latest one as
   seen, and the list shows the changes after the old mark. Users did not
-  mark them by hand. The list keeps the old mark while it is open, so its
-  views and options still show the same changes, and the next visit
-  shows only newer ones.
+  mark them by hand. The address of the page keeps the old mark and the
+  latest change, so its views, options and a reload still show the same
+  changes. Opening the page from the menu shows only newer ones.
 
 
 ### Session

@@ -523,11 +523,7 @@ async function load(query) {
 	document.querySelector(".one").replaceWith(doc.querySelector(".one"));
 	// Keep the filter menu open, to pick more names.
 	document.querySelector(".assignedNames")?.toggleAttribute("open", open);
-	// Keep the latest query in the address, without after and until, to see
-	// new changes when the page reloads.
-	query.delete("after");
-	query.delete("until");
-	history.replaceState(null, "", query.size ? `${location.pathname}?${query}` : location.pathname);
+	history.replaceState(null, "", url);
 }
 
 // currentQuery returns the query of the changes shown.
@@ -545,6 +541,10 @@ function currentQuery() {
 	}
 	return query;
 }
+
+// Keep the changes shown in the address, so a reload shows the same ones.
+// Opening the page marked them seen, and they would be gone without it.
+history.replaceState(null, "", `${location.pathname}?${currentQuery()}`);
 
 // A click outside the filter menu closes it.
 document.addEventListener("click", (event) => {
