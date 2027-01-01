@@ -828,15 +828,11 @@ window.onload = () => {
 				printErrorStatus("no sub-entry selected");
 				return;
 			}
-			const formData = new FormData();
-			for (const path of paths) {
-				formData.append("paths", path);
-			}
 			let suffix = "";
 			if (editMode) {
 				suffix = "-selected";
 			}
-			downloadExcel("/download-as-excel", formData, suffix);
+			downloadExcel("/download-as-excel", { paths: paths }, suffix);
 		}
 	}
 	const backupAsExcelButton = document.getElementById("backupAsExcelButton");
@@ -847,9 +843,7 @@ window.onload = () => {
 				console.log("no directory entry exists to archive")
 				return;
 			}
-			const formData = new FormData();
-			formData.append("root", dirEntry.dataset.entryPath);
-			downloadExcel("/backup-as-excel", formData, "-backup");
+			downloadExcel("/backup-as-excel", { root: dirEntry.dataset.entryPath }, "-backup");
 		}
 	}
 	const pinnedPaths = document.getElementsByClassName("pinnedPathLink");
@@ -1549,12 +1543,13 @@ function submitForm(form) {
 }
 
 // downloadExcel posts data to the api, and saves the excel file it answers.
+// See toFormData for how data is sent.
 // The file name has the current time, and ends with the suffix.
 function downloadExcel(api, data, suffix) {
 	const req = new XMLHttpRequest();
 	req.responseType = "blob";
 	req.open("post", api);
-	req.send(data);
+	req.send(toFormData(data));
 	req.onload = () => {
 		if (req.status != 200) {
 			req.response.text().then(printErrorStatus);
