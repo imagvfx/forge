@@ -414,21 +414,8 @@ window.onload = () => {
 				const targetEnts = selectedEntries() || [thisEnt];
 				const sub = popup.dataset.sub;
 				const data = new FormData();
-				const targets = [];
-				for (const ent of targetEnts) {
-					let path = ent.dataset.entryPath;
-					let target = null;
-					if (sub == "") {
-						target = ent.querySelector(".statusDot");
-					} else {
-						target = ent.querySelector(`.subEntry[data-sub="${sub}"]`);
-						path += `/${sub}`;
-					}
-					if (!target) {
-						continue;
-					}
+				for (const path of subPaths(targetEnts, sub)) {
 					data.append("path", path);
-					targets.push(target);
 				}
 				data.append("name", "status");
 				data.append("value", item.dataset.value);
@@ -437,8 +424,11 @@ window.onload = () => {
 						printErrorStatus(err);
 						return;
 					}
-					for (const target of targets) {
-						target.dataset.value = item.dataset.value;
+					for (const ent of targetEnts) {
+						const target = ent.querySelector(sub == "" ? ".statusDot" : `.subEntry[data-sub="${sub}"]`);
+						if (target) {
+							target.dataset.value = item.dataset.value;
+						}
 					}
 					const popup = document.querySelector("#updatePropertyPopup");
 					popup.classList.remove("expose");
@@ -1641,17 +1631,7 @@ function writeCopiedText(text, label, countInfo, highlightElem) {
 
 // copyEntriesProperty fetches and copies evaluated property values for targetEnts.
 function copyEntriesProperty(targetEnts, sub, prop, copyable) {
-	const paths = [];
-	for (const ent of targetEnts) {
-		let path = ent.dataset.entryPath;
-		if (sub != "") {
-			if (ent.querySelector(`.subEntry[data-sub="${sub}"]`) == null) {
-				continue;
-			}
-			path += `/${sub}`;
-		}
-		paths.push(path);
-	}
+	const paths = subPaths(targetEnts, sub);
 	getProperties(paths, prop, (props) => {
 		const text = props.map((p) => p.Eval).join("\n");
 		let label = prop;
@@ -2091,17 +2071,7 @@ function updateFromPropertyPicker() {
 	}
 	const sub = popup.dataset.sub;
 	const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
-	const paths = [];
-	for (const ent of selectedEntries() || [thisEnt]) {
-		let path = ent.dataset.entryPath;
-		if (sub != "") {
-			if (ent.querySelector(`.subEntry[data-sub="${sub}"]`) == null) {
-				continue
-			}
-			path += `/${sub}`;
-		}
-		paths.push(path);
-	}
+	const paths = subPaths(selectedEntries() || [thisEnt], sub);
 	if (prop == "*environ" || prop == "*access") {
 		let api = "/api/update-entry-environs";
 		if (prop == "*access") {
@@ -2886,6 +2856,7 @@ function subEntryAdder() {
 						tmpl.innerHTML = `<div class="subEntry"></div>`;
 						const subEntry = tmpl.content.firstChild;
 						subEntry.textContent = sub;
+						subEntry.dataset.entryPath = path;
 						subEntry.dataset.sub = sub;
 						subEntry.dataset.entryType = ent.Type;
 						subEntry.dataset.value = "";
@@ -2987,4 +2958,18 @@ function addToSelection(ent) {
 	}
 	ent.classList.add("selected");
 	printSelectionStatus();
+}
+
+// subPaths returns the paths of the sub-entries named sub in the entries.
+// Entries that do not have the sub-entry are skipped.
+// When sub is empty, it returns the paths of the entries themselves.
+function subPaths(ents, sub) {
+	const paths = [];
+	for (const ent of ents) {
+		const target = sub == "" ? ent : ent.querySelector(`.subEntry[data-sub="${sub}"]`);
+		if (target) {
+			paths.push(target.dataset.entryPath);
+		}
+	}
+	return paths;
 }
