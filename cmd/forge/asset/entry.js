@@ -31,13 +31,7 @@ window.onload = () => {
 		if (event.target.classList.contains("copyCurrentPathButton")) {
 			const dirEntry = event.target.closest(".dirEntry");
 			const ptxt = dirEntry.dataset.entryPath;
-			const succeeded = () => {
-				printStatus(`entry path copied: ${ptxt}`);
-			}
-			const failed = () => {
-				printStatus("failed to copy entry path");
-			}
-			navigator.clipboard.writeText(ptxt).then(succeeded, failed);
+			writeCopiedText(ptxt, "entry path");
 			return;
 		}
 		if (event.target.classList.contains("pathText")) {
@@ -47,13 +41,7 @@ window.onload = () => {
 			if (ptxt.startsWith(main.dataset.copyPathRemapFrom)) {
 				ptxt = ptxt.replace(main.dataset.copyPathRemapFrom, main.dataset.copyPathRemapTo);
 			}
-			const succeeded = () => {
-				printStatus(`path copied: ${ptxt}`);
-			}
-			const failed = () => {
-				printStatus("failed to copy path");
-			}
-			navigator.clipboard.writeText(ptxt).then(succeeded, failed);
+			writeCopiedText(ptxt, "path");
 			return;
 		}
 		if (event.target.classList.contains("searchLink")) {
