@@ -6,6 +6,11 @@
 		<script src="/asset/common.js?v={{assetVer}}"> []
 		<style> [`{{template "entry.bml.css" .}}`]
 		<style> [```
+/* Keep room below the list, so its end is not stuck to the status bar. */
+.one {
+	padding-bottom: 6rem;
+}
+
 .assignedHeader {
 	display: flex;
 	flex-wrap: wrap;
@@ -207,9 +212,9 @@ move the others. */
 	transform: rotate(180deg);
 }
 
-/* The list says when it reached how far back changes go. */
-.assignedLimit {
-	margin: 2rem 0;
+/* A note says when the list is empty, or how far back changes go. */
+.assignedNote {
+	margin: 8rem 0 2rem;
 	text-align: center;
 	font-size: 1.1rem;
 	color: var(--color-text-muted);
@@ -507,10 +512,10 @@ below as a line of name, who and when, with the value under it. */
 					{{end}}
 				]
 				{{else}}
-				<div> [No changes to show.]
+				<div class="assignedNote"> [No changes to show.]
 				{{end}}
 				{{if and $.Cut (not $.Days)}}
-				<div class="assignedLimit"> [Changes older than {{$.MaxDays}} days do not show.]
+				<div class="assignedNote"> [Changes older than {{$.MaxDays}} days do not show.]
 				{{end}}
 			]
 			<div id="footer"> [
