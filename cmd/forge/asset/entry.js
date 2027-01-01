@@ -93,98 +93,11 @@ window.onload = () => {
 			filterEntriesByStatus(counter.closest(".statusSummary"));
 			return;
 		}
-		const options = event.target.closest(".entryListOptions");
-		if (options) {
-			let opt = event.target.closest(".entryListOption.viewOption");
-			if (opt) {
-				if (opt.dataset.value != "thumbnail") {
-					opt.dataset.value = "thumbnail";
-				} else {
-					opt.dataset.value = "";
-				}
-				for (const ent of document.querySelectorAll(".entry")) {
-					ent.classList.toggle("expanded", opt.dataset.value != "thumbnail");
-				}
-				const area = event.target.closest(".entryArea");
-				area.dataset.view = opt.dataset.value;
-				const data = { update_search_view: "1", view: opt.dataset.value };
-				postForge("/api/update-user-setting", data);
-				return;
-			}
-			opt = event.target.closest(".entryListOption.editModeOption");
-			if (opt) {
-				const subEntArea = document.querySelector(".entryArea");
-				if (subEntArea.classList.contains("editMode")) {
-					subEntArea.classList.remove("editMode");
-					removeClass(subEntArea, "lastClicked");
-					removeClass(subEntArea, "temporary");
-					removeClass(subEntArea, "selected");
-					printStatus("normal mode");
-				} else {
-					subEntArea.classList.add("editMode");
-					printStatus("edit mode");
-				}
-				return;
-			}
-			opt = event.target.closest(".entryListOption.expandPropertyOption");
-			if (opt) {
-				const subEntArea = document.querySelector(".entryArea");
-				if (opt.dataset.expand == "true") {
-					subEntArea.classList.remove("expandProperty");
-					opt.dataset.expand = "false";
-				} else {
-					subEntArea.classList.add("expandProperty");
-					opt.dataset.expand = "true";
-				}
-				const data = { update_entry_page_expand_property: "1", expand: opt.dataset.expand };
-				postForge("/api/update-user-setting", data);
-				return;
-			}
-			opt = event.target.closest(".entryListOption.archivedOption");
-			if (opt) {
-				const data = {
-					update_show_archived: "1",
-					show: opt.dataset.value === "true" ? "false" : "true",
-				};
-				const ondone = () => {
-					// The server leaves archived entries out of the list.
-					location.reload();
-				}
-				postForge("/api/update-user-setting", data, ondone);
-				return;
-			}
-			opt = event.target.closest(".entryListOption.thumbnailSizeOption");
-			if (opt) {
-				const area = document.querySelector(".entryArea");
-				if (opt.dataset.value) {
-					area.classList.remove("largeThumbnail");
-					opt.dataset.value = "";
-				} else {
-					area.classList.add("largeThumbnail");
-					opt.dataset.value = "1";
-				}
-				const data = {
-					section: "entry_page",
-					key: "large_thumbnail",
-					value: opt.dataset.value,
-				};
-				postForge("/api/set-user-data", data);
-				return;
-			}
-			opt = event.target.closest(".entryListOption.deleteEntryOption");
-			if (opt) {
-				const selEnts = selectedEntries();
-				if (!selEnts) {
-					printErrorStatus("no sub-entry selected");
-					return;
-				}
-				const paths = [];
-				for (const ent of selEnts) {
-					paths.push(ent.dataset.entryPath);
-				}
-				openDeleteEntryDialog(paths);
-				return;
-			}
+		// The group by option is a select, and runs when its value changes.
+		const option = event.target.closest("div.entryListOption");
+		if (option) {
+			clickEntryListOption(option);
+			return;
 		}
 		const show_hidden = event.target.closest(".showHiddenProperty");
 		if (show_hidden) {
@@ -1337,6 +1250,94 @@ function filterEntriesByStatus(summary) {
 	}
 	if (hadSelectedEntries) {
 		printSelectionStatus();
+	}
+}
+
+// clickEntryListOption runs the clicked option above the entry list.
+function clickEntryListOption(opt) {
+	if (opt.classList.contains("viewOption")) {
+		if (opt.dataset.value != "thumbnail") {
+			opt.dataset.value = "thumbnail";
+		} else {
+			opt.dataset.value = "";
+		}
+		for (const ent of document.querySelectorAll(".entry")) {
+			ent.classList.toggle("expanded", opt.dataset.value != "thumbnail");
+		}
+		const area = opt.closest(".entryArea");
+		area.dataset.view = opt.dataset.value;
+		const data = { update_search_view: "1", view: opt.dataset.value };
+		postForge("/api/update-user-setting", data);
+		return;
+	}
+	if (opt.classList.contains("editModeOption")) {
+		const subEntArea = document.querySelector(".entryArea");
+		if (subEntArea.classList.contains("editMode")) {
+			subEntArea.classList.remove("editMode");
+			removeClass(subEntArea, "lastClicked");
+			removeClass(subEntArea, "temporary");
+			removeClass(subEntArea, "selected");
+			printStatus("normal mode");
+		} else {
+			subEntArea.classList.add("editMode");
+			printStatus("edit mode");
+		}
+		return;
+	}
+	if (opt.classList.contains("expandPropertyOption")) {
+		const subEntArea = document.querySelector(".entryArea");
+		if (opt.dataset.expand == "true") {
+			subEntArea.classList.remove("expandProperty");
+			opt.dataset.expand = "false";
+		} else {
+			subEntArea.classList.add("expandProperty");
+			opt.dataset.expand = "true";
+		}
+		const data = { update_entry_page_expand_property: "1", expand: opt.dataset.expand };
+		postForge("/api/update-user-setting", data);
+		return;
+	}
+	if (opt.classList.contains("archivedOption")) {
+		const data = {
+			update_show_archived: "1",
+			show: opt.dataset.value === "true" ? "false" : "true",
+		};
+		const ondone = () => {
+			// The server leaves archived entries out of the list.
+			location.reload();
+		}
+		postForge("/api/update-user-setting", data, ondone);
+		return;
+	}
+	if (opt.classList.contains("thumbnailSizeOption")) {
+		const area = document.querySelector(".entryArea");
+		if (opt.dataset.value) {
+			area.classList.remove("largeThumbnail");
+			opt.dataset.value = "";
+		} else {
+			area.classList.add("largeThumbnail");
+			opt.dataset.value = "1";
+		}
+		const data = {
+			section: "entry_page",
+			key: "large_thumbnail",
+			value: opt.dataset.value,
+		};
+		postForge("/api/set-user-data", data);
+		return;
+	}
+	if (opt.classList.contains("deleteEntryOption")) {
+		const selEnts = selectedEntries();
+		if (!selEnts) {
+			printErrorStatus("no sub-entry selected");
+			return;
+		}
+		const paths = [];
+		for (const ent of selEnts) {
+			paths.push(ent.dataset.entryPath);
+		}
+		openDeleteEntryDialog(paths);
+		return;
 	}
 }
 
