@@ -1,5 +1,20 @@
 "use strict";
 
+const AllUserNames = [];
+const AllUserLabels = [];
+// pun intended
+const CalledByName = { "": "" };
+for (const u of Users) {
+	AllUserNames.push(u.Name);
+	AllUserLabels.push(`${u.Called} (${u.Name})`);
+	CalledByName[u.Name] = u.Called;
+}
+for (const u of DisabledUsers) {
+	AllUserNames.push(u.Name);
+	AllUserLabels.push(u.Name);
+	CalledByName[u.Name] = u.Called;
+}
+
 window.onload = () => {
 	const propertyPopupTrigger = ".statusDot, .subEntry, .infoTitle";
 	let mousedownInPropertyPopup = false;
@@ -2185,7 +2200,7 @@ function toggleUpdatePropertyPopup(sel) {
 		if (withStatus) {
 			const stats = PossibleStatus[ent.dataset.entryType];
 			if (stats.length != 0) {
-				for (const s of stats) {
+				for (const s of ["", ...stats.map((s) => s.Name)]) {
 					const item = document.createElement("div");
 					item.dataset.value = s;
 					item.classList.add("selectStatusMenuItem");
@@ -2210,8 +2225,9 @@ function toggleUpdatePropertyPopup(sel) {
 		const select = popup.querySelector(".propertyPickerName");
 		select.dataset.building = "1";
 		select.innerHTML = "";
-		const props = Properties[ent.dataset.entryType].slice();
-		props.push("*environ", "*access");
+		const shown = PropertyFilters[ent.dataset.entryType];
+		const hidden = HiddenProperties[ent.dataset.entryType] || [];
+		const props = ["", ...shown, ...hidden, "*environ", "*access"];
 		if (!props.includes(prop)) {
 			props.push(prop)
 		}
