@@ -1673,22 +1673,24 @@ function updateFromPropertyPicker() {
 		nameInput.dataset.error = "1";
 		printErrorStatus(err);
 	}
+	// finish closes or reloads the popup.
+	const finish = () => {
+		printStatus("done");
+		nameInput.dataset.error = "";
+		nameInput.dataset.modified = "";
+		if (popupHandle.classList.contains("infoTitle")) {
+			closePropertyPopup();
+		} else {
+			reloadPropertyPicker(popup, ctg, prop, false);
+		}
+	}
 	if (prop == "*environ" || prop == "*access") {
 		let api = "/api/update-entry-environs";
 		if (prop == "*access") {
 			api = "/api/update-entry-access-list";
 		}
 		const data = { path: paths, value: valueInput.value };
-		const ondone = () => {
-			if (popupHandle.classList.contains("infoTitle")) {
-				popup.classList.remove("expose");
-				popupHandle.classList.remove("popupHandle");
-			} else {
-				reloadPropertyPicker(popup, ctg, prop, false);
-			}
-			printStatus("done");
-		}
-		postForge(api, data, ondone, onfail);
+		postForge(api, data, finish, onfail);
 		return;
 	}
 	const data = { path: paths, name: prop, value: valueInput.value.trim() };
@@ -1699,17 +1701,9 @@ function updateFromPropertyPicker() {
 		url = `/api/add-or-update-${ctg}`;
 	}
 	const ondone = () => {
-		nameInput.dataset.error = "";
-		nameInput.dataset.modified = "";
 		const refreshPaths = paths.filter((path) => findInfo(path, ctg, prop));
 		refreshInfoValues(refreshPaths, ctg, prop);
-		if (popupHandle.classList.contains("infoTitle")) {
-			popup.classList.remove("expose");
-			popupHandle.classList.remove("popupHandle");
-		} else {
-			reloadPropertyPicker(popup, ctg, prop, false);
-		}
-		printStatus("done");
+		finish();
 	}
 	postForge(url, data, ondone, onfail);
 }
@@ -1919,8 +1913,7 @@ function clickPropertyPopup(popup, target) {
 					target.dataset.value = item.dataset.value;
 				}
 			}
-			const popup = document.querySelector("#updatePropertyPopup");
-			popup.classList.remove("expose");
+			closePropertyPopup();
 		}
 		postForge("/api/update-property", data, ondone);
 	}
