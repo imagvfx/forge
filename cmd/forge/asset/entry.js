@@ -1669,13 +1669,19 @@ function updateFromPropertyPicker() {
 	const sub = popup.dataset.sub;
 	const thisEnt = document.querySelector(`:is(.dirEntry, .entry)[data-entry-path="${popup.dataset.entryPath}"]`);
 	const paths = subPaths(selectedEntries() || [thisEnt], sub);
+	const loadID = propertyLoadID;
 	const onfail = (err) => {
-		nameInput.dataset.error = "1";
+		if (loadID == propertyLoadID) {
+			nameInput.dataset.error = "1";
+		}
 		printErrorStatus(err);
 	}
-	// finish closes or reloads the popup.
+	// finish closes or reloads the popup, unless it has loaded another property.
 	const finish = () => {
 		printStatus("done");
+		if (loadID != propertyLoadID) {
+			return;
+		}
 		nameInput.dataset.error = "";
 		nameInput.dataset.modified = "";
 		if (popupHandle.classList.contains("infoTitle")) {
@@ -1906,6 +1912,7 @@ function clickPropertyPopup(popup, target) {
 			name: "status",
 			value: item.dataset.value,
 		};
+		const loadID = propertyLoadID;
 		const ondone = () => {
 			for (const ent of targetEnts) {
 				const target = ent.querySelector(sub == "" ? ".statusDot" : `.subEntry[data-sub="${sub}"]`);
@@ -1913,7 +1920,9 @@ function clickPropertyPopup(popup, target) {
 					target.dataset.value = item.dataset.value;
 				}
 			}
-			closePropertyPopup();
+			if (loadID == propertyLoadID) {
+				closePropertyPopup();
+			}
 		}
 		postForge("/api/update-property", data, ondone);
 	}
@@ -2212,7 +2221,13 @@ function autoComplete(input, labels, vals, oncomplete) {
 // It doesn't feel great, but I couldn't think of a better way to clear them for now.
 let cleanAutoComplete = null;
 
+// propertyLoadID is the ID of the last load of a property into the property popup.
+// Compare it with the one a request started with, before its response changes the popup.
+let propertyLoadID = 0;
+
 function reloadPropertyPicker(popup, ctg, prop, forceProp) {
+	propertyLoadID++;
+	const loadID = propertyLoadID;
 	const nameInput = popup.querySelector(".propertyPickerName");
 	const valueInput = popup.querySelector(".propertyPickerValue");
 	const history = popup.querySelector(".propertyPickerHistory");
@@ -2260,6 +2275,9 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		const api = { environ: "/api/entry-environs", access: "/api/entry-access-list" }[type];
 		const data = { path: path };
 		const ondone = (items) => {
+			if (loadID != propertyLoadID) {
+				return;
+			}
 			if (showAll) {
 				const lines = [];
 				for (const item of items) {
@@ -2283,6 +2301,9 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 	} else {
 		const data = { path: path, name: prop };
 		const ondone = (p) => {
+			if (loadID != propertyLoadID) {
+				return;
+			}
 			updateInputs(p.Type, p.Value);
 			if (nameInput.dataset.type == "user") {
 				cleanAutoComplete = autoComplete(valueInput, AllUserLabels, AllUserNames, (value) => {
