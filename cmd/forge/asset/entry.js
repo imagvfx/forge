@@ -143,8 +143,21 @@ window.onload = () => {
 				conts = area.querySelectorAll(".entryListContainer");
 			}
 			const collapse = !cont.classList.contains("collapsed");
+			let selectionChanged = false;
 			for (const c of conts) {
 				c.classList.toggle("collapsed", collapse);
+				if (!collapse) {
+					continue;
+				}
+				for (const ent of c.querySelectorAll(".entry:is(.selected, .lastClicked, .temporary)")) {
+					if (ent.classList.contains("selected")) {
+						selectionChanged = true;
+					}
+					ent.classList.remove("selected", "lastClicked", "temporary");
+				}
+			}
+			if (selectionChanged) {
+				printSelectionStatus();
 			}
 		}
 		let hide = false;
@@ -212,7 +225,7 @@ window.onload = () => {
 		if (hide) {
 			return;
 		}
-		if (event.target.closest("#searchInput, #downloadAsExcelButton, .entry, #footer") == null) {
+		if (event.target.closest("#searchInput, #downloadAsExcelButton, .entryListExpander, .entry, #footer") == null) {
 			if (stepOutEditMode(false)) {
 				return;
 			}
