@@ -1660,8 +1660,6 @@ function updateFromPropertyPicker() {
 	const popup = document.querySelector("#updatePropertyPopup");
 	const nameInput = popup.querySelector(".propertyPickerName");
 	if (!nameInput.dataset.modified) {
-		// updatePropertyPopup is often shown before propertyPickerValue is updated. (which I should fix)
-		// prevent an accidental update with the previous info data.
 		printErrorStatus("info not modified");
 		return;
 	}
@@ -2237,11 +2235,11 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		nameInput.disabled = false;
 	}
 	updateButton.classList.remove("expose");
+	nameInput.dataset.error = "";
+	nameInput.dataset.modified = "";
+	valueInput.value = "";
 	if (prop == "") {
-		nameInput.dataset.error = "";
-		nameInput.dataset.modified = "";
 		valueInput.disabled = "1";
-		valueInput.value = "";
 		history.classList.add("hidden");
 		return;
 	}
