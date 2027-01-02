@@ -988,7 +988,7 @@ function filterEntriesByStatus(summary) {
 					nTotal++;
 				}
 			}
-			const count = cnt.querySelector(".entryListFromCount");
+			const count = cnt.querySelector(".entryGroupCount");
 			if (count) {
 				count.textContent = `(${String(n)})`;
 			}
