@@ -142,13 +142,9 @@ window.onload = () => {
 				const area = event.target.closest(".entryArea");
 				conts = area.querySelectorAll(".entryListContainer");
 			}
-			const hide = cont.dataset.hide;
+			const collapse = !cont.classList.contains("collapsed");
 			for (const c of conts) {
-				if (!hide) {
-					c.dataset.hide = "1"
-				} else {
-					c.dataset.hide = ""
-				}
+				c.classList.toggle("collapsed", collapse);
 			}
 		}
 		let hide = false;
@@ -2544,7 +2540,7 @@ function selectAllEntries() {
 	}
 	const typeList = selEnt.closest(".entryListForType");
 	for (const group of typeList.querySelectorAll(".entryListContainer")) {
-		if (group.dataset.hide) {
+		if (group.classList.contains("collapsed")) {
 			continue;
 		}
 		const ents = group.querySelectorAll(".entry:not(.hidden)");
