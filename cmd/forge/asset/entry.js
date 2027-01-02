@@ -346,11 +346,8 @@ window.onload = () => {
 				entry_type: entType,
 				picked_property: prop,
 			};
-			const ondone = () => {
-				reloadPropertyPicker(popup, "property", prop, false);
-				printStatus("done");
-			}
-			postForge("/api/update-user-setting", data, ondone);
+			postForge("/api/update-user-setting", data);
+			reloadPropertyPicker(popup, "property", prop, false);
 			return;
 		}
 		const opt = event.target.closest(".entryListOption.groupByOption");
