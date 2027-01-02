@@ -346,11 +346,8 @@ window.onload = () => {
 				entry_type: entType,
 				picked_property: prop,
 			};
-			const ondone = () => {
-				reloadPropertyPicker(popup, "property", prop, false);
-				printStatus("done");
-			}
-			postForge("/api/update-user-setting", data, ondone);
+			postForge("/api/update-user-setting", data);
+			reloadPropertyPicker(popup, "property", prop, false);
 			return;
 		}
 		const opt = event.target.closest(".entryListOption.groupByOption");
@@ -1660,8 +1657,6 @@ function updateFromPropertyPicker() {
 	const popup = document.querySelector("#updatePropertyPopup");
 	const nameInput = popup.querySelector(".propertyPickerName");
 	if (!nameInput.dataset.modified) {
-		// updatePropertyPopup is often shown before propertyPickerValue is updated. (which I should fix)
-		// prevent an accidental update with the previous info data.
 		printErrorStatus("info not modified");
 		return;
 	}
@@ -2237,11 +2232,11 @@ function reloadPropertyPicker(popup, ctg, prop, forceProp) {
 		nameInput.disabled = false;
 	}
 	updateButton.classList.remove("expose");
+	nameInput.dataset.error = "";
+	nameInput.dataset.modified = "";
+	valueInput.value = "";
 	if (prop == "") {
-		nameInput.dataset.error = "";
-		nameInput.dataset.modified = "";
 		valueInput.disabled = "1";
-		valueInput.value = "";
 		history.classList.add("hidden");
 		return;
 	}
