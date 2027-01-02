@@ -456,17 +456,13 @@ window.onload = () => {
 		downloadAsExcelButton.onclick = () => {
 			const subEntArea = document.querySelector(".entryArea");
 			const editMode = subEntArea.classList.contains("editMode");
-			const ents = document.querySelectorAll(".entry");
+			const ents = document.querySelectorAll(".entry:not(.hidden)");
 			if (ents.length == 0) {
 				printErrorStatus("no sub-entry exists");
 				return;
 			}
 			const paths = [];
 			for (const ent of ents) {
-				if (window.getComputedStyle(ent).display == "none") {
-					// invisible entry shouldn't be exported.
-					continue
-				}
 				if (editMode && !ent.classList.contains("selected")) {
 					continue;
 				}
@@ -2525,28 +2521,20 @@ function addToSelection(ent) {
 // Without a selection, it works only when the page has one entry type.
 function selectAllEntries() {
 	const subEntArea = document.querySelector(".entryArea");
-	let selEnt = document.querySelector(".entry.selected");
-	if (!selEnt) {
-		const entTypes = document.querySelectorAll(".entryListForType");
-		if (entTypes.length > 1) {
-			printErrorStatus("please select at least one entry to determine entry type");
-			return;
-		}
-		const first = document.querySelector(".entry:not(.hidden)");
-		if (!first) {
-			return;
-		}
-		selEnt = first;
+	const selEnt = document.querySelector(".entry.selected");
+	let typeList = document.querySelector(".entryListForType");
+	if (selEnt) {
+		typeList = selEnt.closest(".entryListForType");
+	} else if (document.querySelectorAll(".entryListForType").length > 1) {
+		printErrorStatus("please select at least one entry to determine entry type");
+		return;
 	}
-	const typeList = selEnt.closest(".entryListForType");
-	for (const group of typeList.querySelectorAll(".entryListContainer")) {
-		if (group.classList.contains("collapsed")) {
-			continue;
-		}
-		const ents = group.querySelectorAll(".entry:not(.hidden)");
-		for (const ent of ents) {
-			ent.classList.add("selected");
-		}
+	if (!typeList) {
+		return;
+	}
+	const entries = Array.from(typeList.querySelectorAll(".entry"));
+	for (const ent of entries.filter((e) => e.checkVisibility())) {
+		ent.classList.add("selected");
 	}
 	removeClass(subEntArea, "lastClicked");
 	removeClass(subEntArea, "temporary");
@@ -2558,20 +2546,21 @@ function invertSelection() {
 	const subEntArea = document.querySelector(".entryArea");
 	let selEnt = document.querySelector(".entry.selected");
 	if (!selEnt) {
-		const first = document.querySelector(".entry:not(.hidden)");
-		if (!first) {
+		const entries = Array.from(document.querySelectorAll(".entry"));
+		selEnt = entries.find((ent) => ent.checkVisibility());
+		if (!selEnt) {
 			return;
 		}
-		selEnt = first;
 	}
-	const typ = selEnt.dataset.entryType;
-	const typeEnts = document.querySelectorAll(`.entry:not(.hidden)[data-entry-type="${typ}"]`);
-	for (const ent of typeEnts) {
+	const typeList = selEnt.closest(".entryListForType");
+	const entries = Array.from(typeList.querySelectorAll(".entry"));
+	const visible = entries.filter((ent) => ent.checkVisibility());
+	for (const ent of visible) {
 		ent.classList.toggle("selected");
 	}
 	removeClass(subEntArea, "lastClicked");
 	removeClass(subEntArea, "temporary");
-	const firstSel = document.querySelector(".entry.selected");
+	const firstSel = visible.find((ent) => ent.classList.contains("selected"));
 	if (firstSel) {
 		firstSel.classList.add("lastClicked");
 	}
@@ -2652,7 +2641,8 @@ function selectEntry(ent, range) {
 		printErrorStatus("entry type is different from selected entries");
 		return;
 	}
-	if (!range || subEntArea.querySelector(".lastClicked") == null) {
+	const lastClicked = subEntArea.querySelector(".lastClicked");
+	if (!range || !lastClicked?.checkVisibility()) {
 		// select/deselect single entry.
 		ent.classList.toggle("selected");
 		for (const temp of subEntArea.querySelectorAll(".temporary")) {
@@ -2662,36 +2652,26 @@ function selectEntry(ent, range) {
 		ent.classList.add("lastClicked");
 	} else {
 		// select/deselect multiple entries.
-		const lastClicked = subEntArea.querySelector(".lastClicked");
+		const entries = Array.from(subEntArea.querySelectorAll(".entry"));
+		const visible = entries.filter((e) => e.checkVisibility());
+		const start = visible.indexOf(lastClicked);
+		const end = visible.indexOf(ent);
+		if (start < 0 || end < 0) {
+			printErrorStatus("could not find selection range");
+			return;
+		}
 		for (const temp of subEntArea.querySelectorAll(".temporary")) {
 			temp.classList.remove("temporary");
-			if (temp == lastClicked) {
+			if (temp == lastClicked || !temp.checkVisibility()) {
 				continue;
 			}
 			// revert to the previous status
 			temp.classList.toggle("selected");
 		}
-		const ends = [];
-		const subEnts = document.getElementsByClassName("entry");
-		for (let i = 0; i < subEnts.length; i++) {
-			const e = subEnts[i];
-			if (e == ent || e == lastClicked) {
-				ends.push(i);
-			}
-		}
-		if (ends.length == 1) {
-			ends.push(ends[0]);
-		}
-		if (ends.length != 2) {
-			printErrorStatus("could not find selection range");
-			return;
-		}
-		const [from, to] = ends;
+		const from = Math.min(start, end);
+		const to = Math.max(start, end);
 		for (let i = from; i <= to; i++) {
-			const e = subEnts[i];
-			if (e.classList.contains("hidden")) {
-				continue;
-			}
+			const e = visible[i];
 			e.classList.add("temporary");
 			e.classList.toggle("selected", lastClicked.classList.contains("selected"));
 		}
