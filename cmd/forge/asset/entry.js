@@ -1433,12 +1433,10 @@ function workdayLeft(start, end) {
 }
 
 function ddayForm(n) {
-	const t = String(Math.abs(n));
-	let c = "+";
-	if (n >= 0) {
-		c = "-";
+	if (n < 0) {
+		return "D+";
 	}
-	return `D${c}${t}`;
+	return "D-" + n;
 }
 
 function removeClass(parent, clsName) {
