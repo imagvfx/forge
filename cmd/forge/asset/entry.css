@@ -748,12 +748,8 @@
 	filter: invert(50%) sepia(100%) hue-rotate(180deg) saturate(3);
 }
 
-.entryListContainer[data-hide="1"] .entryListExpander {
+.entryListContainer.collapsed .entryListExpander {
 	rotate: -90deg;
-}
-
-.entryListContainer[data-hide=""] .entryListExpander {
-	rotate: 0deg;
 }
 
 .entryGroup {
@@ -785,7 +781,7 @@
 	overflow: hidden;
 }
 
-.entryListContainer[data-hide="1"] .entryList {
+.entryListContainer.collapsed .entryList {
 	display: none;
 }
 

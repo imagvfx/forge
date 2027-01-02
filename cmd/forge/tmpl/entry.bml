@@ -329,7 +329,7 @@
 						]
 						{{range $group, $entries := $entsByGroup}}
 						{{if $entries}}
-						<div class="entryListContainer" {{with and $.ResultsFromSearch $.GroupByProp}}data-hide="1"{{end}}> [
+						<div class="entryListContainer{{if and $.ResultsFromSearch $.GroupByProp}} collapsed{{end}}"> [
 							{{if and $.ResultsFromSearch $.GroupByProp}}
 							<div class="entryGroup"> [
 								<img class="entryListExpander" src="/asset/icon/down-arrow.svg" title="shift+click to collapse/expand all"> []
